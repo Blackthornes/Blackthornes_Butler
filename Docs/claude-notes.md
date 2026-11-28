@@ -109,7 +109,11 @@ _G.BlackthornesTS.Butler:Advise(itemID)
 _G.BlackthornesTS.Butler:SetBoughtToDisenchant(itemID, on, count)
   -- true, or false and why: the right-click menu's mark
 _G.BlackthornesTS.Butler:FillMail(name, items, money)
-  -- fills the Send Mail page; money (copper) is the gold fund's top-up
+  -- fills the Send Mail page; money (copper) is the gold fund's top-up.
+  --   Each item may carry `link` (since 2026-11-28): only that version goes
+  --   ("of the Bear", never the kept "of the Monkey"). A link the bags no
+  --   longer hold matches only when one version is there (`OnlyLink` in
+  --   Butler's MailFill and Tradeskills' QueueMail, kept the same)
 _G.BlackthornesTS.Butler:Jobs()
   -- each character's steps for the craft queue (see "Jobs on other
   --   characters")
@@ -3493,3 +3497,15 @@ Farmer's Move Windows writes it when the player drags the Notes box. While
 it is set, every addon's notes stack there and leave the top shelf free.
 Window Locations: Set Default clears it with the other window spots. Never
 rename it.
+
+## Mail targets on another realm or side (2026-11-28)
+
+The bank alt, a kind's own character, a list's Mail to and a learned mail
+habit are saved once for the account. On a character of another realm or
+side they still made Mail rows to a character the game won't mail.
+`Errands:Elsewhere(name)` is true when the name is only one of the
+player's own characters on another realm or side (`Everyone.SameSide`);
+another player's typed name is not held back. `Allowed` in
+`Logic/Verdicts.lua` refuses a Mail verdict to such a name, whatever rule
+gave it, and `STEPS.mailHabit` skips it. Tested in
+`tools/test_mailelsewhere.lua`; the link above in `tools/test_mailversion.lua`.
