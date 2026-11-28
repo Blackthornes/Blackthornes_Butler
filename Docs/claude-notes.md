@@ -1575,6 +1575,13 @@ Tradeskills reads) and Tradeskills' `_G.BlackthornesTS.KeepHere:Count(itemID)`,
 inside a pcall, read only; the menu and Settings still show Butler's own.
 If that call changes, change `KeepHere.FromTradeskills` too. Tested in `tools/test_keephere.lua`.
 
+Take from bank never takes what is kept (a player, 2026-11-28: 3 Gold
+Power Cores kept in the bank, and one came out for a craft).
+`Errands:PastKeep` cuts each of `Errands:BankWants` to what the bank holds
+past `KeepHere:Effective` less what the bags carry, read while the bank is
+open. Tradeskills' `Butler:FromBank` takes the keep off too, so either
+addon alone holds it. Tested in `tools/test_errands.lua`.
+
 ## Keep across characters
 
 A player asked on Discord, the owner said build it from a mockup
