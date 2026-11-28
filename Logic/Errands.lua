@@ -763,7 +763,34 @@ function Errands:BankWants()
     for itemID, count in pairs(ns.Restock and ns.Restock:BankWants() or {}) do
         clean[itemID] = math.max(clean[itemID] or 0, count)
     end
-    return clean
+    return self:PastKeep(clean)
+end
+
+--- What the character keeps on itself never leaves the bank (a player kept
+--- 3 Gold Power Cores there and one came out for a craft, 2026-11-28):
+--- each want, read while the bank is open, is cut to what the bank holds
+--- past the keep the bags don't already cover (KeepHere:Effective).
+function Errands:PastKeep(wants)
+    if not self.bankOpen or not (ns.KeepHere and next(wants)) then return wants end
+    local banked = {}
+    for _, bag in ipairs(Errands.BankBagIDs()) do
+        for slot = 1, NumSlots(bag) do
+            local entry = Bags.ReadSlot(bag, slot)
+            if entry and entry.itemID and wants[entry.itemID] then
+                banked[entry.itemID] = (banked[entry.itemID] or 0) + (entry.count or 1)
+            end
+        end
+    end
+    for itemID, count in pairs(wants) do
+        local keep = tonumber((ns.KeepHere:Effective(itemID))) or 0
+        if keep > 0 then
+            local stillToKeep = math.max(0, keep - Bags:Carried(itemID))
+            local spare = math.max(0, (banked[itemID] or 0) - stillToKeep)
+            local take = math.min(count, spare)
+            wants[itemID] = take > 0 and take or nil
+        end
+    end
+    return wants
 end
 
 --- Bank gear Equipment calls an upgrade to wear now (the owner asked
