@@ -23,6 +23,17 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.29.1
+
+Fixes and changes:
+- A bind-on-equip piece you wore and put back no longer keeps saying Mail or Auction after it turns soulbound.
+- Fill Mail takes the version of an item Butler said to mail, not the version you keep.
+- Mail rules no longer send to your characters on another realm or side.
+- Alt + right-click opens Butler's menu in the Butler Bank.
+- Take from bank leaves what you keep on this character.
+- A fold gem on a window set to a round button no longer reads "Expand this window" at the wrong time.
+- The vendor window sits under the stack split pop-up and other buy pop-ups.
+
 ## 1.29.0
 
 - The Butler Bank has a Sort button when Group By is One Grid. Butler Bank is off unless ticked.
