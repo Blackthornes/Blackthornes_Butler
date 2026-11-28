@@ -511,11 +511,22 @@ local function MakeButton(bag, slot)
     if not BankWindow.templateOK then ns.BagWindow.OwnIcon(button) end
     ns.BagWindow.QuietTemplateGlow(button)
     button:HookScript("OnShow", ns.BagWindow.QuietTemplateGlow)
+    button:HookScript("OnClick", function(self, which) BankWindow:AltClick(self, which) end)
     button:Hide()
     buttons[place] = button
     return button
 end
 BankWindow.MakeButton = MakeButton
+
+--- Alt + right-click on a bank square: Butler's item menu, as in Butler
+--- Bags (a player found it did nothing here, 2026-11-28). The slot is read
+--- fresh, since bank items are not in Butler's bag list.
+function BankWindow:AltClick(button, which)
+    return ns.BagWindow.AltMenu(which, function()
+        local ok, entry = pcall(ns.Bags.ReadSlot, button.bfrBag, button.bfrSlot)
+        return ok and entry or nil
+    end)
+end
 
 --- How a square looks: the item, its count and colour, its mark, item
 --- level, and whether the search leaves it dim.
