@@ -5,7 +5,7 @@
 -- Mail group for one character, through Tradeskills (its QueueMail:Fill,
 -- which its Mail panel uses too):
 --
---   _G.BlackthornesTS.Butler:FillMail(name, items, money)   -- true, or false and why
+--   _G.BlackthornesTS.Butler:FillMail(name, items, money)   -- true, or false and why; items { itemID, count, link }
 --
 -- `money` is the gold fund's top-up for that character (Logic/Funds.lua),
 -- put in the mail's gold boxes; gold alone is a mail too.
@@ -85,12 +85,21 @@ function Errands:Recipients()
             if type(row.mailCount) == "number" and row.mailCount > 0 then
                 count = math.min(count, row.mailCount)
             end
-            local item = recipient.byID[row.itemID]
+            -- Each version of an item by its link, so Fill mail takes the
+            -- one Butler said to mail ("of the Bear"), never the one kept
+            -- ("of the Monkey"); found 2026-11-28.
+            local link = type(row.link) == "string" and row.link ~= "" and row.link or nil
+            local key = row.itemID
+            local item = recipient.byID[key]
+            if item and link and item.link and item.link ~= link then
+                key = row.itemID .. "|" .. link
+                item = recipient.byID[key]
+            end
             if item then
                 item.count = item.count + count
             else
-                item = { itemID = row.itemID, count = count }
-                recipient.byID[row.itemID] = item
+                item = { itemID = row.itemID, count = count, link = link }
+                recipient.byID[key] = item
                 recipient.items[#recipient.items + 1] = item
             end
             recipient.count = recipient.count + count
@@ -320,6 +329,35 @@ function Errands:NameOf(key)
     return byKeyCache[key]
 end
 
+--- Is this name one of the player's own characters on another realm or
+--- the other side, and none on this one? A saved mail target (the bank alt,
+--- a list's Mail to, a learned habit) can name one, and the game won't
+--- mail there (found 2026-11-28). A name that is no character of the
+--- player's (another player, typed in a list's rules) is not held back.
+--- Read with the names above, once per Verdicts.version.
+local elsewhereCache, elsewhereVersion
+function Errands:Elsewhere(name)
+    if type(name) ~= "string" then return false end
+    local folded = Fold(name:match("^(.-)%-[^%-%s]+$") or name)
+    if not folded then return false end
+    local version = ns.Verdicts and ns.Verdicts.version
+    if not elsewhereCache or elsewhereVersion ~= version then
+        elsewhereCache, elsewhereVersion = {}, version
+        local list, me = Names()
+        for _, entry in ipairs(list or {}) do
+            local here = Mine(entry) or ns.Everyone.SameSide(entry, me)
+            for _, field in ipairs({ "name", "short" }) do
+                local key = Fold(Text(type(entry) == "table" and entry[field] or nil))
+                -- A character of that name here wins over one elsewhere.
+                if key and elsewhereCache[key] ~= "here" then
+                    elsewhereCache[key] = here and "here" or "elsewhere"
+                end
+            end
+        end
+    end
+    return elsewhereCache[folded] == "elsewhere"
+end
+
 --- The name Tradeskills gives the character playing (as Always mail and
 --- mailTo name characters), or nil without Tradeskills. Read with the
 --- names above, once per Verdicts.version.
@@ -504,7 +542,11 @@ function Errands:FillMail(to)
     if self:IsMe(recipient.to) then return false, L["That's the character you're on."] end
 
     local items = {}
-    for _, item in ipairs(recipient.items) do items[#items + 1] = { itemID = item.itemID, count = item.count } end
+    -- Each item's link rides along, so the filler takes that version
+    -- (Tradeskills' Butler:FillMail reads it since 2026-11-28).
+    for _, item in ipairs(recipient.items) do
+        items[#items + 1] = { itemID = item.itemID, count = item.count, link = item.link }
+    end
     Errands.FewestStacksFirst(items)
 
     local ok, started, why, fullName
