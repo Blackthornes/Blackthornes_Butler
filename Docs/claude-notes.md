@@ -3489,6 +3489,12 @@ the search box narrows to fit (`LEAST_SEARCH`). A click runs
 `C_Container.SortBankBags` (seen present by the bank probe) with the Bags
 sort sound, quiet under Mute All Sounds, nothing in a fight. No new words.
 
+Alt + right-click on a bank square opens Butler's item menu, as in Butler
+Bags (a player found it did nothing there, 2026-11-28).
+`BankWindow:AltClick` reads the slot fresh with `Bags.ReadSlot` (bank items
+are not in `Bags.slots`) and both windows share `BagWindow.AltMenu`. Tested
+in `tools/test_bankwindow.lua`. Not yet seen in game.
+
 ## The note stack's own spot (2026-11-26)
 
 `UI/Notice.lua` (shared by all five) reads `windowSpots["shared.notice"]`

@@ -1193,18 +1193,26 @@ function BagWindow.MenuData(entry)
     }
 end
 
---- Alt + right-click on a square on the Bags tab: Butler's item menu, the
---- same one a right-click on a row in Butler's window opens. Not in a fight.
-function BagWindow:AltClick(button, which)
+--- Butler's item menu for a slot's item on Alt + right-click, the same one
+--- a right-click on a row in Butler's window opens. Not in a fight.
+--- `read` gives the slot's item; Butler Bags and Butler Bank both use it.
+function BagWindow.AltMenu(which, read)
     if which ~= "RightButton" then return false end
     local alt = rawget(_G, "IsAltKeyDown")
     if type(alt) ~= "function" or not alt() then return false end
-    if InCombat() or (self.tab or "bags") ~= "bags" or not ns.UI then return false end
-    local entry = ns.Bags.slots[(button.bfrBag or "") .. ":" .. (button.bfrSlot or "")]
-    local data = BagWindow.MenuData(entry)
+    if InCombat() or not ns.UI then return false end
+    local data = BagWindow.MenuData(read())
     if not data then return false end
     ns.UI:ShowMenu(data)
     return true
+end
+
+--- Alt + right-click on a square on the Bags tab.
+function BagWindow:AltClick(button, which)
+    if (self.tab or "bags") ~= "bags" then return false end
+    return BagWindow.AltMenu(which, function()
+        return ns.Bags.slots[(button.bfrBag or "") .. ":" .. (button.bfrSlot or "")]
+    end)
 end
 
 --- Make every square the bags need, a few a frame, out of combat. `done`

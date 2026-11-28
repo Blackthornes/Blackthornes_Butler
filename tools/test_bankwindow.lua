@@ -77,6 +77,36 @@ suite.check("none for bag -1", Square(-1, 1) == nil)
 suite.check("the square is shown", Square(6, 1):IsShown())
 suite.check("it carries its slot", Square(6, 2).bfrSlot == 2)
 
+-- Alt + right-click on a bank square opens Butler's item menu, as it does
+-- in Butler Bags (a player said it did nothing in the bank, 2026-11-28).
+do
+    local shown
+    local showMenu = ns.UI.ShowMenu
+    ns.UI.ShowMenu = function(_, data) shown = data end
+    local alt = true
+    local altBefore = _G.IsAltKeyDown
+    _G.IsAltKeyDown = function() return alt end
+    local square = Square(6, 2)
+    square:GetScript("OnClick")(square, "RightButton")
+    suite.check("Alt + right-click on a bank square opens the menu", shown ~= nil)
+    suite.check("for that slot's item", shown and shown.itemID == 2592, shown and shown.itemID)
+    shown = nil
+    alt = false
+    square:GetScript("OnClick")(square, "RightButton")
+    suite.check("a plain right-click opens nothing", shown == nil)
+    alt = true
+    square:GetScript("OnClick")(square, "LeftButton")
+    suite.check("Alt + left-click opens nothing", shown == nil)
+    local empty = Square(6, 3)
+    empty:GetScript("OnClick")(empty, "RightButton")
+    suite.check("an empty square opens nothing", shown == nil)
+    _G.InCombatLockdown = function() return true end
+    square:GetScript("OnClick")(square, "RightButton")
+    suite.check("nothing in a fight", shown == nil)
+    _G.InCombatLockdown = nil
+    ns.UI.ShowMenu, _G.IsAltKeyDown = showMenu, altBefore
+end
+
 -- Item Type, in Butler Bags' order: weapons, trade goods, then the empty
 -- slots.
 local sections = BankWindow:Sections(BankWindow.Slots())
