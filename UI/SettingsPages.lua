@@ -949,7 +949,7 @@ end
 -- with their names.
 SettingsPages.LOOK_NAMES = {
     font = { house = FontWord("House", L["House##font"]), game = FontWord("Game", L["Game##font"]), clear = FontWord("Clear", L["Clear##font"]) },
-    colors = { warm = L["Warm"], darker = L["Darker"] },
+    colors = { warm = L["Warm"], darker = L["Darker"], blue = FontWord("Blue", L["Blue##colors"]) },
     fold = { round = L["Round Button"], bar = L["Small Bar"] },
 }
 
