@@ -873,11 +873,9 @@ L["Mail Upgrades to Alts:"] = "把升级寄给小号："
 L["Gear that's an upgrade for another of your characters goes under Mail. Needs Blackthornes Equipment."] =
     "对你另一个角色是升级的装备会放到邮寄下面。需要 Blackthornes Equipment。"
 L["Character:"] = "角色："
-L["Untick a character to leave them out of upgrade mail."] =
-    "取消勾选一个角色，就不再给他寄升级。"
+L["Turn a character off to leave them out of upgrade mail."] = "关闭一个角色，就不再给他寄升级。"
 L["Send To:"] = "寄给："
-L["The character that gets the kinds of items you tick. Fill Mail sends them. A name in amber isn't one of your characters here."] =
-    "收到你勾选的那些种类物品的角色。填写邮件会把它们寄出去。名字是琥珀色的，说明这里没有这个角色。"
+L["The character that gets the kinds of items you turn on. Fill Mail sends them. A name in amber isn't one of your characters here."] = "收到你打开的那些种类物品的角色。填写邮件会把它们寄出去。名字是琥珀色的，说明这里没有这个角色。"
 L["When:"] = "什么时候："
 L["Before Everything sends what you tick, even things that sell well. Before a Vendor lets the auction house and disenchanting go first. Only Leftovers sends what's left."] =
     "最优先会寄出你勾选的东西，连卖得好的也寄。在商人之前会先让拍卖行和分解来。只寄剩下的只寄剩下来的东西。"
@@ -911,7 +909,7 @@ L["Everything Butler would put on the auction house goes to the bank alt, whatev
 L["Full Stacks Only:"] = "仅限满堆："
 L["Only mail stacks that are full. Smaller stacks stay in your bags."] = "只寄出满堆的物品。不满一堆的留在你的背包里。"
 L["Store in Bank:"] = "存入银行："
-L["On the bank alt, everything ticked above goes in the bank when you click Move to bank."] = "在银行小号上，点击“存入银行”时，上面勾选的物品都会存入银行。"
+L["On the bank alt, everything turned on above goes in the bank when you click Move to bank."] = "在银行小号上，点击“存入银行”时，上面打开的物品都会存入银行。"
 L["%s, for the bank"] = "%s，存入银行"
 L["To auction, for your bank alt %s"] = "拿去拍卖，给你的银行小号 %s"
 L["Keep at Least:"] = "至少保留："
@@ -1565,5 +1563,5 @@ L["Used to level %s's %s. Needs %d more."] = "%s 用来提升%s。还需要 %d �
 L["%s can learn this"] = "%s 能学这个"
 L["%s can learn this at %s %d"] = "%s 在%s %d 时能学这个"
 L["Characters That Get Them:"] = "谁会收到："
-L["Untick a character to leave them out of level up materials and recipes."] = "取消勾选某个角色，就不给他寄升级材料和配方。"
+L["Turn a character off to leave them out of level up materials and recipes."] = "关闭某个角色，就不给他寄升级材料和配方。"
 L["Kept for your backup set."] = "为你的备用套保留。"

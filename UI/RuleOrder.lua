@@ -194,7 +194,7 @@ local function MakeRow(board, id, width, locked)
         row.open:SetPoint("RIGHT", row, "RIGHT", rightX, 0)
         row.control = row.open
     elseif not locked then
-        row.check = Widgets.CreateCheckbox(row, "", function(checked)
+        row.check = Widgets.CreateSwitch(row, nil, function(checked)
             RuleOrderUI:Toggle(id, checked)
         end, true)
         row.check:SetPoint("RIGHT", row, "RIGHT", rightX, 0)

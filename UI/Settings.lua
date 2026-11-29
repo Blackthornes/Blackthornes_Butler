@@ -451,7 +451,7 @@ function SettingsUI.TooltipLinesControl(row, lines)
         for _, line in ipairs(lines) do line.box:SetChecked(line.isOn()) end
     end
 
-    stepper = Widgets.CreateChoice(row, {
+    stepper = Widgets.CreatePickBar(row, {
         min = 0, max = 2, step = 1,
         format = function(value) return TooltipShift.NAMES[value] end,
         onChange = function(value)
@@ -479,7 +479,7 @@ function SettingsUI.TooltipLinesControl(row, lines)
     stepper:SetPoint("TOPLEFT", CONTROL_X, -2)
 
     for _, line in ipairs(lines) do
-        line.box = Widgets.CreateCheckbox(row, line.text, function(checked)
+        line.box = Widgets.CreateToggleChip(row, line.text, function(checked)
             local mode = Mode()
             if checked then
                 TooltipShift:Apply(mode == TooltipShift.SHIFT and TooltipShift.SHIFT or TooltipShift.ALWAYS,
@@ -510,7 +510,7 @@ function SettingsUI.WindowStyleControl(row, x)
         return Look and Look.Style() or "titanforged"
     end
 
-    local stepper = Widgets.CreateChoice(row, {
+    local stepper = Widgets.CreatePickBar(row, {
         min = 1, max = #STYLES, step = 1,
         format = function(value) return STYLE_LABELS[STYLES[value]] end,
         onChange = function(value)
@@ -549,7 +549,7 @@ end
 --- :SetNames(list), :GetName(), :Select(name); .index is the one picked,
 --- and :Pick(index) is what a click on a line of its menu does.
 function SettingsUI.CharacterPicker(row, x, onChange)
-    local picker = Widgets.CreateDropdown(row, {}, nil,
+    local picker = Widgets.CreatePickDropdown(row, {}, nil,
         { width = 180, placeholder = L["No characters yet"] })
     picker:SetPoint("TOPLEFT", x, -1)
     picker.names, picker.index, picker.least = {}, 1, 180
@@ -646,7 +646,7 @@ local function UpgradeRow(list, index)
     row.edge:SetWidth(2)
     row.edge:SetColorTexture(Theme.Unpack("accentHi"))
     row.edge:Hide()
-    row.tick = Widgets.CreateCheckbox(row, "", function(checked)
+    row.tick = Widgets.CreateSwitch(row, "", function(checked)
         if row.who then ns.Verdicts:HoldAllUpgrades(row.who, not checked) end
         SettingsUI:SyncUpgradeList()
     end)
@@ -1220,7 +1220,7 @@ local function AltSendRow(list, index)
     row.edge:SetWidth(2)
     row.edge:SetColorTexture(Theme.Unpack("accentHi"))
     row.edge:Hide()
-    row.check = Widgets.CreateCheckbox(row, "", function(checked)
+    row.check = Widgets.CreateSwitch(row, "", function(checked)
         if row.key then ns.Verdicts:LeaveOut(row.key, not checked) end
         SettingsUI:SyncAltsOut()
     end)
@@ -1445,13 +1445,13 @@ function SettingsUI:BuildPages()
         L["Opens Butler at the bank when there's something to move."],
     }
     local openRow = pages:Row("selling", 1, L["Open Butler At:"], table.concat(openWords, " "))
-    controls.openAtVendor = Widgets.CreateCheckbox(openRow, L["Vendors"], function(checked)
+    controls.openAtVendor = Widgets.CreateToggleChip(openRow, L["Vendors"], function(checked)
         ns.db.openAtVendor = checked
     end, true)
-    controls.openAtMailbox = Widgets.CreateCheckbox(openRow, L["Mailboxes"], function(checked)
+    controls.openAtMailbox = Widgets.CreateToggleChip(openRow, L["Mailboxes"], function(checked)
         ns.db.openAtMailbox = checked
     end, true)
-    controls.openAtBank = Widgets.CreateCheckbox(openRow, L["The Bank"], function(checked)
+    controls.openAtBank = Widgets.CreateToggleChip(openRow, L["The Bank"], function(checked)
         ns.db.openAtBank = checked
     end, true)
     SettingsUI.Hover(controls.openAtVendor, openWords[1])
@@ -1463,7 +1463,7 @@ function SettingsUI:BuildPages()
     -- (UI/PlaceBar.lua). Off unless ticked.
     local barRow = pages:Row("selling", 1, L["Butler Bar:"],
         L["Shows a small bar under the vendor, mailbox or bank window, in place of the Butler window. Click Open on the bar when you want the window."])
-    controls.placeBar = Widgets.CreateCheckbox(barRow, L["On"], function(checked)
+    controls.placeBar = Widgets.CreateSwitch(barRow, nil, function(checked)
         if ns.PlaceBar then ns.PlaceBar:SetOn(checked) else ns.db.placeBar = checked end
     end, true)
     controls.placeBar:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1472,7 +1472,7 @@ function SettingsUI:BuildPages()
 
     local buyRow = pages:Row("selling", 1, L["Buy More:"],
         L["Shift-click an item at a vendor to buy as many as you want, like 200."])
-    controls.buyMany = Widgets.CreateCheckbox(buyRow, L["On"], function(checked)
+    controls.buyMany = Widgets.CreateSwitch(buyRow, nil, function(checked)
         ns.BuyMany:SetOn(checked)
     end, true)
     controls.buyMany:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1486,7 +1486,7 @@ function SettingsUI:BuildPages()
         marginOptions[#marginOptions + 1] = { text = percent .. "%", value = percent }
     end
     local marginWidth = Widgets.DropdownWidth(marginOptions, 60)
-    controls.auctionMargin = Widgets.CreateDropdown(marginRow, marginOptions, function(percent)
+    controls.auctionMargin = Widgets.CreatePickDropdown(marginRow, marginOptions, function(percent)
         ns.Verdicts:SetAuctionMargin(percent)
     end, { width = marginWidth })
     controls.auctionMargin:SetPoint("TOPLEFT", CONTROL_X, -1)
@@ -1500,14 +1500,14 @@ function SettingsUI:BuildPages()
 
     local nextRow = pages:Row("selling", 1, L["Fill the Next Mail:"],
         L["After you send one, Butler fills the next character's mail."])
-    controls.fillNext = Widgets.CreateCheckbox(nextRow, L["On"], function(checked)
+    controls.fillNext = Widgets.CreateSwitch(nextRow, nil, function(checked)
         ns.db.fillNext = checked
     end, true)
     controls.fillNext:SetPoint("TOPLEFT", CONTROL_X, -2)
 
     -- The Pick button by the mail To box (UI/MailPicker.lua, 2026-11-09).
     local pickRow = pages:Row("selling", 1, L["Name Picker:"], nil)
-    controls.namePicker = Widgets.CreateCheckbox(pickRow, L["On"], function(checked)
+    controls.namePicker = Widgets.CreateSwitch(pickRow, nil, function(checked)
         ns.MailPicker:SetEnabled(checked)
     end, false)
     controls.namePicker:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1515,7 +1515,7 @@ function SettingsUI:BuildPages()
     -- Mail Recipes to Who Can Learn Them (the owner said build it, 2026-11-27).
     local recipeRow = pages:Row("selling", 1, L["Mail Recipes to Who Can Learn Them:"],
         L["Mails a recipe to your character who has that profession and doesn't know it yet."])
-    controls.altRecipes = Widgets.CreateCheckbox(recipeRow, L["On"], function(checked)
+    controls.altRecipes = Widgets.CreateSwitch(recipeRow, nil, function(checked)
         ns.Verdicts:SetAltRecipes(checked)
     end)
     controls.altRecipes:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1524,7 +1524,7 @@ function SettingsUI:BuildPages()
     -- 2026-10-11).
     local jobRow = pages:Row("selling", 1, L["Jobs at Login:"],
         L["Opens Butler at login when this character has crafting or mail to do."])
-    controls.jobsAtLogin = Widgets.CreateCheckbox(jobRow, L["On"], function(checked)
+    controls.jobsAtLogin = Widgets.CreateSwitch(jobRow, nil, function(checked)
         ns.db.jobsAtLogin = checked
     end, true)
     controls.jobsAtLogin:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1532,7 +1532,7 @@ function SettingsUI:BuildPages()
     -- Items for your quests (Logic/Quests.lua, a player asked 2026-10-14).
     local questRow = pages:Row("selling", 1, L["Quest Items:"],
         L["Keeps what your quests need and lists what's still missing."])
-    controls.questItems = Widgets.CreateCheckbox(questRow, L["On"], function(checked)
+    controls.questItems = Widgets.CreateSwitch(questRow, nil, function(checked)
         ns.Quests:SetOn(checked)
     end, true)
     controls.questItems:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1540,7 +1540,7 @@ function SettingsUI:BuildPages()
     -- Buy them at the auction house (Logic/QuestBuy.lua, 2026-10-18).
     local questBuyRow = pages:Row("selling", 1, L["Buy Quest Items:"],
         L["At the auction house, lists each item your quests need with its price and a Buy button."])
-    controls.questBuy = Widgets.CreateCheckbox(questBuyRow, L["On"], function(checked)
+    controls.questBuy = Widgets.CreateSwitch(questBuyRow, nil, function(checked)
         ns.QuestBuy:SetOn(checked)
     end, false)
     controls.questBuy:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1549,14 +1549,14 @@ function SettingsUI:BuildPages()
     -- the owner said build it 2026-11-09). Off unless ticked.
     pages:Section("selling", 2, L["MAILBOX"])
     local runsOutRow = pages:Row("selling", 2, L["Mail Running Out:"], nil)
-    controls.mailRunsOut = Widgets.CreateCheckbox(runsOutRow, L["On"], function(checked)
+    controls.mailRunsOut = Widgets.CreateSwitch(runsOutRow, nil, function(checked)
         ns.MailRunsOut:SetOn(checked)
     end, false)
     controls.mailRunsOut:SetPoint("TOPLEFT", CONTROL_X, -2)
 
     -- What a mail holds, on its row's tooltip in the inbox (2026-11-09).
     local mailContentsRow = pages:Row("selling", 2, L["Mail Contents:"], nil)
-    controls.mailContents = Widgets.CreateCheckbox(mailContentsRow, L["On"], function(checked)
+    controls.mailContents = Widgets.CreateSwitch(mailContentsRow, nil, function(checked)
         ns.MailContents:SetEnabled(checked)
     end, false)
     controls.mailContents:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1566,7 +1566,7 @@ function SettingsUI:BuildPages()
 
     local greensRow = pages:Row("selling", 2, L["Disenchant Greens Here:"],
         L["On your disenchanter, greens go under Disenchant unless selling pays more. Crafted greens, upgrades and things you need are still kept."])
-    controls.disenchantGreens = Widgets.CreateCheckbox(greensRow, L["On"], function(checked)
+    controls.disenchantGreens = Widgets.CreateSwitch(greensRow, nil, function(checked)
         ns.Verdicts:SetDisenchantGreens(checked)
     end)
     controls.disenchantGreens:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1577,7 +1577,7 @@ function SettingsUI:BuildPages()
     -- (the owner, 2026-10-17).
     local alwaysRow = pages:Row("selling", 2, L["Always Disenchant:"],
         L["Greens go to your disenchanter even when selling them pays more."])
-    controls.alwaysDisenchant = Widgets.CreateCheckbox(alwaysRow, L["On"], function(checked)
+    controls.alwaysDisenchant = Widgets.CreateSwitch(alwaysRow, nil, function(checked)
         ns.Verdicts:SetAlwaysDisenchant(checked)
     end)
     controls.alwaysDisenchant:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1597,7 +1597,7 @@ function SettingsUI:BuildPages()
     -- known craft earns more than selling. Off unless ticked.
     local craftRow = pages:Row("selling", 2, L["Craft When It Pays More:"],
         L["Butler checks the recipes you know and says when crafting earns more than selling. Needs Blackthornes Tradeskills."])
-    controls.craftPays = Widgets.CreateCheckbox(craftRow, L["On"], function(checked)
+    controls.craftPays = Widgets.CreateSwitch(craftRow, nil, function(checked)
         ns.Verdicts:SetCraftPays(checked)
     end)
     controls.craftPays:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1606,7 +1606,7 @@ function SettingsUI:BuildPages()
 
     local learnRow = pages:Row("keep", 1, L["Learn From You:"],
         L["Butler learns what you keep, sell and mail. Your right-click picks always win."])
-    controls.learn = Widgets.CreateCheckbox(learnRow, L["On"], function(checked)
+    controls.learn = Widgets.CreateSwitch(learnRow, nil, function(checked)
         ns.db.learn = checked
         ns.Verdicts:Changed(true)
     end)
@@ -1626,7 +1626,7 @@ function SettingsUI:BuildPages()
         for _, kind in ipairs(ns.Kinds.LIST) do
             local row = pages:Row("keep", 1, ns.Kinds.ROW_LABELS[kind],
                 L["One choice for every item of this kind. A mark on one item still wins."])
-            local picker = Widgets.CreateDropdown(row, options, function(value)
+            local picker = Widgets.CreatePickDropdown(row, options, function(value)
                 ns.Kinds:SetRule(kind, value ~= "butler" and value or nil)
             end, { width = width })
             picker:SetPoint("TOPLEFT", CONTROL_X, -1)
@@ -1639,7 +1639,7 @@ function SettingsUI:BuildPages()
 
     local levelUpRow = pages:Row("keep", 1, L["Keep Level Up Materials:"],
         L["Keeps the materials for crafts that still give you skill points, in every profession. Cooking and First Aid too. Needs Blackthornes Tradeskills."])
-    controls.keepLevelUp = Widgets.CreateCheckbox(levelUpRow, L["On"], function(checked)
+    controls.keepLevelUp = Widgets.CreateSwitch(levelUpRow, nil, function(checked)
         ns.Verdicts:SetKeepLevelUp(checked)
     end)
     controls.keepLevelUp:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1647,7 +1647,7 @@ function SettingsUI:BuildPages()
     -- Send Level Up Materials to Alts (the owner said build it, 2026-11-27).
     local altLevelRow = pages:Row("keep", 1, L["Send Level Up Materials to Alts:"],
         L["Mails your other characters what their orange and yellow crafts still use, up to what they need to reach 300. Counts what they already have."])
-    controls.altLevelUp = Widgets.CreateCheckbox(altLevelRow, L["On"], function(checked)
+    controls.altLevelUp = Widgets.CreateSwitch(altLevelRow, nil, function(checked)
         ns.Verdicts:SetAltLevelUp(checked)
     end)
     controls.altLevelUp:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1655,7 +1655,7 @@ function SettingsUI:BuildPages()
     -- Characters That Get Them (the owner said build it, 2026-11-27): a
     -- tick a character on this realm and side, for both boxes.
     pages:Row("keep", 1, L["Characters That Get Them:"],
-        L["Untick a character to leave them out of level up materials and recipes."])
+        L["Turn a character off to leave them out of level up materials and recipes."])
     local altsList = CreateFrame("Frame", nil, pages.pages.keep.content)
     altsList:SetWidth(COLUMN_WIDTH)
     altsList.fixedHeight = 2
@@ -1670,7 +1670,7 @@ function SettingsUI:BuildPages()
 
     local altRow = pages:Row("keep", 1, L["Mail Upgrades to Alts:"],
         L["Gear that's an upgrade for another of your characters goes under Mail. Needs Blackthornes Equipment."])
-    controls.altUpgrades = Widgets.CreateCheckbox(altRow, L["On"], function(checked)
+    controls.altUpgrades = Widgets.CreateSwitch(altRow, nil, function(checked)
         ns.Verdicts:SetAltUpgrades(checked)
     end)
     controls.altUpgrades:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1681,7 +1681,7 @@ function SettingsUI:BuildPages()
     -- noUpgradesFor[name], as before, so no choice is lost. A row with
     -- single items held back shows Undo and their count.
     pages:Row("keep", 1, L["Characters That Get Them:"],
-        L["Untick a character to leave them out of upgrade mail."])
+        L["Turn a character off to leave them out of upgrade mail."])
     local upgradeList = CreateFrame("Frame", nil, pages.pages.keep.content)
     upgradeList:SetWidth(COLUMN_WIDTH)
     upgradeList.fixedHeight = 22
@@ -1777,13 +1777,13 @@ function SettingsUI:BuildPages()
     SettingsUI.BuildAcrossHeader(acrossList)
 
     local acrossBankRow = pages:Row("keep", 2, L["Count Bank:"], nil)
-    controls.acrossBank = Widgets.CreateCheckbox(acrossBankRow, L["On"], function(checked)
+    controls.acrossBank = Widgets.CreateSwitch(acrossBankRow, nil, function(checked)
         if ns.KeepAcross then ns.KeepAcross:SetCountsBank(checked) end
     end)
     controls.acrossBank:SetPoint("TOPLEFT", CONTROL_X, 0)
 
     local acrossMailRow = pages:Row("keep", 2, L["Count Mail:"], nil)
-    controls.acrossMail = Widgets.CreateCheckbox(acrossMailRow, L["On"], function(checked)
+    controls.acrossMail = Widgets.CreateSwitch(acrossMailRow, nil, function(checked)
         if ns.KeepAcross then ns.KeepAcross:SetCountsMail(checked) end
     end)
     controls.acrossMail:SetPoint("TOPLEFT", CONTROL_X, 0)
@@ -1804,7 +1804,7 @@ function SettingsUI:BuildPages()
     pages:Section("bankalt", 1, L["BANK ALT"])
 
     local altRow = pages:Row("bankalt", 1, L["Send To:"],
-        L["The character that gets the kinds of items you tick. Fill Mail sends them. A name in amber isn't one of your characters here."])
+        L["The character that gets the kinds of items you turn on. Fill Mail sends them. A name in amber isn't one of your characters here."])
     controls.bankAltPick = SettingsUI.CharacterPicker(altRow, CONTROL_X, function()
         local picker = controls.bankAltPick
         ns.BankAlt:SetName(picker.index > 1 and picker:GetName() or nil)
@@ -1825,7 +1825,7 @@ function SettingsUI:BuildPages()
 
     local whenRow = pages:Row("bankalt", 1, L["When:"],
         L["Before Everything sends what you tick, even things that sell well. Before a Vendor lets the auction house and disenchanting go first. Only Leftovers sends what's left."])
-    controls.bankAltWhen = Widgets.CreateChoice(whenRow, {
+    controls.bankAltWhen = Widgets.CreatePickBar(whenRow, {
         min = 1, max = #ns.BankAlt.WHEN, step = 1,
         format = function(value) return ns.BankAlt.WHEN_LABELS[ns.BankAlt.WHEN[value]] end,
         onChange = function(value) ns.BankAlt:SetWhen(ns.BankAlt.WHEN[value]) end,
@@ -1930,7 +1930,7 @@ function SettingsUI:BuildPages()
             and L["Green or better weapons and armor that bind when worn and aren't an upgrade for you."]
             or nil
         local row = pages:Row("bankalt", 2, KIND_LABELS[key] or kind.label, description)
-        local box = Widgets.CreateCheckbox(row, "", function(checked)
+        local box = Widgets.CreateSwitch(row, "", function(checked)
             ns.BankAlt:SetKind(key, checked)
         end, true)
         box:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1939,7 +1939,7 @@ function SettingsUI:BuildPages()
         -- Who this kind goes to (the owner said build it, 2026-11-09): the
         -- bank alt, one of the player's characters, or a name typed by hand.
         local typed
-        local picker = SettingsUI.CharacterPicker(row, CONTROL_X + 26, function()
+        local picker = SettingsUI.CharacterPicker(row, CONTROL_X + Widgets.SWITCH_WIDTH + 10, function()
             local pick = controls.bankAltKindTo[key]
             if pick.index == #pick.names then
                 pick:Hide()
@@ -1964,7 +1964,7 @@ function SettingsUI:BuildPages()
             if not name and why then ns.Print(why) end
             Back()
         end, { plain = true })
-        typed:SetPoint("TOPLEFT", CONTROL_X + 26, 0)
+        typed:SetPoint("TOPLEFT", CONTROL_X + Widgets.SWITCH_WIDTH + 10, 0)
         typed:SetWidth(150)
         typed:Hide()
         typed.editBox:HookScript("OnEditFocusLost", Back)
@@ -1975,14 +1975,14 @@ function SettingsUI:BuildPages()
     -- whatever Butler would auction goes too, whatever its kind.
     local auctionRow = pages:Row("bankalt", 2, L["Auction Items:"],
         L["Everything Butler would put on the auction house goes to the bank alt, whatever kind it is."])
-    controls.bankAltAuctions = Widgets.CreateCheckbox(auctionRow, L["On"], function(checked)
+    controls.bankAltAuctions = Widgets.CreateSwitch(auctionRow, nil, function(checked)
         ns.BankAlt:SetAuctions(checked)
     end, false)
     controls.bankAltAuctions:SetPoint("TOPLEFT", CONTROL_X, -2)
 
     local fullRow = pages:Row("bankalt", 2, L["Full Stacks Only:"],
         L["Only mail stacks that are full. Smaller stacks stay in your bags."])
-    controls.bankAltFullStacks = Widgets.CreateCheckbox(fullRow, L["On"], function(checked)
+    controls.bankAltFullStacks = Widgets.CreateSwitch(fullRow, nil, function(checked)
         ns.BankAlt:SetFullStacks(checked)
     end, false)
     controls.bankAltFullStacks:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -1990,8 +1990,8 @@ function SettingsUI:BuildPages()
     -- Store in Bank (the owner said build it, 2026-11-17): on the bank alt
     -- itself, the ticked kinds go under Bank for Move to bank.
     local storeRow = pages:Row("bankalt", 2, L["Store in Bank:"],
-        L["On the bank alt, everything ticked above goes in the bank when you click Move to bank."])
-    controls.bankAltStore = Widgets.CreateCheckbox(storeRow, L["On"], function(checked)
+        L["On the bank alt, everything turned on above goes in the bank when you click Move to bank."])
+    controls.bankAltStore = Widgets.CreateSwitch(storeRow, nil, function(checked)
         ns.BankAlt:SetStore(checked)
     end, false)
     controls.bankAltStore:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2013,7 +2013,7 @@ function SettingsUI:BuildPages()
 
     local trainingRow = pages:Row("gold", 1, L["Class Training:"],
         L["Spells you can train show at the top of Jobs with their cost."])
-    controls.classTraining = Widgets.CreateCheckbox(trainingRow, L["On"], function(checked)
+    controls.classTraining = Widgets.CreateSwitch(trainingRow, nil, function(checked)
         ns.ClassTraining:SetOn(checked)
         ns.Funds:Changed()
     end, true)
@@ -2027,7 +2027,7 @@ function SettingsUI:BuildPages()
     -- installed (Logic/TomTom.lua). On unless unticked.
     local tomtomRow = pages:Row("gold", 1, L["Use TomTom:"],
         L["With TomTom installed, its arrow shows the way instead."])
-    controls.useTomTom = Widgets.CreateCheckbox(tomtomRow, L["On"], function(checked)
+    controls.useTomTom = Widgets.CreateSwitch(tomtomRow, nil, function(checked)
         if ns.TomTom then ns.TomTom:SetOn(checked) end
     end, true)
     controls.useTomTom:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2036,7 +2036,7 @@ function SettingsUI:BuildPages()
     -- the same in every addon). On unless unticked.
     local guideRow = pages:Row("gold", 1, L["Guide Me:"],
         L["When the place is in another zone or across the sea, the arrow leads you there step by step."])
-    controls.arrowRoute = Widgets.CreateCheckbox(guideRow, L["On"], function(checked)
+    controls.arrowRoute = Widgets.CreateSwitch(guideRow, nil, function(checked)
         if ns.Travel then ns.Travel:SetOn(checked) end
     end, true)
     controls.arrowRoute:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2044,7 +2044,7 @@ function SettingsUI:BuildPages()
     -- How big the whole arrow is drawn, 100% unless picked (the owner,
     -- 2026-10-26). The arrow keeps its spot.
     local arrowSizeRow = pages:Row("gold", 1, L["Arrow Size:"], nil)
-    controls.arrowSize = Widgets.CreateChoice(arrowSizeRow, {
+    controls.arrowSize = Widgets.CreatePickBar(arrowSizeRow, {
         min = 50, max = 100, step = 25, value = 100,
         format = function(percent) return ("%d%%"):format(percent) end,
         onChange = function(percent)
@@ -2060,7 +2060,7 @@ function SettingsUI:BuildPages()
 
     local goalsRow = pages:Row("gold", 1, L["Gold Goals:"],
         L["Shows what your gold is for next: class spells, profession training and riding."])
-    controls.goldGoals = Widgets.CreateCheckbox(goalsRow, L["On"], function(checked)
+    controls.goldGoals = Widgets.CreateSwitch(goalsRow, nil, function(checked)
         ns.GoldGoals:SetOn(checked)
     end, true)
     controls.goldGoals:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2071,7 +2071,7 @@ function SettingsUI:BuildPages()
 
     local skillUpRow = pages:Row("gold", 1, L["Cheapest Skill-Up:"],
         L["Shows the cheapest craft for your next skill point in each profession. Needs Blackthornes Tradeskills."])
-    controls.skillUp = Widgets.CreateCheckbox(skillUpRow, L["On"], function(checked)
+    controls.skillUp = Widgets.CreateSwitch(skillUpRow, nil, function(checked)
         ns.SkillUp:SetOn(checked)
     end, false)
     controls.skillUp:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2145,7 +2145,7 @@ function SettingsUI:BuildPages()
         end
         return 1
     end
-    controls.effects = Widgets.CreateChoice(effectsRow, {
+    controls.effects = Widgets.CreatePickBar(effectsRow, {
         min = 1, max = #Motion.LEVELS, step = 1, value = EffectIndex(),
         format = function(index) return effectNames[Motion.LEVELS[index]] end,
         onChange = function(index) Motion.SetLevel(Motion.LEVELS[index]) end,
@@ -2156,7 +2156,7 @@ function SettingsUI:BuildPages()
     -- Quiets every sound every Blackthornes addon plays (UI/SharedChoices.lua,
     -- a player asked, 2026-11-12). Off unless ticked; ticked in one is ticked in all.
     local muteRow = pages:Row("all", 1, L["Mute All Sounds:"], nil)
-    controls.muteSounds = Widgets.CreateCheckbox(muteRow, L["On"], function(checked)
+    controls.muteSounds = Widgets.CreateSwitch(muteRow, nil, function(checked)
         SettingsUI:SetMuteSounds(checked)
     end, false)
     controls.muteSounds:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2164,7 +2164,7 @@ function SettingsUI:BuildPages()
     -- One minimap button for every Blackthornes addon (UI/SharedMinimap.lua,
     -- the owner, 2026-10-28): ticked unless unticked, the same in all five.
     local combineRow = pages:Row("all", 1, L["Combine Addon Buttons:"], nil)
-    controls.combineButtons = Widgets.CreateCheckbox(combineRow, L["On"], function(checked)
+    controls.combineButtons = Widgets.CreateSwitch(combineRow, nil, function(checked)
         if ns.SharedMinimap then ns.SharedMinimap.SetCombined(checked) end
     end, true)
     controls.combineButtons:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2173,7 +2173,7 @@ function SettingsUI:BuildPages()
     -- owner, 2026-10-30): on unless unticked, the same in all five. Ticked
     -- or not, Settings opens again where it now belongs.
     local oneRow = pages:Row("all", 1, L["One Window:"], nil)
-    controls.oneWindow = Widgets.CreateCheckbox(oneRow, L["On"], function(checked)
+    controls.oneWindow = Widgets.CreateSwitch(oneRow, nil, function(checked)
         SettingsUI:SetOneWindow(checked)
     end, true)
     controls.oneWindow:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2201,7 +2201,7 @@ function SettingsUI:BuildPages()
     -- addons the player does not have. Off here is off in all of them.
     local sistersRow = pages:Row("all", 1, L["Sister Addons:"],
         L["Says once in chat which Blackthornes addons you don't have."])
-    controls.sisters = Widgets.CreateCheckbox(sistersRow, L["On"], function(checked)
+    controls.sisters = Widgets.CreateSwitch(sistersRow, nil, function(checked)
         ns.SisterNote:SetOn(checked)
     end, true)
     controls.sisters:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2245,7 +2245,7 @@ function SettingsUI:BuildPages()
     controls.all = allButton
 
     local voiceRow = pages:Row("general", 1, L["Butler's Voice:"], nil)
-    controls.voice = Widgets.CreateCheckbox(voiceRow, L["On"], function(checked)
+    controls.voice = Widgets.CreateSwitch(voiceRow, nil, function(checked)
         ns.db.voice = checked
     end, true)
     controls.voice:SetPoint("TOPLEFT", CONTROL_X, -2)
@@ -2254,7 +2254,7 @@ function SettingsUI:BuildPages()
     -- unless ticked.
     local nowRow = pages:Row("general", 1, L["Right Now Card:"],
         L["The top of the Butler window says what to do here, in order, with a button for each step."])
-    controls.rightNow = Widgets.CreateCheckbox(nowRow, L["On"], function(checked)
+    controls.rightNow = Widgets.CreateSwitch(nowRow, nil, function(checked)
         ns.db.rightNow = checked and true or nil
         if ns.UI then ns.UI:Refresh(true) end
     end, false)
@@ -2270,18 +2270,18 @@ function SettingsUI:BuildPages()
         L["Shows Butler's marks on your bags: sell, mail, upgrade, quest and needed items."],
     }
     local helpRow = pages:Row("general", 1, L["Bag Helpers:"], table.concat(helpWords, " "))
-    controls.freeSpace = Widgets.CreateCheckbox(helpRow, L["Free Space"], function(checked)
+    controls.freeSpace = Widgets.CreateToggleChip(helpRow, L["Free Space"], function(checked)
         if ns.FreeSpace then ns.FreeSpace:SetEnabled(checked) end
     end, true)
-    controls.trashCan = Widgets.CreateCheckbox(helpRow, L["Trash Can"], function(checked)
+    controls.trashCan = Widgets.CreateToggleChip(helpRow, L["Trash Can"], function(checked)
         if ns.Trash then ns.Trash:SetEnabled(checked) end
     end, true)
-    controls.swapWhenFull = Widgets.CreateCheckbox(helpRow, L["Swap When Full"], function(checked)
+    controls.swapWhenFull = Widgets.CreateToggleChip(helpRow, L["Swap When Full"], function(checked)
         if ns.SwapWhenFull then ns.SwapWhenFull:SetEnabled(checked) end
     end, false)
     SettingsUI.Hover(controls.freeSpace, helpWords[1])
     SettingsUI.Hover(controls.trashCan, helpWords[2])
-    controls.bagMarks = Widgets.CreateCheckbox(helpRow, L["Marks on Bags"], function(checked)
+    controls.bagMarks = Widgets.CreateToggleChip(helpRow, L["Marks on Bags"], function(checked)
         if ns.BagMarks then ns.BagMarks:SetOn(checked) end
     end, false)
     SettingsUI.Hover(controls.swapWhenFull, helpWords[3])
@@ -2320,7 +2320,7 @@ function SettingsUI:BuildPages()
         if tipWords[line.key] then SettingsUI.Hover(line.box, tipWords[line.key]) end
     end
     -- Craft Details (2026-11-14): off unless ticked; the tooltip names the craft.
-    controls.craftDetails = Widgets.CreateCheckbox(linesRow, L["Craft Details"], function(checked)
+    controls.craftDetails = Widgets.CreateToggleChip(linesRow, L["Craft Details"], function(checked)
         if ns.VerdictTip then ns.VerdictTip:SetDetails(checked) end
     end, false)
     SettingsUI.Flow(linesRow, { lines[1].box, lines[2].box, lines[3].box, controls.craftDetails })

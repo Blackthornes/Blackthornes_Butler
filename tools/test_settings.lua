@@ -199,13 +199,11 @@ controls.textSize:Pick(controls.textSize:GetValue() - 1)
 suite.check("back to Normal needs no reload", ns.db.textSize == "normal"
     and not controls.textSize.reload:IsShown())
 
--- Word choices are drop-downs (the owner, 2026-10-23), the pickers too.
-controls.textSize:GetScript("OnMouseDown")(controls.textSize)
-suite.check("Text size opens a menu of its words", controls.textSize.menu:IsShown()
+-- Short word choices show every choice in a pick bar (the owner, 2026-11-29).
+suite.check("Text size shows its three words in a pick bar", controls.textSize.isPickBar
     and #controls.textSize.options == 3)
-controls.textSize.entries[2]:GetScript("OnClick")()
-suite.check("a line of it picks Large and closes it", ns.db.textSize == "large"
-    and not controls.textSize.menu:IsShown())
+controls.textSize.segments[2]:GetScript("OnClick")(controls.textSize.segments[2])
+suite.check("a click on Large picks it", ns.db.textSize == "large")
 controls.textSize:Pick(1)
 do
     local picked = 0

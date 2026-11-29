@@ -874,11 +874,9 @@ L["Mail Upgrades to Alts:"] = "Verbesserungen an Twinks:"
 L["Gear that's an upgrade for another of your characters goes under Mail. Needs Blackthornes Equipment."] =
     "Ausrüstung, die für einen anderen deiner Charaktere besser ist, kommt unter Post. Braucht Blackthornes Equipment."
 L["Character:"] = "Charakter:"
-L["Untick a character to leave them out of upgrade mail."] =
-    "Nimm den Haken weg, damit ein Charakter keine Verbesserungen per Post bekommt."
+L["Turn a character off to leave them out of upgrade mail."] = "Schalte einen Charakter aus, damit er keine Verbesserungen per Post bekommt."
 L["Send To:"] = "Senden an:"
-L["The character that gets the kinds of items you tick. Fill Mail sends them. A name in amber isn't one of your characters here."] =
-    "Der Charakter, der die angehakten Arten von Gegenständen bekommt. Post füllen schickt sie. Ein Name in Bernstein ist keiner deiner Charaktere hier."
+L["The character that gets the kinds of items you turn on. Fill Mail sends them. A name in amber isn't one of your characters here."] = "Der Charakter, der die eingeschalteten Arten von Gegenständen bekommt. Post füllen schickt sie. Ein Name in Bernstein ist keiner deiner Charaktere hier."
 L["When:"] = "Wann:"
 L["Before Everything sends what you tick, even things that sell well. Before a Vendor lets the auction house and disenchanting go first. Only Leftovers sends what's left."] =
     "Vor allem anderen schickt alles Angehakte, auch was sich gut verkauft. Vor dem Händler lässt Auktionshaus und Entzaubern zuerst. Nur der Rest schickt, was übrig bleibt."
@@ -912,7 +910,7 @@ L["Everything Butler would put on the auction house goes to the bank alt, whatev
 L["Full Stacks Only:"] = "Nur volle Stapel:"
 L["Only mail stacks that are full. Smaller stacks stay in your bags."] = "Verschicke nur volle Stapel. Kleinere Stapel bleiben in deinen Taschen."
 L["Store in Bank:"] = "In der Bank lagern:"
-L["On the bank alt, everything ticked above goes in the bank when you click Move to bank."] = "Auf dem Bankcharakter kommt alles, was oben angehakt ist, in die Bank, wenn du auf In die Bank klickst."
+L["On the bank alt, everything turned on above goes in the bank when you click Move to bank."] = "Auf dem Bankcharakter kommt alles, was oben eingeschaltet ist, in die Bank, wenn du auf In die Bank klickst."
 L["%s, for the bank"] = "%s, für die Bank"
 L["To auction, for your bank alt %s"] = "Zum Auktionshaus, für deinen Bankcharakter %s"
 L["Keep at Least:"] = "Mindestens behalten:"
@@ -1566,5 +1564,5 @@ L["Used to level %s's %s. Needs %d more."] = "Braucht %s zum Leveln von %s. Noch
 L["%s can learn this"] = "%s kann das lernen"
 L["%s can learn this at %s %d"] = "%s kann das ab %s %d lernen"
 L["Characters That Get Them:"] = "Wer sie bekommt:"
-L["Untick a character to leave them out of level up materials and recipes."] = "Nimm den Haken weg, damit ein Charakter keine Level-Up-Materialien und keine Rezepte bekommt."
+L["Turn a character off to leave them out of level up materials and recipes."] = "Schalte einen Charakter aus, damit er keine Level-Up-Materialien und keine Rezepte bekommt."
 L["Kept for your backup set."] = "Wird für dein Ersatzset behalten."
