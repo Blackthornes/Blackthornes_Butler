@@ -549,7 +549,7 @@ end
 --- :SetNames(list), :GetName(), :Select(name); .index is the one picked,
 --- and :Pick(index) is what a click on a line of its menu does.
 function SettingsUI.CharacterPicker(row, x, onChange)
-    local picker = Widgets.CreateDropdown(row, {}, nil,
+    local picker = Widgets.CreatePickDropdown(row, {}, nil,
         { width = 180, placeholder = L["No characters yet"] })
     picker:SetPoint("TOPLEFT", x, -1)
     picker.names, picker.index, picker.least = {}, 1, 180
@@ -1486,7 +1486,7 @@ function SettingsUI:BuildPages()
         marginOptions[#marginOptions + 1] = { text = percent .. "%", value = percent }
     end
     local marginWidth = Widgets.DropdownWidth(marginOptions, 60)
-    controls.auctionMargin = Widgets.CreateDropdown(marginRow, marginOptions, function(percent)
+    controls.auctionMargin = Widgets.CreatePickDropdown(marginRow, marginOptions, function(percent)
         ns.Verdicts:SetAuctionMargin(percent)
     end, { width = marginWidth })
     controls.auctionMargin:SetPoint("TOPLEFT", CONTROL_X, -1)
@@ -1626,7 +1626,7 @@ function SettingsUI:BuildPages()
         for _, kind in ipairs(ns.Kinds.LIST) do
             local row = pages:Row("keep", 1, ns.Kinds.ROW_LABELS[kind],
                 L["One choice for every item of this kind. A mark on one item still wins."])
-            local picker = Widgets.CreateDropdown(row, options, function(value)
+            local picker = Widgets.CreatePickDropdown(row, options, function(value)
                 ns.Kinds:SetRule(kind, value ~= "butler" and value or nil)
             end, { width = width })
             picker:SetPoint("TOPLEFT", CONTROL_X, -1)
