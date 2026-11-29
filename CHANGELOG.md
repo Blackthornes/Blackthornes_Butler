@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.31.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Take from bank.** Take from bank now brings the items you keep for your own crafts.
+- **Settings switches.** Every check box on the Settings pages is now a switch, and short lists show each choice side by side. Click anywhere on a row to flip its switch. Your settings stay as they were.
+
 ## 1.30.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
