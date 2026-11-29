@@ -1815,7 +1815,7 @@ function BagWindow:AddSettings(pages, controls, x)
 
     local onRow = pages:Row("general", 2, L["Use Butler Bags:"],
         L["Opens Butler's bag window when you open your bags. The game's own bags are still there underneath."])
-    controls.bagWindow = Widgets.CreateCheckbox(onRow, L["On"], function(checked)
+    controls.bagWindow = Widgets.CreateSwitch(onRow, nil, function(checked)
         BagWindow:SetOn(checked)
     end, false)
     controls.bagWindow:SetPoint("TOPLEFT", x, -2)
@@ -1824,7 +1824,7 @@ function BagWindow:AddSettings(pages, controls, x)
     -- starts off, and works only with Butler Bags on.
     local bankRow = pages:Row("general", 2, L["Butler Bank:"],
         L["At a banker, opens your bank in the Butler Bags style beside your bags. The game's bank is still there underneath."])
-    controls.bankWindow = Widgets.CreateCheckbox(bankRow, L["On"], function(checked)
+    controls.bankWindow = Widgets.CreateSwitch(bankRow, nil, function(checked)
         if ns.BankWindow then ns.BankWindow:SetOn(checked) end
     end, false)
     controls.bankWindow:SetPoint("TOPLEFT", x, -2)
@@ -1854,13 +1854,13 @@ function BagWindow:AddSettings(pages, controls, x)
     controls.bagItemSize = size
 
     local levelRow = pages:Row("general", 2, L["Item Level on Gear:"], nil)
-    controls.bagItemLevel = Widgets.CreateCheckbox(levelRow, L["On"], function(checked)
+    controls.bagItemLevel = Widgets.CreateSwitch(levelRow, nil, function(checked)
         ns.BagView:SetItemLevelOn(checked)
     end, true)
     controls.bagItemLevel:SetPoint("TOPLEFT", x, -2)
 
     local glowRow = pages:Row("general", 2, L["New Item Glow:"], nil)
-    controls.bagNewGlow = Widgets.CreateCheckbox(glowRow, L["On"], function(checked)
+    controls.bagNewGlow = Widgets.CreateSwitch(glowRow, nil, function(checked)
         ns.BagView:SetNewGlowOn(checked)
     end, true)
     controls.bagNewGlow:SetPoint("TOPLEFT", x, -2)
