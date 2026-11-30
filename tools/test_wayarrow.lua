@@ -115,6 +115,36 @@ do
         suite.check("turned off: the dial again", ArrowUI.frame:IsShown() and Count() == 0)
         TomTom:SetOn(true)
     end
+    -- The player takes our waypoint off TomTom far from the place (its
+    -- arrow's Remove): the arrow is forgotten, not the dial brought back
+    -- (a player clicked Show the Way and could not make it go away,
+    -- 2026-11-29).
+    local valid = true
+    _G.TomTom.IsValidWaypoint = function() return valid end
+    clock = clock + 5
+    ArrowUI:Draw(true)
+    suite.check("TomTom still has it: the dial stays hidden", not ArrowUI.frame:IsShown() and Arrow.IsOn())
+    valid = false
+    points = {}
+    clock = clock + 5
+    ArrowUI:Draw(true)
+    suite.check("removed from TomTom far away: the arrow is forgotten", not Arrow.IsOn())
+    suite.check("and the dial does not come back", not ArrowUI.frame:IsShown())
+    suite.check("and no new waypoint is added", Count() == 0)
+    -- Taken off by TomTom on arrival: the dial shows the last steps.
+    valid = true
+    Arrow:Aim({ name = "Mage trainer", zone = "Elwynn Forest", map = 37, x = 0.55, y = 0.50 })
+    clock = clock + 5
+    ArrowUI:Draw(true)
+    where.x = 0.549
+    valid = false
+    clock = clock + 5
+    ArrowUI:Draw(true)
+    suite.check("removed by TomTom on arrival: the arrow stays", Arrow.IsOn() and ArrowUI.frame:IsShown())
+    where.x = 0.45
+    Arrow:Clear()
+    _G.TomTom.IsValidWaypoint = nil
+    Arrow:Aim({ name = "Mage trainer: Jennea Cannon", zone = "Elwynn Forest", map = 37, x = 0.55, y = 0.50 })
     TomTom:SetOn(false)
     _G.TomTom = nil
     TomTom.refused = nil
@@ -148,8 +178,21 @@ clock = clock + 5
 env.Fire("MERCHANT_SHOW")
 suite.check("a vendor far from it leaves the arrow", Arrow.IsOn())
 env.Fire("MERCHANT_CLOSED")
-Arrow:Clear()
+-- The close gem puts away the arrow and the gold map marker that came
+-- with it, so nothing is left behind.
+if ns.SpotMarker then
+    ns.SpotMarker:Show({ map = 37, x = 55, y = 50 }, { name = "Mage trainer", arrow = Arrow })
+    suite.check("the map marker is laid", ns.SpotMarker.current ~= nil)
+end
+ArrowUI:Close()
 suite.check("its close puts it away", not Arrow.IsOn() and shared.wants.Butler == nil)
+if ns.SpotMarker then
+    suite.check("and takes the map marker off too", ns.SpotMarker.current == nil)
+    ns.SpotMarker:Show({ map = 37, x = 55, y = 50 }, { name = "Elsewhere" })
+    Arrow:Clear()
+    suite.check("a marker laid by something else stays", ns.SpotMarker.current ~= nil)
+    ns.SpotMarker:Clear()
+end
 
 -- "Guide Me:" is on until the player unticks it (Logic/Travel.lua).
 if ns.Travel and ns.Travel.IsOn then

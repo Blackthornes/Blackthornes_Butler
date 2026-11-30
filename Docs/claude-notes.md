@@ -1248,6 +1248,16 @@ page; `Logic/TomTom.lua`, the same file as Farmer's, Equipment's and
 Pets'), TomTom's arrow shows the way instead of the dial. Tested in
 `tools/test_wayarrow.lua`.
 
+Every arrow can always be put away (the owner, 2026-11-29, after a player
+clicked Show the Way and could not make it go away). Two gaps closed: with
+TomTom, taking our waypoint off TomTom more than `TomTomLink.ARRIVED` (40)
+yards from it forgets the arrow (`Take` returns a second true and
+`ArrowUI:Draw` calls `WayArrow:Clear`), where before the dial came back in
+its place; closer than that, TomTom cleared it on arrival and the dial
+still shows the last steps. And `WayArrow:Clear` takes off the gold world
+map marker laid with the arrow (`SpotMarker.current.arrow`), which before
+stayed until you stood on it. Tested in `tools/test_wayarrow.lua`.
+
 The slim pill (the owner picked "A. Slim Pill" 2026-11-25 from
 `Docs/mockups/arrow-redesign/index.html` in the project files, in place of
 the dial above, in all five addons): one thin dark glass pill, 26 tall at

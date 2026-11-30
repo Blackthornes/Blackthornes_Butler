@@ -86,8 +86,14 @@ function TomTomLink.StillThere(uid)
     return valid and true or false
 end
 
+--- How near a waypoint gone from TomTom counts as reached (TomTom's own
+--- arrival clearing is closer than this); farther, the player removed it.
+TomTomLink.ARRIVED = 40
+
 --- Give TomTom the place for `state`. True when TomTom shows it, so the
 --- dial can stay hidden; false (and no waypoint of ours left) otherwise.
+--- A second true means the player took our waypoint off TomTom: forget
+--- the arrow.
 function TomTomLink:Take(state)
     if not TomTomLink.Fits(state) then
         self:Clear()
@@ -99,11 +105,14 @@ function TomTomLink:Take(state)
     local key = ("%s|%s|%.4f|%.4f"):format(title, tostring(target.map), target.mx, target.my)
     if self.uid and self.key == key then
         if TomTomLink.StillThere(self.uid) then return true end
-        -- TomTom took it off itself (it clears a waypoint on arrival, or
-        -- the player removed it): the dial shows the way again, with its
-        -- arrival check, until the place changes.
+        -- Gone from TomTom. Close to it, TomTom cleared it on arrival: the
+        -- dial shows the last steps, with its arrival check, until the
+        -- place changes. Farther off, the player removed it: the arrow is
+        -- forgotten, not brought back as the dial (a player clicked Show
+        -- the Way and could not make it go away, 2026-11-29).
         self.uid, self.key, self.refused = nil, nil, key
-        return false
+        local yards = tonumber(state.yards)
+        return false, not (yards and yards <= TomTomLink.ARRIVED)
     end
     -- TomTom turned this one down already: the dial shows it.
     if self.refused == key then return false end

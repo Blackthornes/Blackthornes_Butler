@@ -82,9 +82,14 @@ function WayArrow:Aim(place)
     return true
 end
 
---- Put the arrow away.
+--- Put the arrow away, and the gold map marker laid with it
+--- (UI/SpotMarker.lua), so nothing is left behind.
 function WayArrow:Clear()
     if ns.charDB then ns.charDB.wayArrowPlace = nil end
+    local marker = ns.SpotMarker
+    if marker and type(marker.current) == "table" and marker.current.arrow == self then
+        pcall(marker.Clear, marker)
+    end
     self:Changed()
 end
 
