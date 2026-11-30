@@ -57,8 +57,9 @@ that touches one.
   errand that targets a character, and refuse the one playing. Tested in
   `tools/test_notme.lua`.
 - **Every arrow can be put away** (the owner, 2026-11-29): the red close
-  gem, and taking its waypoint off TomTom, forget it for good, with its
-  map marker. Never bring an arrow back the player put away.
+  gem, taking its waypoint off TomTom or off TomTom's arrow, TomTom
+  clearing it on arrival, and opening its trainer forget it for good,
+  with its map marker. Never bring an arrow back the player put away.
 - **Never shorten a character's last name.** Show first and last, made to
   fit by growing or wrapping.
 - **Mute All Sounds.** Every `PlaySound` and `PlaySoundFile` asks

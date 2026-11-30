@@ -1258,6 +1258,20 @@ still shows the last steps. And `WayArrow:Clear` takes off the gold world
 map marker laid with the arrow (`SpotMarker.current.arrow`), which before
 stayed until you stood on it. Tested in `tools/test_wayarrow.lua`.
 
+It still came back (the owner, 2026-11-30), so three more gaps closed. Our
+waypoint gone from TomTom at the place itself now always forgets the arrow:
+TomTom clearing it on arrival (10 yards by default) used to make the dial
+pop up in its place. Only a trip stop cleared within 40 yards keeps the
+dial, for the next step. Clearing our waypoint from TomTom's arrow while
+it stays on TomTom's list ("Clear waypoint from crazy arrow") forgets it
+too, heard through TomTom's public `ArrowTargetChanged` callback where
+TomTom has one (`TomTomLink:Listen`, `ArrowMoved`, `onArrow`, `offArrow`);
+before, the next reload or dungeon put it back on TomTom's arrow. Another
+waypoint taking TomTom's arrow does not count. And opening the very
+trainer the arrow points at (`WayArrow.IsTheOne`, the NPC's name against
+the place's) puts it away wherever you stand; a spot saved a little off
+kept it up after training, and back at every login.
+
 The slim pill (the owner picked "A. Slim Pill" 2026-11-25 from
 `Docs/mockups/arrow-redesign/index.html` in the project files, in place of
 the dial above, in all five addons): one thin dark glass pill, 26 tall at
