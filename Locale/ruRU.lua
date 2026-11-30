@@ -1523,3 +1523,4 @@ L["%s can learn this at %s %d"] = "%s может выучить это при н
 L["Characters That Get Them:"] = "Кто получает:"
 L["Turn a character off to leave them out of level up materials and recipes."] = "Выключи персонажа, чтобы он не получал материалы для прокачки и рецепты."
 L["Kept for your backup set."] = "Оставлено для запасного набора."
+L["Auction usually %s, now %s"] = "Аукцион обычно %s, сейчас %s"
