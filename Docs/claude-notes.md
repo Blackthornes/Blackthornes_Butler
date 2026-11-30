@@ -1272,6 +1272,12 @@ trainer the arrow points at (`WayArrow.IsTheOne`, the NPC's name against
 the place's) puts it away wherever you stand; a spot saved a little off
 kept it up after training, and back at every login.
 
+Butler's arrow is forgotten once a newer Blackthornes arrow takes over
+(the owner picked it, 2026-11-30), rather than waiting hidden to come back
+when that one goes. Only an arrow that has shown counts (`ArrowUI.shown`):
+one saved from before, with another arrow already up at login, still waits
+and shows once the other goes. Butler only; the other four keep waiting.
+
 The slim pill (the owner picked "A. Slim Pill" 2026-11-25 from
 `Docs/mockups/arrow-redesign/index.html` in the project files, in place of
 the dial above, in all five addons): one thin dark glass pill, 26 tall at

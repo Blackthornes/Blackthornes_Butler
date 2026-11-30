@@ -211,7 +211,21 @@ ArrowUI:Draw(true)
 suite.check("another addon's arrow aimed later hides this one", not ArrowUI.frame:IsShown())
 shared.wants.Farmer = nil
 ArrowUI:Refresh()
-suite.check("the other put away, this one shows", ArrowUI.frame:IsShown())
+-- It is forgotten, not brought back when the newer one goes (the owner,
+-- 2026-11-30: it kept coming back).
+suite.check("the other put away, this one does not come back", not Arrow.IsOn() and not ArrowUI.frame:IsShown())
+suite.check("and it no longer asks to show", shared.wants.Butler == nil)
+-- Saved from before, with another arrow already up (a login): it waits
+-- and shows once the other goes, since it never showed.
+ArrowUI.shown = nil
+shared.wants.Farmer = true
+shared.claims.Farmer = clock
+ns.charDB.wayArrowPlace = { name = "Mage trainer: Jennea Cannon", zone = "Elwynn Forest", map = 37, x = 0.55, y = 0.50 }
+ArrowUI:Refresh()
+suite.check("one that never showed waits behind the other", Arrow.IsOn() and not ArrowUI.frame:IsShown())
+shared.wants.Farmer = nil
+ArrowUI:Refresh()
+suite.check("and shows once the other goes", ArrowUI.frame:IsShown())
 
 -- At the trainer: opening it puts the arrow away.
 where.x = 0.551
