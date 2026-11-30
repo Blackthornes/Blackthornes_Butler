@@ -131,17 +131,67 @@ do
     suite.check("removed from TomTom far away: the arrow is forgotten", not Arrow.IsOn())
     suite.check("and the dial does not come back", not ArrowUI.frame:IsShown())
     suite.check("and no new waypoint is added", Count() == 0)
-    -- Taken off by TomTom on arrival: the dial shows the last steps.
+    -- Taken off by TomTom on arrival: you're there, so the arrow is done.
+    -- Before, the dial popped up in its place (it kept coming back,
+    -- 2026-11-30).
     valid = true
     Arrow:Aim({ name = "Mage trainer", zone = "Elwynn Forest", map = 37, x = 0.55, y = 0.50 })
     clock = clock + 5
     ArrowUI:Draw(true)
     where.x = 0.549
     valid = false
+    points = {}
     clock = clock + 5
     ArrowUI:Draw(true)
-    suite.check("removed by TomTom on arrival: the arrow stays", Arrow.IsOn() and ArrowUI.frame:IsShown())
+    suite.check("removed by TomTom on arrival: the arrow is done", not Arrow.IsOn())
+    suite.check("and the dial does not pop up in its place", not ArrowUI.frame:IsShown())
+    -- A stop on a trip cleared on arrival keeps the dial for the next step.
+    TomTom.uid, TomTom.key = { 37, 0.5, 0.5 }, nil
+    local stop = { mode = "point", name = "Mage trainer", yards = 8,
+        target = { map = 37, mx = 0.55, my = 0.50, zone = "Elwynn Forest" },
+        trip = { line = "Take the boat", point = { map = 37, mx = 0.5, my = 0.5 } } }
+    local taken = TomTom:Take(stop)
+    valid = false
+    local again, forgot = TomTom:Take(stop)
+    suite.check("a trip stop cleared on arrival is not forgotten", taken and not again and not forgot)
+    TomTom:Clear()
+    points = {}
     where.x = 0.45
+    valid = true
+
+    -- Cleared from TomTom's arrow but left on its list ("Clear waypoint
+    -- from crazy arrow"): put away too, or it came back on TomTom's arrow
+    -- at the next reload or dungeon (2026-11-30).
+    local listeners = {}
+    _G.TomTom.RegisterCallback = function(owner, event, fn) listeners[event] = fn end
+    local addWaypoint = _G.TomTom.AddWaypoint
+    _G.TomTom.AddWaypoint = function(self, map, x, y, opts)
+        local uid = addWaypoint(self, map, x, y, opts)
+        if opts and opts.crazy and listeners.ArrowTargetChanged then listeners.ArrowTargetChanged("ArrowTargetChanged", uid) end
+        return uid
+    end
+    Arrow:Aim({ name = "Mage trainer", zone = "Elwynn Forest", map = 37, x = 0.55, y = 0.50 })
+    clock = clock + 5
+    ArrowUI:Draw(true)
+    suite.check("TomTom tells where its arrow points", listeners.ArrowTargetChanged ~= nil and TomTom.onArrow == true)
+    -- Another waypoint taking TomTom's arrow is not the player putting ours away.
+    listeners.ArrowTargetChanged("ArrowTargetChanged", { 1, 0.1, 0.1 })
+    clock = clock + 5
+    ArrowUI:Draw(true)
+    suite.check("another waypoint on TomTom's arrow leaves ours", Arrow.IsOn())
+    listeners.ArrowTargetChanged("ArrowTargetChanged", TomTom.uid)
+    listeners.ArrowTargetChanged("ArrowTargetChanged", nil)
+    clock = clock + 5
+    ArrowUI:Draw(true)
+    suite.check("cleared from TomTom's arrow: the arrow is forgotten", not Arrow.IsOn())
+    suite.check("and our waypoint leaves TomTom's list", Count() == 0)
+    clock = clock + 5
+    env.Fire("PLAYER_ENTERING_WORLD")
+    ArrowUI:Draw(true)
+    suite.check("and it does not come back after a loading screen", Count() == 0 and not ArrowUI.frame:IsShown())
+    _G.TomTom.AddWaypoint = addWaypoint
+    _G.TomTom.RegisterCallback = nil
+    TomTom.listening = nil
     Arrow:Clear()
     _G.TomTom.IsValidWaypoint = nil
     Arrow:Aim({ name = "Mage trainer: Jennea Cannon", zone = "Elwynn Forest", map = 37, x = 0.55, y = 0.50 })
@@ -170,6 +220,21 @@ suite.check("up close it says you're there", Arrow:State(clock).mode == "arrived
 env.Fire("TRAINER_SHOW")
 suite.check("opening the trainer there puts it away", not Arrow.IsOn())
 env.Fire("TRAINER_CLOSED")
+
+-- The trainer it points at, opened away from the saved spot: done too,
+-- or it stayed up after training and came back at every login
+-- (2026-11-30).
+where.x = 0.45
+Arrow:Aim({ name = "Mage trainer: Jennea Cannon", zone = "Elwynn Forest", map = 37, x = 0.55, y = 0.50 })
+_G.UnitName = function(unit) if unit == "npc" then return "Someone Else" end end
+env.Fire("TRAINER_SHOW")
+suite.check("another trainer far from it leaves the arrow", Arrow.IsOn())
+env.Fire("TRAINER_CLOSED")
+_G.UnitName = function(unit) if unit == "npc" then return "Jennea Cannon" end end
+env.Fire("TRAINER_SHOW")
+suite.check("its own trainer opened anywhere puts it away", not Arrow.IsOn())
+env.Fire("TRAINER_CLOSED")
+_G.UnitName = nil
 
 -- Far from it, opening another trainer leaves it.
 where.x = 0.45
