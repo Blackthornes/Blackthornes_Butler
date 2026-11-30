@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.31.1
+
+Fixes and changes:
+- Taking Butler's Show Me the Way waypoint off TomTom puts the arrow away for good. It no longer comes back as the dial.
+- Closing the arrow with the red X also takes off the gold map marker.
+
 ## 1.31.0
 
 - Take from bank now brings the items you keep for your own crafts.

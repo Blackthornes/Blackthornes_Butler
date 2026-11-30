@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.31.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Taking Butler's Show Me the Way waypoint off TomTom puts the arrow away for good. It no longer comes back as the dial.
+- **Fix.** Closing the arrow with the red X also takes off the gold map marker.
+
 ## 1.31.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
