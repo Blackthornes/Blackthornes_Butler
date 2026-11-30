@@ -118,7 +118,7 @@ SettingsUI.SETTING_KEYS = {
     "bankAltFullStacks", "bankAltStore", "bankAltWhen", "buyMany",
     "classTraining", "craftDetails", "craftPays", "disenchantAnyPrice",
     "disenchantGreens", "fillNext", "freeSpace", "goldGoals", "jobsAtLogin",
-    "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "learn",
+    "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "keepOutOfCrafts", "keepOutOfCraftsAt", "learn",
     "mailContents", "mailRunsOut", "namePicker", "openAtBank",
     "openAtMailbox", "openAtVendor", "placeBar", "questBuy", "questItems", "rightNow",
     "settingsDescriptions", "skillUpLine", "swapWhenFull", "trashCan",
@@ -1758,6 +1758,15 @@ function SettingsUI:BuildPages()
     end, { width = 100, height = 20 })
     controls.keepRemove:SetPoint("TOPLEFT", CONTROL_X, 0)
 
+    -- One switch for Butler and Tradeskills (Logic/KeepHere.lua, the owner,
+    -- 2026-11-30): off, your own crafts still use what you keep.
+    local outOfCraftsRow = pages:Row("keep", 2, L["Keep Kept Items Out of Crafts:"],
+        L["Your crafts won't use what you keep on this character. Needs Blackthornes Tradeskills."])
+    controls.keepOutOfCrafts = Widgets.CreateSwitch(outOfCraftsRow, nil, function(checked)
+        ns.KeepHere:SetOutOfCrafts(checked)
+    end)
+    controls.keepOutOfCrafts:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     -- Keep across characters (Logic/KeepAcross.lua, a player asked, the
     -- owner said build it from a mockup 2026-11-07): one number an item for
     -- the account, a row each with what is kept, what all the characters
@@ -2351,6 +2360,7 @@ function SettingsUI:Refresh()
     controls.namePicker:SetChecked(ns.MailPicker:Enabled())
     controls.altUpgrades:SetChecked(ns.Verdicts:AltUpgradesOn())
     controls.keepLevelUp:SetChecked(ns.Verdicts:KeepLevelUpOn())
+    controls.keepOutOfCrafts:SetChecked(ns.KeepHere:OutOfCrafts())
     self:SyncAltsOut()
     controls.altLevelUp:SetChecked(ns.Verdicts:AltLevelUpOn())
     controls.altRecipes:SetChecked(ns.Verdicts:AltRecipesOn())

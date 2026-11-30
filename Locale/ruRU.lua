@@ -995,6 +995,8 @@ L["Right-click an item in the Butler window to keep some on the character you're
 L["Item:"] = "Предмет:"
 L["Keep:"] = "Оставить:"
 L["0 takes it off the list. Keep All keeps every one."] = "0 убирает из списка. «Оставить все» оставляет всё."
+L["Keep Kept Items Out of Crafts:"] = "Не тратить оставленное на рецепты:"
+L["Your crafts won't use what you keep on this character. Needs Blackthornes Tradeskills."] = "Рецепты не будут тратить то, что ты оставляешь на этом персонаже. Нужен Blackthornes Tradeskills."
 L["All"] = "Все"
 L["Keep All"] = "Оставить все"
 L["Ignore Until Next Login"] = "Игнорировать до следующего входа"
