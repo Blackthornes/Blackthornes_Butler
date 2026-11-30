@@ -1038,6 +1038,8 @@ L["Right-click an item in the Butler window to keep some on the character you're
 L["Item:"] = "Gegenstand:"
 L["Keep:"] = "Behalten:"
 L["0 takes it off the list. Keep All keeps every one."] = "0 nimmt ihn von der Liste. Alle behalten behält jeden."
+L["Keep Kept Items Out of Crafts:"] = "Behaltene Gegenstände nicht für Rezepte nutzen:"
+L["Your crafts won't use what you keep on this character. Needs Blackthornes Tradeskills."] = "Deine Rezepte nutzen nicht, was du auf diesem Charakter behältst. Braucht Blackthornes Tradeskills."
 L["All"] = "Alle"
 L["Keep All"] = "Alle behalten"
 L["Ignore Until Next Login"] = "Bis zum nächsten Einloggen ignorieren"

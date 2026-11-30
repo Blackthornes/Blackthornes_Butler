@@ -3604,3 +3604,23 @@ files ("Switch, pick bar and toggle chips"); a fix to one belongs in all.
 Steps 2 to 5 (page list, one switch a group, changed marks, fewer words)
 build on these. Tested in `tools/test_switches.lua` (Tradeskills:
 `tools/test_uifit.lua`).
+
+## Keep Kept Items Out of Crafts (2026-11-30)
+
+The owner asked for it, off by default: while on, this character's own
+crafts leave its keep alone. Tradeskills does the counting
+(`KeepHere:ForCrafts` there asks `Spare`), so its `Butler:FromBank` wants
+less and Take from bank leaves the kept items too. Butler only shows and
+sets the switch, on the Keep page under KEEP ON EACH CHARACTER.
+
+One switch in both addons. Each saves `keepOutOfCrafts` and
+`keepOutOfCraftsAt` in its account save (never rename) and reads the
+other's, the newest winning:
+
+```lua
+_G.BlackthornesButler.KeepHere:OutOfCraftsSaved()  -- on, when set (0 for never)
+_G.BlackthornesTS.KeepHere:OutOfCraftsSaved()      -- the same, Tradeskills'
+```
+
+Tested in `tools/test_keepoutofcrafts.lua` (here) and Tradeskills'
+`tools/test_keepbanked.lua`.

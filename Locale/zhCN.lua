@@ -1037,6 +1037,8 @@ L["Right-click an item in the Butler window to keep some on the character you're
 L["Item:"] = "物品："
 L["Keep:"] = "保留："
 L["0 takes it off the list. Keep All keeps every one."] = "0 表示从清单上拿掉。全部保留会把每个都留着。"
+L["Keep Kept Items Out of Crafts:"] = "合成不用保留的物品："
+L["Your crafts won't use what you keep on this character. Needs Blackthornes Tradeskills."] = "你的合成不会用你在这个角色上保留的物品。需要 Blackthornes Tradeskills。"
 L["All"] = "全部"
 L["Keep All"] = "全部保留"
 L["Ignore Until Next Login"] = "下次登录前忽略"

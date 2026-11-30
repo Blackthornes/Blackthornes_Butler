@@ -23,6 +23,13 @@
 -- addons (the owner): KeepHere:Effective reads Tradeskills', inside a pcall,
 -- read only, and Tradeskills reads Count here. Count stays Butler's own, so
 -- neither asks the other back.
+--
+-- "Keep Kept Items Out of Crafts:" (the owner, 2026-11-30, off by
+-- default): while on, Tradeskills counts only what is past the keep for
+-- this character's own crafts, so Take from bank leaves it too (Tradeskills'
+-- FromBank). One switch for both addons: each saves `keepOutOfCrafts` and
+-- `keepOutOfCraftsAt` (account wide, never renamed) and reads the other's
+-- through KeepHere:OutOfCraftsSaved, the newest winning.
 
 local _, ns = ...
 local L = ns.L
@@ -33,6 +40,42 @@ local Items = ns.Items
 
 -- The most a box takes. Keep All saves this too, so every stack stays.
 KeepHere.MOST = 9999
+
+--- This addon's own "Keep Kept Items Out of Crafts:": on, and when it was
+--- set (0 for never). Tradeskills reads it, read only.
+function KeepHere:OutOfCraftsSaved()
+    local db = ns.db
+    if type(db) ~= "table" then return false, 0 end
+    return db.keepOutOfCrafts == true, tonumber(db.keepOutOfCraftsAt) or 0
+end
+
+-- Tradeskills' switch: on, and when it was set (0 for never or not loaded).
+local function TradeskillsOutOfCrafts()
+    local ts = _G.BlackthornesTS
+    local theirs = type(ts) == "table" and type(ts.KeepHere) == "table" and ts.KeepHere
+    if not (theirs and type(theirs.OutOfCraftsSaved) == "function") then return false, 0 end
+    local ok, on, at = pcall(theirs.OutOfCraftsSaved, theirs)
+    if not ok then return false, 0 end
+    return on == true, tonumber(at) or 0
+end
+
+--- True while kept items stay out of this character's crafts: this
+--- addon's switch or Tradeskills', whichever was set last.
+function KeepHere:OutOfCrafts()
+    local on, at = self:OutOfCraftsSaved()
+    local theirOn, theirAt = TradeskillsOutOfCrafts()
+    if theirAt > at then return theirOn end
+    return on
+end
+
+--- Turn "Keep Kept Items Out of Crafts:" on or off, for both addons.
+function KeepHere:SetOutOfCrafts(on)
+    if type(ns.db) ~= "table" then return end
+    local _, mine = self:OutOfCraftsSaved()
+    local _, theirs = TradeskillsOutOfCrafts()
+    ns.db.keepOutOfCrafts = on and true or false
+    ns.db.keepOutOfCraftsAt = math.max(type(time) == "function" and time() or 0, mine + 1, theirs + 1)
+end
 
 --- True when the number means every one (Keep All).
 function KeepHere.IsAll(count)
