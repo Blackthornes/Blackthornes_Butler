@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.32.0
+
+- Take from bank can leave the items you keep on a character in the bank, so your crafts skip them. To turn it on: 1. Open Butler. 2. Click Settings. 3. Open the Keep page. 4. Switch on Keep Kept Items Out of Crafts:.
+- The Wait tag on a Sell row reads "Auction usually X, now Y".
+
 ## 1.31.2
 
 Fixes and changes:

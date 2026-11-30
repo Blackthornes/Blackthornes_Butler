@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.32.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Keep Kept Items Out of Crafts.** Take from bank leaves the items you keep on a character in the bank, so your crafts skip them. To turn it on: 1. Open Butler. 2. Click Settings. 3. Open the Keep page. 4. Under Keep on Each Character, switch on Keep Kept Items Out of Crafts:. It starts off.
+- **Waiting words.** The Wait tag on a Sell row reads "Auction usually X, now Y".
+
 ## 1.31.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
