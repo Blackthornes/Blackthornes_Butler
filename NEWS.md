@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.31.2
+
+Fixes and changes:
+- TomTom clearing Butler's waypoint as you reach the trainer no longer brings up Butler's dial in its place.
+- Clearing Butler's waypoint from TomTom's arrow puts the arrow away for good, even after a reload or a dungeon.
+- Opening the trainer the arrow points at puts the arrow away wherever you stand.
+- A newer Blackthornes arrow puts Butler's arrow away for good once it has shown.
+
 ## 1.31.1
 
 Fixes and changes:
