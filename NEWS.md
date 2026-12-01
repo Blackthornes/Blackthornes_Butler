@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.32.1
+
+Fixes and changes:
+- Take from bank brings enough when your own queued craft and another character's job want the same item.
+- Set Default no longer turns Keep Kept Items Out of Crafts back on.
+
 ## 1.32.0
 
 - Take from bank can leave the items you keep on a character in the bank, so your crafts skip them. To turn it on: 1. Open Butler. 2. Click Settings. 3. Open the Keep page. 4. Switch on Keep Kept Items Out of Crafts:.
