@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.32.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Take from bank brings enough when your own queued craft and another character's job want the same item.
+- **Fix.** Set Default no longer turns Keep Kept Items Out of Crafts back on.
+
 ## 1.32.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
