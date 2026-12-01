@@ -30,6 +30,7 @@ Data\ClassSpells.lua
 Data\QuestItems.lua
 Data\Travel.lua
 Data\TravelZones.lua
+Data\TravelPaths.lua
 
 Logic\Items.lua
 Logic\Bags.lua
