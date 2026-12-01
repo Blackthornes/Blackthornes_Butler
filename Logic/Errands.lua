@@ -744,8 +744,8 @@ function Errands:ToBank()
     return slots
 end
 
---- What this character's queued crafts want from its bank, per Tradeskills:
---- { [itemID] = count }, empty without it.
+--- What this character's queued crafts want from its bank, per Tradeskills,
+--- plus what other characters asked it to mail: { [itemID] = count }.
 function Errands:BankWants()
     local clean = {}
     local butler = Errands.Tradeskills("FromBank")
@@ -762,12 +762,15 @@ function Errands:BankWants()
     -- hold (Logic/Restock.lua). The keep holds these back, since they
     -- leave the character; it never holds back this character's own
     -- crafts (the owner, 2026-11-29).
+    -- An item both want is added up, never the bigger of the two: a craft
+    -- that wants more from the bank already uses every one in the bags, so
+    -- the whole ask comes from the bank too.
     local restock = {}
-    for itemID, count in pairs(ns.Restock and ns.Restock:BankWants() or {}) do
+    for itemID, count in pairs(ns.Restock and ns.Restock:BankWants(clean) or {}) do
         restock[itemID] = count
     end
     for itemID, count in pairs(self:PastKeep(restock)) do
-        clean[itemID] = math.max(clean[itemID] or 0, count)
+        clean[itemID] = (clean[itemID] or 0) + count
     end
     return clean
 end

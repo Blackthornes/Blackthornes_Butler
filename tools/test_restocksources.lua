@@ -154,6 +154,16 @@ fake.bags[0][3] = { bag = 0, slot = 3, id = BANDAGE, name = "Linen Bandage", cou
 Fresh()
 suite.check("with too few in the bags, the bank gives the rest", ns.Errands:BankWants()[BANDAGE] == 15,
     ns.Errands:BankWants()[BANDAGE])
+-- This character's own queued craft wants the same item (a bug pass,
+-- 2026-12-01): the craft uses the 5 in the bags and wants 10 more, and
+-- Mira still wants her 20. Take from bank took the bigger number, not both.
+_G.BlackthornesTS.Butler.FromBank = function() return { [BANDAGE] = 10 } end
+suite.check("an own craft and a job for the same item: the bank gives both", ns.Errands:BankWants()[BANDAGE] == 30,
+    ns.Errands:BankWants()[BANDAGE])
+_G.BlackthornesTS.Butler.FromBank = function() return { [SILK] = 4 } end
+suite.check("a craft that wants something else changes nothing for the job",
+    ns.Errands:BankWants()[BANDAGE] == 15 and ns.Errands:BankWants()[SILK] == 4, ns.Errands:BankWants()[BANDAGE])
+_G.BlackthornesTS.Butler.FromBank = nil
 Restock:Mailed("Mira Vale", { [BANDAGE] = 20 })
 suite.check("once mailed, the ask goes", #ns.db.restockAsks == 0)
 

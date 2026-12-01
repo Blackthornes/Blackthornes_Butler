@@ -110,15 +110,17 @@ end
 
 --- Every saved key a Settings control writes, and only those. Data, window
 --- spots and the ALL ADDONS choices the five addons share are left out on
---- purpose. tools/test_restoredefaults.lua clicks every control and fails
---- if one writes a key missing here.
+--- purpose. Keep Kept Items Out of Crafts is one of those (shared with
+--- Tradeskills, the newest winning): clearing Butler's own on and when let
+--- Tradeskills' older one win again. tools/test_restoredefaults.lua clicks
+--- every control and fails if one writes a key missing here.
 SettingsUI.SETTING_KEYS = {
     "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowRoute", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
     "bagMarks", "bagNewGlow", "bagWindow", "bankAltAuctions", "bankWindow",
     "bankAltFullStacks", "bankAltStore", "bankAltWhen", "buyMany",
     "classTraining", "craftDetails", "craftPays", "disenchantAnyPrice",
     "disenchantGreens", "fillNext", "freeSpace", "goldGoals", "jobsAtLogin",
-    "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "keepOutOfCrafts", "keepOutOfCraftsAt", "learn",
+    "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "learn",
     "mailContents", "mailRunsOut", "namePicker", "openAtBank",
     "openAtMailbox", "openAtVendor", "placeBar", "questBuy", "questItems", "rightNow",
     "settingsDescriptions", "skillUpLine", "swapWhenFull", "trashCan",
