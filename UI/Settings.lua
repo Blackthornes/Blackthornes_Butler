@@ -115,7 +115,7 @@ end
 --- Tradeskills' older one win again. tools/test_restoredefaults.lua clicks
 --- every control and fails if one writes a key missing here.
 SettingsUI.SETTING_KEYS = {
-    "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowDanger", "arrowRoute", "arrowTeleports", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
+    "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowCorpse", "arrowDanger", "arrowRoute", "arrowTeleports", "arrowTrail", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
     "bagMarks", "bagNewGlow", "bagWindow", "bankAltAuctions", "bankWindow",
     "bankAltFullStacks", "bankAltStore", "bankAltWhen", "buyMany",
     "classTraining", "craftDetails", "craftPays", "disenchantAnyPrice",
@@ -2070,6 +2070,24 @@ function SettingsUI:BuildPages()
     end, true)
     controls.arrowDanger:SetPoint("TOPLEFT", CONTROL_X, -2)
 
+    -- Gold dots on the minimap show the walk ahead (UI/TravelTrail.lua),
+    -- on unless switched off.
+    local trailRow = pages:Row("gold", 1, L["Trail on Minimap:"],
+        L["Gold dots on the minimap show the walk ahead."])
+    controls.arrowTrail = Widgets.CreateSwitch(trailRow, nil, function(checked)
+        if ns.Travel then ns.Travel:SetTrail(checked) end
+    end, true)
+    controls.arrowTrail:SetPoint("TOPLEFT", CONTROL_X, -2)
+
+    -- When you die, the arrow points to your body (Logic/Travel.lua), on
+    -- unless switched off.
+    local corpseRow = pages:Row("gold", 1, L["Lead Me to My Body:"],
+        L["When you die, the arrow points to your body."])
+    controls.arrowCorpse = Widgets.CreateSwitch(corpseRow, nil, function(checked)
+        if ns.Travel then ns.Travel:SetCorpse(checked) end
+    end, true)
+    controls.arrowCorpse:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     -- How big the whole arrow is drawn, 100% unless picked (the owner,
     -- 2026-10-26). The arrow keeps its spot.
     local arrowSizeRow = pages:Row("gold", 1, L["Arrow Size:"], nil)
@@ -2411,6 +2429,8 @@ function SettingsUI:Refresh()
     controls.arrowRoute:SetChecked(ns.db.arrowRoute ~= false)
     controls.arrowTeleports:SetChecked(ns.db.arrowTeleports ~= false)
     controls.arrowDanger:SetChecked(ns.db.arrowDanger ~= false)
+    controls.arrowTrail:SetChecked(ns.db.arrowTrail ~= false)
+    controls.arrowCorpse:SetChecked(ns.db.arrowCorpse ~= false)
     controls.arrowSize:SetValue(ns.WayArrowUI and ns.WayArrowUI.Size() or 100, true)
     controls.useTomTom:SetChecked(ns.db.useTomTom ~= false)
     controls.goldGoals:SetChecked(ns.GoldGoals:IsOn())
@@ -2654,6 +2674,10 @@ if ns.SharedChoices then
             if ns.Travel and ns.Travel.SetTeleports then ns.Travel:SetTeleports(value and true or false) end
         elseif choice == "arrowDanger" then
             if ns.Travel and ns.Travel.SetDanger then ns.Travel:SetDanger(value and true or false) end
+        elseif choice == "arrowTrail" then
+            if ns.Travel and ns.Travel.SetTrail then ns.Travel:SetTrail(value and true or false) end
+        elseif choice == "arrowCorpse" then
+            if ns.Travel and ns.Travel.SetCorpse then ns.Travel:SetCorpse(value and true or false) end
         elseif choice == "arrowSize" then
             if ns.WayArrowUI then ns.WayArrowUI:SetSize(value) end
         elseif choice == "muteSounds" then
