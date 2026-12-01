@@ -42,6 +42,29 @@ KeepHere:SetOutOfCrafts(true)
 suite.check("set here after that: on", KeepHere:OutOfCrafts() == true)
 _G.BlackthornesTS = { KeepHere = { OutOfCraftsSaved = function() error("boom") end } }
 suite.check("Tradeskills raising is skipped", KeepHere:OutOfCrafts() == true)
+
+-- Butler Settings: Set Default leaves the switch alone, like the other
+-- choices the addons share (a bug pass, 2026-12-01). Turned on in
+-- Tradeskills, then off here: Set Default wiped Butler's newer "off", and
+-- Tradeskills' older "on" won again.
+local _, mine = KeepHere:OutOfCraftsSaved()
+_G.BlackthornesTS = { KeepHere = { OutOfCraftsSaved = function() return true, mine + 5 end } }
+suite.check("turned on in Tradeskills", KeepHere:OutOfCrafts() == true)
+KeepHere:SetOutOfCrafts(false)
+suite.check("then off in Butler", KeepHere:OutOfCrafts() == false)
+local reload = _G.ReloadUI
+_G.ReloadUI = function() end
+SettingsUI:RestoreDefaults()
+_G.ReloadUI = reload
+ns.db.settingsRestored = nil
+suite.check("Set Default leaves it off", KeepHere:OutOfCrafts() == false)
+KeepHere:SetOutOfCrafts(true)
+_G.ReloadUI = function() end
+SettingsUI:RestoreDefaults()
+_G.ReloadUI = reload
+ns.db.settingsRestored = nil
+suite.check("and leaves it on when it was on", KeepHere:OutOfCrafts() == true)
+
 _G.BlackthornesTS = nil
 SettingsUI:Hide()
 

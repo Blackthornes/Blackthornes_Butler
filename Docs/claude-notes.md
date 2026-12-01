@@ -3491,7 +3491,9 @@ when the GUID won't read. An empty list is off: no group, no button.
   AsksHere`, by GUID or `Errands:IsMe`) it is a RESTOCK row "Mail 20
   Linen Bandage to Mira Vale" with Fill Mail at a mailbox (`MailsTo`), a
   recipient in `Errands:Recipients`, and a take from the bank in
-  `Errands:BankWants`. It goes once mailed (`Restock:Mailed` from
+  `Errands:BankWants`, added to what this character's own queued crafts
+  want of the same item (2026-12-01; it took the bigger of the two before,
+  so the craft came up short). It goes once mailed (`Restock:Mailed` from
   `Errands:Sent`) or once the one who asked has enough (`PruneMyAsks`).
   Tested in `tools/test_restocksources.lua`.
 - Tested in `tools/test_restock.lua`. Not yet seen in game.
@@ -3621,6 +3623,11 @@ other's, the newest winning:
 _G.BlackthornesButler.KeepHere:OutOfCraftsSaved()  -- on, when set (0 for never)
 _G.BlackthornesTS.KeepHere:OutOfCraftsSaved()      -- the same, Tradeskills'
 ```
+
+Butler Settings: Set Default leaves the switch alone, like the other
+choices the addons share (2026-12-01): the two keys are not in
+`SettingsUI.SETTING_KEYS`. Clearing Butler's own on and when let an older
+"on" in Tradeskills win again.
 
 Tested in `tools/test_keepoutofcrafts.lua` (here) and Tradeskills'
 `tools/test_keepbanked.lua`.

@@ -629,15 +629,18 @@ function Restock:MailPlan()
 end
 
 --- What the asks want taken from the bank: { [itemID] = count } past what
---- the bags hold.
-function Restock:BankWants()
+--- the bags hold. `spoken` ({ [itemID] = anything }) names items this
+--- character's own crafts already use every carried one of, so the bags
+--- cover none of those asks.
+function Restock:BankWants(spoken)
     local wants = {}
     for _, each in ipairs(self:AsksHere()) do
         local itemID = each.ask.itemID
         wants[itemID] = (wants[itemID] or 0) + each.ask.count
     end
     for itemID, count in pairs(wants) do
-        local short = count - ns.Bags:Carried(itemID)
+        local carried = (spoken and spoken[itemID]) and 0 or ns.Bags:Carried(itemID)
+        local short = count - carried
         wants[itemID] = short > 0 and short or nil
     end
     return wants

@@ -99,12 +99,14 @@ for _ = 1, 2 do for _, name in ipairs(names) do
 end end
 
 -- Written by a control but kept on purpose: the ALL ADDONS choices (shared
--- by all five), window spots moved by a size change, and data.
+-- by all five), Keep Kept Items Out of Crafts (shared with Tradeskills),
+-- window spots moved by a size change, and data.
 local KEPT = {
     textSize = true, windowStyle = true, windowEffects = true, effects = true,
     effectsLevel = true, muteSounds = true, muteSoundsAt = true, minimapButton = true,
     minimapButtonAt = true, oneWindow = true, oneWindowAt = true,
     oneWindowPick = true, lookChoices = true, sisterNote = true,
+    keepOutOfCrafts = true, keepOutOfCraftsAt = true,
     point = true, relativePoint = true, x = true, y = true,
 }
 
