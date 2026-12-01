@@ -115,7 +115,7 @@ end
 --- Tradeskills' older one win again. tools/test_restoredefaults.lua clicks
 --- every control and fails if one writes a key missing here.
 SettingsUI.SETTING_KEYS = {
-    "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowRoute", "arrowTeleports", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
+    "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowDanger", "arrowRoute", "arrowTeleports", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
     "bagMarks", "bagNewGlow", "bagWindow", "bankAltAuctions", "bankWindow",
     "bankAltFullStacks", "bankAltStore", "bankAltWhen", "buyMany",
     "classTraining", "craftDetails", "craftPays", "disenchantAnyPrice",
@@ -2061,6 +2061,15 @@ function SettingsUI:BuildPages()
     end, true)
     controls.arrowTeleports:SetPoint("TOPLEFT", CONTROL_X, -2)
 
+    -- Walks go around zones far above your level and the other side's
+    -- towns (Logic/Travel.lua), on unless switched off.
+    local dangerRow = pages:Row("gold", 1, L["Walk Around Danger:"],
+        L["Walks go around zones far above your level and the other side's towns."])
+    controls.arrowDanger = Widgets.CreateSwitch(dangerRow, nil, function(checked)
+        if ns.Travel then ns.Travel:SetDanger(checked) end
+    end, true)
+    controls.arrowDanger:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     -- How big the whole arrow is drawn, 100% unless picked (the owner,
     -- 2026-10-26). The arrow keeps its spot.
     local arrowSizeRow = pages:Row("gold", 1, L["Arrow Size:"], nil)
@@ -2401,6 +2410,7 @@ function SettingsUI:Refresh()
     controls.classTraining:SetChecked(ns.ClassTraining:IsOn())
     controls.arrowRoute:SetChecked(ns.db.arrowRoute ~= false)
     controls.arrowTeleports:SetChecked(ns.db.arrowTeleports ~= false)
+    controls.arrowDanger:SetChecked(ns.db.arrowDanger ~= false)
     controls.arrowSize:SetValue(ns.WayArrowUI and ns.WayArrowUI.Size() or 100, true)
     controls.useTomTom:SetChecked(ns.db.useTomTom ~= false)
     controls.goldGoals:SetChecked(ns.GoldGoals:IsOn())
@@ -2642,6 +2652,8 @@ if ns.SharedChoices then
             if ns.Travel then ns.Travel:SetOn(value and true or false) end
         elseif choice == "arrowTeleports" then
             if ns.Travel and ns.Travel.SetTeleports then ns.Travel:SetTeleports(value and true or false) end
+        elseif choice == "arrowDanger" then
+            if ns.Travel and ns.Travel.SetDanger then ns.Travel:SetDanger(value and true or false) end
         elseif choice == "arrowSize" then
             if ns.WayArrowUI then ns.WayArrowUI:SetSize(value) end
         elseif choice == "muteSounds" then
