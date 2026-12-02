@@ -103,6 +103,9 @@ that touches one.
 - **Smooth play first, never at the cost of looks.** Nothing on a timer
   redraws a whole list when one thing moved. Coalesce bag, loot and cast
   events, skip hidden windows, spread big work over frames.
+- **Made for Forever** (the owner, 2026-12-02): no badge, tag, note,
+  filter or sort sets Forever's content apart as "Forever" or "Forever's
+  own". `tools/test_noforeverlabel.lua` guards player text.
 - **The client is WoW: Forever** (`## Interface: 16001`, a retail engine,
   classic classes). Read client values inside a pcall; register events
   through `ns.RegisterEvent`. Never assume an API exists: check with the
