@@ -265,6 +265,13 @@ wears a `backup` mark (`BagView:Marks`, after `upgrade` in
 `SWORDS_COLOR`), like Equipment's own bag mark; `ShowMark` puts the colour
 back for every other mark. Tested in `tools/test_backupset.lua`.
 
+Equipment's Off Spec gear is kept the same way (2026-12-02, a Discord
+report on Equipment 2.5.0: Off Spec boots taken as a quest reward went
+under Look at it). Equipment's Advise answers `offSpec = true` for a piece
+of the Off Spec's outfit; `STEPS.sets` says Keep, "Kept for your Off Spec
+gear.", unless an Always mark wins. No bag mark. Tested in
+`tools/test_offspecset.lua`.
+
 ## Soulbound gear your class can never wear
 
 A player asked (2026-11-10, the owner said build it): soulbound green or

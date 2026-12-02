@@ -602,6 +602,11 @@ function STEPS.sets(self, c)
         if Sisters.True(eq, "backup") then
             return "keep", L["Kept for your backup set."], nil, true
         end
+        -- Equipment's Off Spec gear is kept the same way (a Discord report
+        -- on Equipment 2.5.0: Off Spec boots went under Look at it).
+        if Sisters.True(eq, "offSpec") then
+            return "keep", L["Kept for your Off Spec gear."], nil, true
+        end
     end
 end
 
