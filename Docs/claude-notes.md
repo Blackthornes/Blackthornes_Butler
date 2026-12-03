@@ -782,6 +782,14 @@ bank, mail and auctions), and five times a second it lagged the mailbox
 (2026-11-27). Read again at each `MAIL_SHOW`, when the list opens and
 after a mail goes.
 
+Covers "Postage:" (the owner's screenshot, 2026-12-03: the button sat over
+half the word). The button's right edge sits just right of the game's
+"Postage:" words and never past the cost (`SendMailCostMoneyFrame`), and it
+widens to hide a long word whole, never back over the To box
+(`MailPicker:CoverSpot`). The words have no name, so `MailPicker.PostageLabel`
+finds them among the page's FontStrings by `POSTAGE_COLON`. Without either
+it sits beside the box as before. Nothing on the game's page is hidden.
+Tested in `tools/test_mailpicker.lua` (9).
 
 ## The gold fund
 
