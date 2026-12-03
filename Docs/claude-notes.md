@@ -1366,6 +1366,13 @@ maxHeight)`, `ScrollBy`, the wheel and a bar); an unhosted window moves
 up to fit. Nothing is saved for it.
 Tested in `tools/test_goldgoals.lua`.
 
+Cooking and First Aid (2026-12-03): Forever's list of profession lines
+leaves them out, so their ranks were never offered. `GG.Professions` reads
+`GG.OWN_LINES` (2939/185, 2942/129, 2943/356) by their own lines, only when
+learned. Tradeskills fixed the same gap at its source the same day, so its
+Holdings `professions` carry the two as well. Tested in
+`tools/test_goldgoals.lua`.
+
 ## The cheapest skill-up
 
 A player asked, the owner said build it (2026-10-19, from a mockup with
