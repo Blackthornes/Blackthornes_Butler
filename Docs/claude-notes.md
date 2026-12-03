@@ -977,6 +977,30 @@ it. Nothing else is touched; logging in on that character reads it again.
 Tradeskills' Jobs also skip an alt not seen in 30 days
 (`Butler.STALE_DAYS`). Tested in `tools/test_jobs.lua`.
 
+Clear a job at its source (a player's report, the owner said build it
+from a mockup, 2026-12-03: Clear Items left the job there, since it never
+touches the queue): the job menu gets a new first row, armed like Clear
+Items (`UI.ArmClear`, `menu.clearSource`), chosen by `Jobs.ClearFor(data)`
+and done by `Jobs:Clear(action)`, which waits for the end of a fight
+(`clearAfterFight`, run on `PLAYER_REGEN_ENABLED`). Each asks Tradeskills
+inside a pcall through `Sisters` (true and a name, or false and why):
+
+- a craft: Take Off Queue, `Butler:Unqueue(recipeID, crafter)`;
+- a mail of materials: Take Off Queue for each craft in its `forSteps`;
+- a mail of finished crafts (`crafts`): Forget This Mail,
+  `Butler:ForgetOwed(fromKey, toKey, items)`;
+- a mailbox visit (`pickup`): Forget This Mail,
+  `Butler:ForgetInFlight(toKey, items)`;
+- another character's line: Clear Their Queue, `Butler:ClearQueueFor(key)`.
+
+No row for a cooldown, mail running out, a buy or a quest, and none when
+Tradeskills lacks the four calls (`Sisters:CanClearJobs`). `Jobs.Clean`
+keeps the keys Tradeskills now puts on steps (`crafter`, `fromKey`,
+`toKey`) and each job's `key`. Chat says "Took %s off the queue.",
+"Forgot the mail to %s." or "Cleared %s's queue." Tradeskills also lets
+an owed craft go once the character no longer owns it. Tested in
+`tools/test_jobclear.lua`.
+
 Mail waiting (the owner, 2026-10-13: "if a character needs to visit the
 mail for something sent to it, butler should move that up the priority
 list"): Tradeskills' `Jobs()` gives a `{ kind = "pickup", items, forCraft

@@ -207,6 +207,33 @@ function Sisters:ClearHoldings(name)
     return false, type(full) == "string" and full or "error"
 end
 
+--- Can Tradeskills clear a job at its source (the job menu's clear row,
+--- 2026-12-03)? An older Tradeskills without the calls hides the row.
+function Sisters:CanClearJobs()
+    local butler = Sisters.Butler("ts")
+    return butler ~= nil and type(butler.Unqueue) == "function" and type(butler.ForgetOwed) == "function"
+        and type(butler.ForgetInFlight) == "function" and type(butler.ClearQueueFor) == "function"
+end
+
+-- One of the four, inside a pcall: true and a name, or false and why.
+local function ClearCall(method, ...)
+    local butler = Sisters.Butler("ts")
+    if not (butler and type(butler[method]) == "function") then return false, "missing" end
+    local ok, done, name = pcall(butler[method], butler, ...)
+    if not ok then return false, "error" end
+    if done == true then return true, type(name) == "string" and name or "?" end
+    return false, type(name) == "string" and name or "error"
+end
+
+--- Take Off Queue: one character's craft off Tradeskills' queue.
+function Sisters:Unqueue(recipeID, crafter) return ClearCall("Unqueue", recipeID, crafter) end
+--- Forget This Mail: crafts one character still owes another.
+function Sisters:ForgetOwed(fromKey, toKey, items) return ClearCall("ForgetOwed", fromKey, toKey, items) end
+--- Forget This Mail: mail noted as on its way to a character.
+function Sisters:ForgetInFlight(toKey, items) return ClearCall("ForgetInFlight", toKey, items) end
+--- Clear Their Queue: every craft for a character and what it owes.
+function Sisters:ClearQueueFor(who) return ClearCall("ClearQueueFor", who) end
+
 --------------------------------------------------------------------------------
 -- Reading answers safely: a field of the wrong type counts as not given.
 --------------------------------------------------------------------------------
