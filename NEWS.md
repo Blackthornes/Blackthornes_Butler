@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.33.3
+
+Fixes and changes:
+- On the Send Mail page, the Pick button covers the whole word Postage: and not half of it.
+
 ## 1.33.2
 
 Fixes and changes:
