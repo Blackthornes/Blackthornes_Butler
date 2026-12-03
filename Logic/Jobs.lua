@@ -120,19 +120,21 @@ local function CleanStep(step)
             missing = ItemList(step.missing),
             -- The bag slots it frees, which Jobs.Order sorts by.
             slots = type(step.slots) == "number" and step.slots or nil,
+            -- Who makes it, for Take Off Queue.
+            crafter = Text(step.crafter),
         }
     elseif step.kind == "mail" then
         local to = Text(step.to)
         local items = ItemList(step.items)
         if not to or #items == 0 then return nil end
         return { kind = "mail", to = to, items = items, crafts = step.crafts == true,
-            forCraft = step.forCraft == true }
+            forCraft = step.forCraft == true, fromKey = Text(step.fromKey), toKey = Text(step.toKey) }
     elseif step.kind == "pickup" then
         -- Mail waiting in the character's mailbox (the owner, 2026-10-13:
         -- a mailbox visit for something sent to it goes up the list).
         local items = ItemList(step.items)
         if #items == 0 then return nil end
-        return { kind = "pickup", items = items, forCraft = step.forCraft == true }
+        return { kind = "pickup", items = items, forCraft = step.forCraft == true, toKey = Text(step.toKey) }
     elseif step.kind == "cooldown" then
         -- A profession cooldown that is up (a transmute, Mooncloth): Craft
         -- makes it when it has a recipe; an item (the Salt Shaker) is used
@@ -348,7 +350,7 @@ function Jobs.Clean(answer)
                 end
             end
             if #steps > 0 then
-                list[#list + 1] = { name = name, isCurrent = job.isCurrent == true, steps = steps }
+                list[#list + 1] = { name = name, key = Text(job.key), isCurrent = job.isCurrent == true, steps = steps }
             end
         end
     end
@@ -446,6 +448,92 @@ function Jobs:ClearItems(name)
     self:Changed()
     if ns.UI and ns.UI.IsShown and ns.UI:IsShown() then ns.UI:Refresh(true) end
     return true, full
+end
+
+--------------------------------------------------------------------------------
+-- Clear a job at its source (a player's report, the owner said build it
+-- 2026-12-03): the job menu's top row undoes what put the job there, in
+-- Tradeskills. Nothing for a cooldown, mail about to run out, a buy or a
+-- quest, and nothing without Tradeskills.
+--------------------------------------------------------------------------------
+
+--- What the job menu's clear row does for a row of the Jobs group, or nil.
+-- @return { text, tip, run = function() return ok, name end, done = chat line }
+function Jobs.ClearFor(data)
+    if type(data) ~= "table" then return nil end
+    local sisters = ns.Sisters
+    if not (sisters and sisters.CanClearJobs and sisters:CanClearJobs()) then return nil end
+    if data.type == "jobnext" and type(data.job) == "table" then
+        local job = data.job
+        local who = job.key or job.name
+        if not who or job.isCurrent then return nil end
+        return { text = L["Clear Their Queue"],
+            tip = L["Takes every craft queued for this character off the Tradeskills queue, and forgets what they still owe in the mail."],
+            run = function() return sisters:ClearQueueFor(who) end,
+            done = L["Cleared %s's queue."] }
+    end
+    local step = data.type == "job" and data.step
+    if type(step) ~= "table" then return nil end
+    if step.kind == "craft" and step.recipeID then
+        return { text = L["Take Off Queue"],
+            tip = L["Takes this craft off the Tradeskills queue. Mail steps for it go too."],
+            run = function() return sisters:Unqueue(step.recipeID, step.crafter) end,
+            done = L["Took %s off the queue."] }
+    elseif step.kind == "mail" and step.crafts then
+        if not (step.fromKey and step.toKey) then return nil end
+        return { text = L["Forget This Mail"],
+            tip = L["Butler stops asking for this mail. Use it when you sold, used or traded the item."],
+            run = function() return sisters:ForgetOwed(step.fromKey, step.toKey, step.items) end,
+            done = L["Forgot the mail to %s."] }
+    elseif step.kind == "mail" then
+        -- Materials for crafts on the receiver's line (Jobs.NoteWhy).
+        local crafts = {}
+        for _, craft in ipairs(type(step.forSteps) == "table" and step.forSteps or {}) do
+            if craft.recipeID then crafts[#crafts + 1] = craft end
+        end
+        if #crafts == 0 then return nil end
+        return { text = L["Take Off Queue"],
+            tip = L["Takes the craft this mail is for off the Tradeskills queue."],
+            run = function()
+                local names = {}
+                for _, craft in ipairs(crafts) do
+                    local ok, name = sisters:Unqueue(craft.recipeID, craft.crafter)
+                    if ok then names[#names + 1] = name end
+                end
+                if #names == 0 then return false, "nothing" end
+                return true, table.concat(names, ", ")
+            end,
+            done = L["Took %s off the queue."] }
+    elseif step.kind == "pickup" and step.toKey then
+        return { text = L["Forget This Mail"],
+            tip = L["Butler stops asking for this mail. Use it when you sold, used or traded the item."],
+            run = function() return sisters:ForgetInFlight(step.toKey, step.items) end,
+            done = L["Forgot the mail to %s."] }
+    end
+    return nil
+end
+
+--- Do what Jobs.ClearFor said. In a fight it waits for the fight to end,
+--- as Craft does.
+-- @return true when done (or waiting), false and why
+function Jobs:Clear(action)
+    if type(action) ~= "table" or type(action.run) ~= "function" then return false, "unknown" end
+    local fighting = self.fighting
+    if not fighting and type(InCombatLockdown) == "function" then
+        local ok, locked = pcall(InCombatLockdown)
+        fighting = ok and locked
+    end
+    if fighting then
+        self.clearAfterFight = action
+        return true, "waiting"
+    end
+    local ok, done, name = pcall(action.run)
+    if not ok or not done then return false, ok and name or "error" end
+    ns.Print(tostring(action.done):format(type(name) == "string" and name or "?"))
+    self:Changed()
+    if ns.Verdicts then ns.Verdicts:Changed(true) end
+    if ns.UI and ns.UI.IsShown and ns.UI:IsShown() then ns.UI:Refresh(true) end
+    return true, name
 end
 
 --- Is `name` the character playing? Its own name first, so this works
@@ -1491,6 +1579,9 @@ function Jobs:OnEnable()
     end)
     ns.RegisterEvent(self, "PLAYER_REGEN_ENABLED", function()
         Jobs.fighting = false
+        local waiting = Jobs.clearAfterFight
+        Jobs.clearAfterFight = nil
+        if waiting then Jobs:Clear(waiting) end
         if ns.UI and ns.UI.frame then ns.UI:FootRoom() end
     end)
     -- Tradeskills reads the vendor's list a moment after it opens; the Buy

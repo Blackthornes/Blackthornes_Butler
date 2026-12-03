@@ -2028,6 +2028,39 @@ function UI:BuildMenu()
         if GameTooltip then GameTooltip:Hide() end
     end)
     menu.clearItems:Hide()
+    -- Clear a job at its source (the owner said build it, 2026-12-03): Take
+    -- Off Queue, Forget This Mail or Clear Their Queue, first on the menu.
+    -- Armed like Clear Items: red "Confirm", then the second click acts.
+    menu.clearSource = UI.MenuRow(menu, L["Take Off Queue"], function(self)
+        local action = rawget(self, "action")
+        if type(action) ~= "table" or not ns.Jobs then return UI:HideMenu() end
+        if not self.armed then
+            UI.ArmClear(self, true)
+            return
+        end
+        UI.ArmClear(self, false)
+        UI:HideMenu()
+        ns.Jobs:Clear(action)
+    end)
+    menu.clearSource:SetScript("OnEnter", function(self)
+        Widgets.SetRowLight(self, 1)
+        local action = rawget(self, "action")
+        if GameTooltip and type(action) == "table" then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(action.tip, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    menu.clearSource:SetScript("OnLeave", function(self)
+        Widgets.SetRowLight(self, 0)
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+    menu.clearSource:Hide()
+    local function RefitJobMenu()
+        UI.FitMenu(menu, { menu.clearSource, menu.ignoreJobs, menu.clearItems })
+    end
+    menu.clearSource.refit = RefitJobMenu
+    menu.clearItems.refit = RefitJobMenu
 
     menu.characters = {}
     menu.back = UI.MenuRow(menu, L["Back"], function()
@@ -2164,6 +2197,7 @@ function UI:ShowMenu(data, stay)
     menu.back:Hide()
     menu.ignoreJobs:Hide()
     menu.clearItems:Hide()
+    menu.clearSource:Hide()
     menu.keepBox:Hide()
     menu.keepNote:Hide()
     menu.keepSave:Hide()
@@ -2297,22 +2331,39 @@ function UI:ShowJobMenu(data)
     menu.keepNote:Hide()
     UI.HideMailPage(menu)
 
+    -- The row that clears the job where it came from, first, when there
+    -- is one (Jobs.ClearFor): none for a cooldown, a buy or a quest, or
+    -- without Tradeskills.
+    local action = ns.Jobs and ns.Jobs.ClearFor and ns.Jobs.ClearFor(data)
+    local rows = 1
+    menu.clearSource.action = action
+    menu.clearSource.armed = false
     menu.ignoreJobs:ClearAllPoints()
-    menu.ignoreJobs:SetPoint("TOPLEFT", 8, -26)
+    if action then
+        menu.clearSource.idleText = action.text
+        menu.clearSource:Show()
+        UI.ArmClear(menu.clearSource, false)
+        menu.clearSource:ClearAllPoints()
+        menu.clearSource:SetPoint("TOPLEFT", 8, -26)
+        menu.ignoreJobs:SetPoint("TOPLEFT", menu.clearSource, "BOTTOMLEFT", 0, 0)
+        rows = 2
+    else
+        menu.clearSource:Hide()
+        menu.ignoreJobs:SetPoint("TOPLEFT", 8, -26)
+    end
     menu.ignoreJobs:Show()
     -- Clear Items under it, never for the character playing.
     UI.ArmClear(menu.clearItems, false)
-    local rows = 1
     if not data.job.isCurrent and not (ns.Jobs and ns.Jobs.IsPlaying(data.job.name)) then
         menu.clearItems:ClearAllPoints()
         menu.clearItems:SetPoint("TOPLEFT", menu.ignoreJobs, "BOTTOMLEFT", 0, 0)
         menu.clearItems:Show()
-        rows = 2
+        rows = rows + 1
     else
         menu.clearItems:Hide()
     end
     menu:SetHeight(30 + MENU_ROW * rows)
-    UI.FitMenu(menu, { menu.ignoreJobs, menu.clearItems })
+    UI.FitMenu(menu, { menu.clearSource, menu.ignoreJobs, menu.clearItems })
 
     local x, y = 0, 0
     if type(GetCursorPosition) == "function" then
@@ -2395,7 +2446,7 @@ function UI:ShowMailMenu()
 
     for _, button in ipairs({ menu.sellAnyway, menu.auction, menu.keep, menu.sell, menu.bank, menu.mail, menu.bought, menu.hold, menu.holdAll,
         menu.decide, menu.keepHere, menu.keepAcross, menu.disenchant, menu.auction, menu.ignoreJobs,
-        menu.clearItems, menu.keepSave, menu.keepAll }) do
+        menu.clearItems, menu.clearSource, menu.keepSave, menu.keepAll }) do
         button:Hide()
     end
     menu.keepBox:Hide()
@@ -2502,7 +2553,7 @@ function UI:ShowKeepMenu()
     menu.away = 0
     menu.title:SetText(L.Format("Keep %s on this character", UI.ItemTitle(data)))
     for _, button in ipairs({ menu.sellAnyway, menu.auction, menu.keep, menu.sell, menu.bank, menu.disenchant, menu.bought, menu.mail,
-        menu.hold, menu.holdAll, menu.keepHere, menu.keepAcross, menu.decide, menu.ignoreJobs, menu.clearItems }) do
+        menu.hold, menu.holdAll, menu.keepHere, menu.keepAcross, menu.decide, menu.ignoreJobs, menu.clearItems, menu.clearSource }) do
         button:Hide()
     end
     for _, button in ipairs(menu.characters) do button:Hide() end
