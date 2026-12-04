@@ -247,7 +247,7 @@ function UI:Build()
     self.mailButton.tooltipText = L["Fills in the mail for you. Check it, then press Send."]
     self.mailButton:Hide()
 
-    self.bankButton = Widgets.CreateButton(frame, L["Move to bank"], Run(ns.Errands.MoveToBank),
+    self.bankButton = Widgets.CreateButton(frame, L["Move to Bank"], Run(ns.Errands.MoveToBank),
         { width = ERRAND_WIDTH, height = 24, primary = true })
     self.bankButton:SetPoint("BOTTOMRIGHT", -UI.SELL_INSET_X, UI.SELL_INSET_Y)
     self.bankButton.tooltipText = L["Puts your Always bank items in the bank."]
@@ -1544,6 +1544,13 @@ end
 
 function UI:Enter(row, data)
     self:OpenReason(row, data)
+    if data.type == "now" and data.hover then
+        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(data.title or "", Theme.Unpack("accent"))
+        GameTooltip:AddLine(data.hover, 1, 1, 1, true)
+        GameTooltip:Show()
+        return
+    end
     if data.type == "greys" or data.type == "now" then return end
     -- A heading's +/- already says a click folds it, so only Wait for a
     -- better price, which needs saying why, has a hover (the owner, 2026-10-15).

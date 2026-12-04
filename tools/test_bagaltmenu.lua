@@ -57,7 +57,7 @@ local data = BagWindow.MenuData({ itemID = 5, link = "|cffffffff|Hitem:5|h[Thing
 suite.check("a slot alone still makes the menu's data", data and data.itemID == 5 and data.bound == true)
 
 -- 3.
-local key = "Alt + right-click an item to choose what Butler does with it."
+local key = "Alt + right-click to choose what Butler does with it."
 suite.check("the line is in every language", (function()
     for _, code in ipairs({ "deDE", "zhCN", "frFR", "esES", "ruRU" }) do
         local f = io.open(lfs_cwd .. "/Locale/" .. code .. ".lua")
@@ -67,16 +67,23 @@ suite.check("the line is in every language", (function()
     end
     return true
 end)())
+-- The line ends the item's hover, not a line under the bags.
 if not BagWindow.frame then pcall(BagWindow.Build, BagWindow) end
-suite.check("the window has the line", BagWindow.hintLabel ~= nil)
-if BagWindow.frame and BagWindow.hintLabel then
+suite.check("no help line under the bags", BagWindow.hintLabel == nil)
+do
+    local added, owner = {}, {}
+    local saveOwned, saveAdd, saveShow = GameTooltip.IsOwned, GameTooltip.AddLine, GameTooltip.Show
+    GameTooltip.IsOwned = function(_, who) return who == owner end
+    GameTooltip.AddLine = function(_, text) added[#added + 1] = text end
+    GameTooltip.Show = function() end
     BagWindow.tab = "bags"
-    BagWindow:UpdateFoot()
-    suite.check("the line shows on the Bags tab", BagWindow.hintLabel:IsShown())
+    suite.check("the hover gets the line on the Bags tab", BagWindow:AddAltHint(owner) and added[#added] == key)
     BagWindow.tab = "everyone"
-    BagWindow:UpdateFoot()
-    suite.check("and not on the others", not BagWindow.hintLabel:IsShown())
+    added = {}
+    suite.check("and not on the others", not BagWindow:AddAltHint(owner) and #added == 0)
     BagWindow.tab = "bags"
+    suite.check("nor on a hover that isn't the item's", not BagWindow:AddAltHint({}))
+    GameTooltip.IsOwned, GameTooltip.AddLine, GameTooltip.Show = saveOwned, saveAdd, saveShow
 end
 
 UI.ShowMenu = before

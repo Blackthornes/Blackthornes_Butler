@@ -62,7 +62,8 @@ env.Fire("MERCHANT_SHOW")
 UI:Refresh(true)
 steps = Find("now")
 suite.check("at a vendor Sell is lit", steps[1].lit == true and steps[1].dock == "sell")
-suite.check("saying what it is worth", steps[1].detail:find("Buyback", 1, true) ~= nil, steps[1].detail)
+suite.check("saying what it is worth", steps[1].detail:find("Worth: ", 1, true) == 1, steps[1].detail)
+suite.check("Buyback on its hover", steps[1].hover == "They stay in Buyback.", steps[1].hover)
 local cardRow
 for _, r in ipairs(UI.list.rows) do
     if r:IsShown() and r.data and r.data.type == "now" and r.data.key == "sell" then cardRow = r end

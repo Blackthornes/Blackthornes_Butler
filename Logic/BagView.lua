@@ -525,7 +525,7 @@ function BagView:WithEmpty(sections)
         end
     end
     if #general > 0 or #extra > 0 then
-        sections[#sections + 1] = { key = "empty", label = L["EMPTY SLOTS"], places = general }
+        sections[#sections + 1] = { key = "empty", label = L["Empty Slots"], places = general }
     end
     for _, section in ipairs(extra) do sections[#sections + 1] = section end
     return sections

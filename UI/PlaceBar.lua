@@ -115,7 +115,7 @@ function Bar:Build()
         if message then ns.Print(message) end
     end, { height = 22, primary = true })
     self.mail.tooltipText = L["Fills in the mail for you. Check it, then press Send."]
-    self.toBank = Widgets.CreateButton(frame, L["Move to bank"], Run(ns.Errands.MoveToBank),
+    self.toBank = Widgets.CreateButton(frame, L["Move to Bank"], Run(ns.Errands.MoveToBank),
         { height = 22, primary = true })
     self.toBank.tooltipText = L["Puts your Always bank items in the bank."]
     self.fromBank = Widgets.CreateButton(frame, L["Take from bank"], Run(ns.Errands.TakeFromBank),
