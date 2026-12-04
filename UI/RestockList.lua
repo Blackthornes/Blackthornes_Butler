@@ -168,7 +168,9 @@ end
 function RestockList:Sync()
     local list, restock = self.list, ns.Restock
     if not (list and restock) then return end
-    local settings = ns.SettingsUI
+    -- The Settings that drew this list: the old page, or the one Settings
+    -- window's copy (UI/SettingsOnePages.lua).
+    local settings = self.settings or ns.SettingsUI
     if settings and settings.frame and settings.frame.IsShown and not settings.frame:IsShown() then
         list.stale = true
         return

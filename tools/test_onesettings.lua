@@ -124,8 +124,116 @@ ns.SettingsUI:ShowAllAddons()
 suite.check("the gear opens the one Settings window", Window.frame:IsShown() ~= false and Window.addon == "all")
 
 -- Until its own pages move in, Butler offers its own Settings.
+-- Step 4: Butler's own pages. A page is built inside a pcall, so one that
+-- stops part way shows only as missing rows.
+local entry = One.hub.entries["butler"]
+local keys = {}
+for _, page in ipairs(entry.pages or {}) do keys[#keys + 1] = page.key end
+suite.check("Butler lists its six pages", table.concat(keys, " ") == "errands keep order bankalt gold panels",
+    table.concat(keys, " "))
 Window:PickAddon("butler")
-local rows = Labels("butler", "open")
-suite.check("Butler opens its own Settings for now", rows[1] == "Butler Settings:", tostring(rows[1]))
+local last = { errands = "Craft When It Pays More:", keep = "Count the Mail:", bankalt = "Store in Bank:",
+    gold = "Back to Usual:", panels = "New Item Glow:" }
+local onPage = {}
+for _, key in ipairs(keys) do
+    Window:ShowPage("butler", key)
+    local rows = Labels("butler", key)
+    if last[key] then
+        suite.check("the " .. key .. " page builds to its last row", rows[#rows] == last[key], tostring(rows[#rows]))
+    end
+    for _, label in ipairs(rows) do onPage[key .. ":" .. label] = true end
+end
+
+-- Nothing lost: every row of the old pages has a place (the shared rows
+-- and Tooltips went to All Addons in step 1).
+local moved = {
+    ["Auction Only If It Pays:"] = "errands:Auction Only Above:",
+    ["Mail Recipes to Who Can Learn Them:"] = "errands:Mail Recipes to Alts:",
+    ["Disenchant Greens Here:"] = "errands:Greens on Your Disenchanter:",
+    ["Always Disenchant:"] = "errands:Greens on Your Disenchanter:",
+    ["Learn From You:"] = "keep:Learn From My Picks:",
+    ["Keep Level Up Materials:"] = "keep:Keep Level-Up Materials:",
+    ["Send Level Up Materials to Alts:"] = "keep:Send Level-Up Materials to Alts:",
+    ["Keep Kept Items Out of Crafts:"] = "keep:Don't Craft With Kept Items:",
+    ["Count Bank:"] = "keep:Count the Bank:", ["Count Mail:"] = "keep:Count the Mail:",
+    ["Class Training:"] = "gold:Training in Jobs:", ["Window Size:"] = "all",
+    ["Use TomTom:"] = "all", ["Guide Me:"] = "all", ["Use Teleports:"] = "all", ["Walk Around Danger:"] = "all",
+    ["Trail on Minimap:"] = "all", ["Lead Me to My Body:"] = "all", ["Arrow Size:"] = "all",
+}
+local oldPage = { selling = "errands", keep = "keep", bankalt = "bankalt", gold = "gold", general = "panels" }
+ns.SettingsUI:Show()
+local seen = 0
+for old, new in pairs(oldPage) do
+    for _, row in ipairs(ns.SettingsUI.pages.pages[old].rows or {}) do
+        local label = row.labelText
+        if label then
+            seen = seen + 1
+            local goes = moved[label]
+            local ok = goes == "all" or (goes and onPage[goes]) or onPage[new .. ":" .. label]
+            suite.check("the old " .. old .. " row " .. label .. " has a place", ok == true)
+        end
+    end
+end
+suite.check("the old pages had their rows", seen > 60, seen)
+ns.SettingsUI:Hide()
+
+-- The Order page draws its own board, which answers its own clicks.
+local board = ns.OnePages.board
+suite.check("the Order page has its own board", board ~= nil and board.board ~= nil
+    and board.board ~= rawget(ns.RuleOrderUI, "board") and board.board.owner == board)
+
+-- Greens on Your Disenchanter folds two switches into one choice.
+Window:ShowPage("butler", "errands")
+local greens = Control("butler", "errands", "Greens on Your Disenchanter:")
+ns.db.disenchantGreens, ns.db.disenchantAnyPrice = nil, nil
+greens.choose("pays")
+suite.check("When It Pays writes disenchantGreens", ns.db.disenchantGreens == true and ns.db.disenchantAnyPrice == nil)
+greens.choose("always")
+suite.check("Always writes disenchantAnyPrice too", ns.db.disenchantGreens == true and ns.db.disenchantAnyPrice == true)
+greens.choose("off")
+suite.check("Off turns both off", ns.db.disenchantGreens == false and ns.db.disenchantAnyPrice == false)
+Control("butler", "errands", "Auction Only Above:").choose(20)
+suite.check("Auction Only Above writes the margin", ns.Verdicts:AuctionMargin() == 20, tostring(ns.Verdicts:AuctionMargin()))
+
+-- Rows write the keys they always have.
+Window:ShowPage("butler", "keep")
+Control("butler", "keep", "Crates and Lockboxes:").choose("sell")
+suite.check("a kind's choice writes its rule", ns.Kinds:Rule("crates") == "sell", tostring(ns.Kinds:Rule("crates")))
+local crafts = Control("butler", "keep", "Don't Craft With Kept Items:")
+local wasOut = ns.KeepHere:OutOfCrafts() == true
+crafts:GetScript("OnClick")(crafts)
+suite.check("Don't Craft With Kept Items writes its switch", (ns.KeepHere:OutOfCrafts() == true) == not wasOut)
+
+-- A list that grows moves the rows under it down.
+local copy = ns.OnePages.copy
+local content = Window:Content("butler", "keep")
+local function TopOf(label)
+    for _, row in ipairs(content.kit.rows) do
+        if row.label == label then
+            local _, _, _, _, y = row.frame:GetPoint(1)
+            return -(y or 0)
+        end
+    end
+end
+local before, tall = TopOf("Mail Upgrades to Alts:"), content.kit.y
+local alts = copy.controls.altsList
+alts.fixedHeight = alts.fixedHeight + 100
+alts:SetHeight(alts.fixedHeight)
+copy.pages:Fit()
+suite.check("a longer list moves the rows under it", TopOf("Mail Upgrades to Alts:") == before + 100,
+    tostring(before) .. " -> " .. tostring(TopOf("Mail Upgrades to Alts:")))
+suite.check("and the page grows with it", content.kit.y == tall + 100, tostring(tall) .. " -> " .. tostring(content.kit.y))
+suite.check("rows above it stay put", TopOf("Learn From My Picks:") ~= nil and TopOf("Learn From My Picks:") < before)
+
+-- When says what the picked choice does.
+Window:ShowPage("butler", "bankalt")
+local whenRow
+for _, row in ipairs(Window:Content("butler", "bankalt").kit.rows) do
+    if row.label == "When:" then whenRow = row.frame end
+end
+whenRow.control.choose("vendor")
+suite.check("When writes the bank alt's when", ns.BankAlt:When() == "vendor", tostring(ns.BankAlt:When()))
+suite.check("its hover says what that choice does", whenRow.hover == "The auction house and disenchanting go first.",
+    tostring(whenRow.hover))
 
 suite.done()

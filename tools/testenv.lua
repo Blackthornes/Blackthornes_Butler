@@ -71,8 +71,25 @@ local function Stub(fields)
     function frame:SetPoint(...) self._point = { ... } end
     function frame:SetAlpha(value) self._alpha = value end
     function frame:GetAlpha() return rawget(self, "_alpha") or 1 end
-    function frame:SetParent(parent) self._parent = parent end
+    -- Children, in the order made or moved in, as the game's GetChildren
+    -- gives them.
+    function frame:SetParent(parent)
+        local before = rawget(self, "_parent")
+        if before == parent then return end
+        if type(before) == "table" and rawget(before, "_children") then
+            for i, child in ipairs(before._children) do
+                if child == self then table.remove(before._children, i) break end
+            end
+        end
+        self._parent = parent
+        if type(parent) == "table" then
+            local kids = rawget(parent, "_children") or {}
+            rawset(parent, "_children", kids)
+            kids[#kids + 1] = self
+        end
+    end
     function frame:GetParent() return rawget(self, "_parent") end
+    function frame:GetChildren() return unpack(rawget(self, "_children") or {}) end
     function frame:GetCenter() return self._cx or 0, self._cy or 0 end
     function frame:GetEffectiveScale() return 1 end
 
@@ -146,7 +163,8 @@ function env.InstallClient()
     _G.InterfaceOptions_AddCategory = nil
 
     _G.CreateFrame = function(_, name, parent)
-        local frame = Stub({ _parent = parent })
+        local frame = Stub()
+        frame:SetParent(parent)
         if name then _G[name] = frame end
         return frame
     end

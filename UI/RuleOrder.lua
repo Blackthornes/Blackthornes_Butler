@@ -110,7 +110,8 @@ end
 
 --- Light a row: under the mouse, picked up, or neither.
 local function Paint(row)
-    local lifted = RuleOrderUI.drag and RuleOrderUI.drag.row == row
+    local ui = row:GetParent() and row:GetParent().owner or RuleOrderUI
+    local lifted = ui.drag and ui.drag.row == row
     row.active:SetShown(lifted and true or false)
     row.activeEdge:SetShown(lifted and true or false)
     Widgets.SetRowLight(row, (row.hovered and not lifted) and 1 or 0)
@@ -189,13 +190,14 @@ local function MakeRow(board, id, width, locked)
     local rightX = -6
     if OPENS[id] then
         row.open = Widgets.CreateButton(row, L["Open"], function()
-            if RuleOrderUI.showPage then RuleOrderUI.showPage(OPENS[id]) end
+            local ui = board.owner or RuleOrderUI
+            if ui.showPage then ui.showPage(OPENS[id]) end
         end, { width = math.max(52, Theme.TextWidth("small", L["Open"]) + 20), height = 18 })
         row.open:SetPoint("RIGHT", row, "RIGHT", rightX, 0)
         row.control = row.open
     elseif not locked then
         row.check = Widgets.CreateSwitch(row, nil, function(checked)
-            RuleOrderUI:Toggle(id, checked)
+            (board.owner or RuleOrderUI):Toggle(id, checked)
         end, true)
         row.check:SetPoint("RIGHT", row, "RIGHT", rightX, 0)
         row.control = row.check
@@ -236,10 +238,10 @@ local function MakeRow(board, id, width, locked)
     end)
     if not locked then
         row:SetScript("OnMouseDown", function(self, button)
-            if button == "LeftButton" then RuleOrderUI:PickUp(self) end
+            if button == "LeftButton" then (board.owner or RuleOrderUI):PickUp(self) end
         end)
         row:SetScript("OnMouseUp", function(self, button)
-            if button == "LeftButton" then RuleOrderUI:LetGo() end
+            if button == "LeftButton" then (board.owner or RuleOrderUI):LetGo() end
         end)
     end
     return row
@@ -279,6 +281,10 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
     local board = CreateFrame("Frame", nil, parent)
     board:SetWidth(columnWidth * 2 + columnGap)
     self.board = board
+    -- Which copy drew this board (the old page, or the one Settings
+    -- window's): its rows and buttons answer to it.
+    board.owner = self
+    local ui = self
 
     local SLOT = self.SLOT
     -- Column one: ALWAYS FIRST, then YOUR ORDER. Column two: the buttons
@@ -303,11 +309,11 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
     hint:SetText(L["Drag a rule to move it. The first rule that fits an item decides what Butler says."])
 
     self.defaultButton = Widgets.CreateButton(board, L["Set Default"], function()
-        RuleOrderUI:SetDefault()
+        ui:SetDefault()
     end, { width = math.max(96, Theme.TextWidth("small", L["Set Default"]) + 24), height = 22 })
     self.defaultButton:SetPoint("TOPLEFT", board, "TOPLEFT", self.secondX, -(HEADING + 34))
     self.undoButton = Widgets.CreateButton(board, L["Undo Move"], function()
-        RuleOrderUI:Undo()
+        ui:Undo()
     end, { width = math.max(96, Theme.TextWidth("small", L["Undo Move"]) + 24), height = 22 })
     self.undoButton:SetPoint("LEFT", self.defaultButton, "RIGHT", 8, 0)
 
@@ -344,7 +350,7 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
     board.words = table.concat(words, " ")
 
     self.undo = {}
-    board:SetScript("OnHide", function() RuleOrderUI:LetGo() end)
+    board:SetScript("OnHide", function() ui:LetGo() end)
     self:Refresh(true)
     return board
 end
@@ -513,7 +519,7 @@ end
 
 function RuleOrderUI:Animate()
     if not self.board then return end
-    self.board:SetScript("OnUpdate", function(_, elapsed) RuleOrderUI:Step(elapsed) end)
+    self.board:SetScript("OnUpdate", function(_, elapsed) self:Step(elapsed) end)
 end
 
 --------------------------------------------------------------------------------
@@ -569,6 +575,7 @@ ns.RegisterCommand("order", L["open the order Butler asks its rules in (order de
     if word == "default" then
         ns.Verdicts:SetDefault()
         RuleOrderUI:Refresh()
+        if ns.OnePages and ns.OnePages.board then ns.OnePages.board:Refresh() end
         ns.Print(L["Butler asks its rules in the usual order again."])
         return
     end

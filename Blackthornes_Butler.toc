@@ -72,6 +72,7 @@ UI\OneSettings.lua
 UI\Minimap.lua
 UI\TooltipShift.lua
 UI\TooltipBlock.lua
+UI\SettingsOnePages.lua
 UI\Settings.lua
 UI\GoldGoals.lua
 UI\MainWindow.lua

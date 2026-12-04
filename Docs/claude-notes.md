@@ -4076,3 +4076,29 @@ right end, with the hand-drawn scroll bar.
 - Tested in `tools/test_onesettings.lua`, which also checks that every row
   of the old Tooltips, Sounds and Sharing pages has a place on the new
   ones.
+
+### Butler's own pages (step 4, 2026-12-04)
+
+`UI/SettingsOnePages.lua` builds Butler's six pages in the one window:
+Errands, Keep, Order, Bank Alt, Gold and Panels (`ns.OnePages.PAGES`,
+`ns.OnePages.Build(key, kit)`). It loads before `UI/Settings.lua`, whose
+Join passes `pages` and `page`. Words are the Butler word table's; the
+old Settings pages stay until step 5.
+
+- Every row writes the key the old page writes. Greens on Your
+  Disenchanter (Off, When It Pays, Always) writes the old
+  `disenchantGreens` and `disenchantAnyPrice`, only the ones that change.
+  No saved key changed name.
+- The lists and pickers are the old page's own, drawn by `OnePages.copy`,
+  a copy of SettingsUI with its own `controls`. SettingsUI's Sync
+  functions, asked by name (a list's own clicks, /bbutler), draw the copy
+  too. `RestockList` and `RuleOrderUI` are copied the same way:
+  RestockList reads `self.settings`, and the order board's rows answer to
+  `board.owner`.
+- A list that grows moves the rows under it down (`Flex` in the file: it
+  notes where every frame on the page sits once the page is built).
+- When: the row's hover says what the picked choice does.
+- Tested in `tools/test_onesettings.lua`: each page builds to its last
+  row, every old row has a place, the folded and picked rows write their
+  keys, a longer list moves the rows under it, and the Order page has its
+  own board. The fake game's frames now answer `GetChildren`.
