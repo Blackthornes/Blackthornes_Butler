@@ -64,7 +64,8 @@ suite.check("a second look repaints nothing", Marks:Paint({ bagWindow }) == 0)
 -- One verdict moves: only that square is repainted.
 -- (The verdicts tell the marks themselves.)
 ns.Verdicts:SetChoice(701, "keep")
-suite.check("a kept item loses its mark", not MarkOn(1))
+suite.check("a kept item trades its coin for the lock", Marks.kinds[buttons[1]] == "keep",
+    Marks.kinds[buttons[1]])
 suite.check("only that square was repainted", Marks.painted == 1, Marks.painted)
 suite.check("the other keeps its mark", MarkOn(2))
 

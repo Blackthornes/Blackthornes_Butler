@@ -3107,6 +3107,15 @@ draws (`BagWindow.ShowMark`, `BagWindow.MARK_ORDER`, from
   game's (`BagWindow:Covering`). `Bags:Wanted` counts open, marked bags
   as a looker (`BagMarks.looking`).
 - Tested in `tools/test_bagmarks.lua`.
+- The lock (2026-12-04, from a Discord ask; the owner picked "only items
+  you marked Keep"): `keep` is last in `MARK_ORDER`, set by
+  `BagView:Marks` when `Verdicts:Choice` is "keep" or
+  `KeepHere:Effective` has a count. Never for items Butler keeps on its
+  own (quest items, gear sets, no vendor value): that is most of a bag.
+  Drawn with `BagWindow.LOCK` (the game's lock, as the Bank window uses),
+  desaturated and tinted `accent`. Tested in `tools/test_keepmark.lua`.
+- Only the game's bag frames and Butler Bags get marks. Other bag addons
+  (ElvUI-style bags and the like) get none.
 
 ## Checking a change
 

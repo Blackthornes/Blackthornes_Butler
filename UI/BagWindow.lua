@@ -1262,11 +1262,13 @@ end
 
 -- The coin is for vendor items only; an item for the auction house gets no
 -- mark (the To Sell chip still finds both).
-local MARK_ORDER = { "quest", "upgrade", "backup", "goal", "craft", "mail", "vendor" }
+local MARK_ORDER = { "quest", "upgrade", "backup", "goal", "craft", "mail", "vendor", "keep" }
 -- Equipment's backup weapon set: crossed swords in blue, as Equipment's own
 -- bag squares wear them (2026-11-27).
 BagWindow.SWORDS = "Interface\\WorldStateFrame\\CombatSwords"
 BagWindow.SWORDS_COLOR = { 0.43, 0.7, 1 }
+--- Items the player marked Keep: the game's lock, tinted gold (2026-12-04).
+BagWindow.LOCK = "Interface\\PetBattles\\PetBattle-LockIcon"
 
 local ShowMark
 -- The game's own bag squares wear the same marks (UI/BagMarks.lua).
@@ -1282,6 +1284,11 @@ function ShowMark(texture, kind)
         local c = BagWindow.SWORDS_COLOR
         pcall(texture.SetDesaturated, texture, true)
         pcall(texture.SetVertexColor, texture, c[1], c[2], c[3])
+    elseif kind == "keep" then
+        texture:SetTexture(BagWindow.LOCK)
+        texture:SetTexCoord(0, 1, 0, 1)
+        pcall(texture.SetDesaturated, texture, true)
+        pcall(texture.SetVertexColor, texture, Theme.Unpack("accent"))
     elseif kind == "upgrade" then
         local ok = texture.SetAtlas and pcall(texture.SetAtlas, texture, "bags-greenarrow")
         if not ok then
