@@ -3964,3 +3964,27 @@ had no such label. `tools/test_noforeverlabel.lua` keeps it that way: it
 fails on any quoted string in Core, UI or Logic that holds "Forever",
 outside comments and the About note. The same rule and test are in every
 addon.
+
+## Butler Beside Item Name (2026-12-04)
+
+A player asked on Discord to see Butler's answer at once, at the top of the
+tooltip. The owner said build it from a mockup. With "Butler Beside Item
+Name:" on (Tooltips page, `verdictTop`, off by default, never rename), the
+answer ("Sell", "Auction", "Mail to NAME") goes on the right of the
+tooltip's first line, beside the item's name.
+
+- Colors come from the bag marks (`Marks.KINDS`: sell, mail, keep,
+  disenchant, craft, quest), else Theme keys: `auction` (new), `rare` for
+  Bank, `muted` for Wait and Look at It.
+- The "Butler Says:" line stays in the block: it holds the price and, for
+  mail, who and why.
+- It shows whenever Butler's tooltip line is on and is not held back for
+  Shift. Same items as the line: carried by the character playing.
+- The game can't add a line above the name, so this is the one place
+  Butler writes into a tooltip line it did not add. It writes only an empty
+  right side (a right side someone else wrote is left alone) and takes its
+  word off on OnTooltipCleared, only if the text is still its own.
+- Code in `UI/VerdictTip.lua` (`ShowTop`, `ClearTop`, `TopColor`), called
+  from `BlockLines` and the older `AddLine` path. `UI/TooltipBlock.lua`
+  (shared by four addons) is unchanged. Tested in `tools/test_verdicttop.lua`.
+- Mockup: the project's Docs/mockups/butler-verdict-top-tooltip/.

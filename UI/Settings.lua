@@ -124,7 +124,7 @@ SettingsUI.SETTING_KEYS = {
     "mailContents", "mailRunsOut", "namePicker", "openAtBank",
     "openAtMailbox", "openAtVendor", "placeBar", "questBuy", "questItems", "rightNow",
     "settingsDescriptions", "skillUpLine", "swapWhenFull", "trashCan",
-    "useTomTom", "vendorPrice", "verdictTip", "voice", "wayArrowSize",
+    "useTomTom", "vendorPrice", "verdictTip", "verdictTop", "voice", "wayArrowSize",
     "whoHas", "windowScale",
 }
 
@@ -2372,6 +2372,15 @@ function SettingsUI:BuildPages()
     end, false)
     SettingsUI.Flow(linesRow, { lines[1].box, lines[2].box, lines[3].box, controls.craftDetails })
 
+    -- Butler Beside Item Name (the owner said build it 2026-12-04, from a
+    -- mockup): the answer on the name line, in its mark's color. Off unless
+    -- turned on. No hover: the name says what it does.
+    local topRow = pages:Row("tooltips", 1, L["Butler Beside Item Name:"])
+    controls.verdictTop = Widgets.CreateSwitch(topRow, nil, function(checked)
+        if ns.VerdictTip then ns.VerdictTip:SetTop(checked) else ns.db.verdictTop = checked end
+    end, false)
+    controls.verdictTop:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     -- Butler's own bag window (UI/BagWindow.lua), off unless ticked.
     if ns.BagWindow then ns.BagWindow:AddSettings(pages, controls, CONTROL_X) end
 
@@ -2419,6 +2428,7 @@ function SettingsUI:Refresh()
     controls.buyMany:SetChecked(ns.BuyMany:IsOn())
     controls.tooltipLines:Sync()
     controls.craftDetails:SetChecked(ns.VerdictTip ~= nil and ns.VerdictTip:DetailsOn())
+    controls.verdictTop:SetChecked(ns.VerdictTip ~= nil and ns.VerdictTip:TopOn())
     controls.voice:SetChecked(ns.db.voice ~= false)
     controls.rightNow:SetChecked(ns.db.rightNow == true)
     controls.learn:SetChecked(ns.db.learn ~= false)
