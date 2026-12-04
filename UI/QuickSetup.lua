@@ -33,7 +33,7 @@ local GAP = 10
 local TOP = 34          -- under the title plate
 local INTRO = 26
 local LINE = 22         -- one line of ticks
-local CONTROL_Y = -64   -- where a column's drop-down or ticks start
+local CONTROL_Y = -28   -- where a column's drop-down or switches start
 
 local function Field(object, key)
     if type(object) ~= "table" then return nil end
@@ -108,35 +108,68 @@ end
 -- The card
 --------------------------------------------------------------------------------
 
---- A column: a gold heading, a muted line under it, the control below.
-local function Column(parent, index, heading, line)
+--- A column: a gold heading with its hover, the control below. The line
+--- under the heading is empty unless the column has to say why it can't
+--- be set (no Tradeskills).
+local function Column(parent, index, heading, hover)
     local width = (QuickSetup.WIDTH - PAD * 2 - GAP * 2) / 3
-    local column = Theme.CreatePanel(parent, "glass", "border")
+    local column = CreateFrame("Frame", nil, parent)
     column:SetWidth(width)
     column:SetPoint("TOPLEFT", PAD + (index - 1) * (width + GAP), -(TOP + INTRO))
 
     column.heading = Theme.CreateLabel(column, "normal", "heading")
-    column.heading:SetPoint("TOPLEFT", 10, -10)
-    column.heading:SetPoint("RIGHT", column, "RIGHT", -10, 0)
+    column.heading:SetPoint("TOPLEFT", 0, 0)
+    column.heading:SetPoint("RIGHT", column, "RIGHT", 0, 0)
     column.heading:SetWordWrap(true)
     column.heading:SetText(heading)
 
+    -- The heading takes the mouse for its hover.
+    local hit = CreateFrame("Frame", nil, column)
+    hit:SetPoint("TOPLEFT", 0, 2)
+    hit:SetSize(math.min(width, Theme.TextWidth("normal", heading) + 4), 18)
+    hit:EnableMouse(true)
+    if ns.SettingsUI and ns.SettingsUI.Hover then ns.SettingsUI.Hover(hit, hover) end
+    column.headingHit = hit
+    column.hover = hover
+
     column.line = Theme.CreateLabel(column, "small", "muted")
-    column.line:SetPoint("TOPLEFT", 10, -30)
-    column.line:SetPoint("RIGHT", column, "RIGHT", -10, 0)
-    column.line:SetHeight(30)
+    column.line:SetPoint("TOPLEFT", 0, CONTROL_Y)
+    column.line:SetPoint("RIGHT", column, "RIGHT", 0, 0)
     column.line:SetWordWrap(true)
     column.line:SetJustifyV("TOP")
-    column.line:SetText(line)
+    column.line:SetText("")
 
-    column.inner = width - 20
+    column.inner = width
     return column
+end
+
+--- A row in a column: "Label:" on the left, its switch at the right.
+local function SwitchRow(column, line, label, initial, hover)
+    local row = CreateFrame("Frame", nil, column)
+    row:SetHeight(LINE)
+    row:SetPoint("TOPLEFT", 0, CONTROL_Y - (line - 1) * LINE)
+    row:SetPoint("RIGHT", column, "RIGHT", 0, 0)
+    local text = Theme.CreateLabel(row, "small", "text")
+    text:SetPoint("LEFT", 0, 0)
+    text:SetText(label)
+    local switch = Widgets.CreateSwitch(row, nil, nil, initial)
+    switch:SetPoint("LEFT", row, "LEFT", math.max(110, Theme.TextWidth("small", label) + 12), 0)
+    switch.rowLabel = text
+    if hover then
+        row:EnableMouse(true)
+        if ns.SettingsUI and ns.SettingsUI.Hover then
+            ns.SettingsUI.Hover(row, hover)
+            ns.SettingsUI.Hover(switch, hover)
+        end
+    end
+    switch.hover = hover
+    return switch
 end
 
 --- A drop-down of None and the player's characters on this realm and side.
 local function NamePicker(column)
     local picker = Widgets.CreateDropdown(column, {}, nil, { width = 150 })
-    picker:SetPoint("TOPLEFT", 10, CONTROL_Y)
+    picker:SetPoint("TOPLEFT", 0, CONTROL_Y)
     function picker:Fill(names)
         local options = { { text = L["None"], value = "" } }
         for _, name in ipairs(names or {}) do options[#options + 1] = { text = name, value = name } end
@@ -146,20 +179,6 @@ local function NamePicker(column)
         self:SetValue("")
     end
     return picker
-end
-
---- Lay `ticks` out left to right, a new line when one would not fit.
---- Returns how many lines they took.
-local function Flow(column, ticks)
-    local x, line = 0, 1
-    for _, tick in ipairs(ticks) do
-        local width = tonumber(tick:GetWidth()) or 80
-        if x > 0 and x + width > column.inner then x, line = 0, line + 1 end
-        tick:ClearAllPoints()
-        tick:SetPoint("TOPLEFT", 10 + x, CONTROL_Y - (line - 1) * LINE)
-        x = x + width + 12
-    end
-    return line
 end
 
 function QuickSetup:Build()
@@ -187,35 +206,35 @@ function QuickSetup:Build()
     local special = rawget(_G, "UISpecialFrames")
     if type(special) == "table" then special[#special + 1] = "BlackthornesButlerQuickSetup" end
 
-    local intro = Theme.CreateLabel(frame, "normal", "text")
+    local intro = Theme.CreateLabel(frame, "normal", "muted")
     intro:SetPoint("TOPLEFT", PAD, -TOP)
     intro:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-    intro:SetJustifyH("CENTER")
+    intro:SetJustifyH("LEFT")
     intro:SetWordWrap(true)
-    intro:SetText(L["Three quick choices and Butler is ready. Change them any time in Settings."])
+    intro:SetText(L["Three quick choices and Butler is ready."])
+    self.intro = intro
 
-    local bank = Column(frame, 1, L["1. BANK ALT"],
+    local bank = Column(frame, 1, L["Bank Alt"],
         L["The character who stores your spare cloth, herbs and ore."])
     self.bankAlt = NamePicker(bank)
+    self.bankColumn = bank
 
-    local enchanter = Column(frame, 2, L["2. DISENCHANTER"],
+    local enchanter = Column(frame, 2, L["Disenchanter"],
         L["The character who breaks greens into dust."])
     self.disenchanter = NamePicker(enchanter)
     self.enchanterColumn = enchanter
-    self.enchanterLine = L["The character who breaks greens into dust."]
 
-    local places = Column(frame, 3, L["3. WHERE BUTLER SHOWS UP"],
+    local places = Column(frame, 3, L["Where Butler Shows Up"],
         L["Pick the full window or the slim bar."])
+    self.placesColumn = places
     -- The words the Settings row "Open Butler At:" uses.
-    self.atVendor = Widgets.CreateCheckbox(places, L["Vendors"], nil, true)
-    self.atMailbox = Widgets.CreateCheckbox(places, L["Mailboxes"], nil, true)
-    self.atBank = Widgets.CreateCheckbox(places, L["The Bank"], nil, true)
-    local lines = Flow(places, { self.atVendor, self.atMailbox, self.atBank })
-    self.bar = Widgets.CreateCheckbox(places, L["Slim bar under the game's window"], nil, false)
-    self.bar:SetPoint("TOPLEFT", 10, CONTROL_Y - lines * LINE)
+    self.atVendor = SwitchRow(places, 1, L["Vendors:"], true)
+    self.atMailbox = SwitchRow(places, 2, L["Mailboxes:"], true)
+    self.atBank = SwitchRow(places, 3, L["The Bank:"], true)
+    self.bar = SwitchRow(places, 4, L["Slim Bar:"], false, L["Slim bar under the game's window"])
+    local lines = 4
 
-    -- Every column as tall as the tallest: the ticks need the most room.
-    local columnHeight = -CONTROL_Y + (lines + 1) * LINE + 6
+    local columnHeight = -CONTROL_Y + lines * LINE + 6
     for _, column in ipairs({ bank, enchanter, places }) do column:SetHeight(columnHeight) end
 
     -- Two buttons the same width, as wide as the longer label.
@@ -228,6 +247,8 @@ function QuickSetup:Build()
     local later = Widgets.CreateButton(frame, L["Later"], function() QuickSetup:Later() end,
         { width = width, height = 24 })
     later:SetPoint("RIGHT", confirm, "LEFT", -8, 0)
+    if ns.SettingsUI and ns.SettingsUI.Hover then ns.SettingsUI.Hover(later, L["Change them any time in Settings."]) end
+    self.laterHover = L["Change them any time in Settings."]
     self.laterButton = later
 
     frame:SetHeight(TOP + INTRO + columnHeight + 24 + PAD + 14)
@@ -248,7 +269,7 @@ function QuickSetup:Fill()
     -- has nothing to pick.
     local ts = QuickSetup.Tradeskills()
     self.disenchanter:SetShown(ts ~= nil)
-    self.enchanterColumn.line:SetText(ts and self.enchanterLine or L["Blackthornes Tradeskills isn't loaded."])
+    self.enchanterColumn.line:SetText(ts and "" or L["Blackthornes Tradeskills isn't loaded."])
 
     local db = ns.db or {}
     self.atVendor:SetChecked(db.openAtVendor ~= false)
