@@ -141,8 +141,8 @@ Verdicts:SetRuleOn("lists", true)
 suite.check("it's on the Order page", ns.RuleOrderUI.RULES.lists ~= nil)
 
 -- The Lists page.
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
+ns.SettingsUI:Show("bankalt")
+local controls = env.ListControls(ns)
 suite.check("the page lists the lists", controls.listsPick:GetName() == "Fabric", controls.listsPick:GetName())
 suite.check("Mail To never offers the one playing", (function()
     for _, name in ipairs(controls.listsMailTo.names) do if name == "Me Here" then return false end end

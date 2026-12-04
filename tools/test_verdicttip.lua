@@ -94,7 +94,7 @@ suite.check("a sale has no reason line", #lines == 2, #lines)
 ns.HandleSlash("tooltip")
 suite.check("/bbutler tooltip turns it off", ns.db.verdictTip == false and #Hover(GameTooltip, 701, button) == 0)
 ns.HandleSlash("settings")
-local box = ns.SettingsUI.controls.verdictTip
+local box = env.SettingsFind(ns, "all", "tooltips", "Butler")
 suite.check("Settings shows it off", not box:GetChecked())
 box:GetScript("OnClick")(box)
 suite.check("Always turns it on", ns.db.verdictTip == true and #Hover(GameTooltip, 701, button) == 2)

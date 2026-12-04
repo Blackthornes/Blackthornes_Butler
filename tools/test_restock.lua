@@ -200,8 +200,8 @@ Restock:Set(929, 0)
 suite.check("0 takes it off", Restock:Count(929) == nil and #ns.charDB.restock == 2)
 
 -- 8. Settings.
-ns.SettingsUI:Show()
-local list = ns.SettingsUI.controls.restockList
+ns.SettingsUI:Show("keep")
+local list = ns.OnePages.restock.list or env.ListControls(ns).restockList
 suite.check("Settings lists each line", list.rows[1]:IsShown() and list.rows[2]:IsShown()
     and list.rows[1].name:GetText() == "Food for my level")
 suite.check("with HAVE", list.rows[1].have:GetText() == "20", list.rows[1].have:GetText())

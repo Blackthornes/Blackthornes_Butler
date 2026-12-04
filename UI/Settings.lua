@@ -1057,7 +1057,7 @@ end
 -- The old Settings pages and where each is now: Butler's own pages kept
 -- their keys; Tooltips and the shared pages went to All Addons.
 SettingsUI.OLD_PAGES = {
-    selling = { "butler" }, general = { "butler", "panels" },
+    selling = { "butler", "errands" }, general = { "butler", "panels" },
     tooltips = { "all", "tooltips" }, all = { "all" }, about = { "all", "about" },
 }
 

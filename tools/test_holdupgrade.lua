@@ -95,7 +95,8 @@ suite.check("no upgrade goes to them now", Rows("mail")[406] == nil)
 -- 4. Settings: Characters That Get Them, one tick a character (the owner
 -- asked 2026-11-27, in place of a name picker and a second box).
 ns.HandleSlash("settings")
-local controls = ns.SettingsUI.controls
+ns.SettingsUI:Show("keep")
+local controls = env.ListControls(ns)
 local list = controls.upgradeList
 local function RowFor(name)
     for _, row in ipairs(list.rows) do

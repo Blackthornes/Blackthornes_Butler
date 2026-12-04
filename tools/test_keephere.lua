@@ -141,8 +141,8 @@ Verdicts:SetRuleOn("keepHere", true)
 
 -- Settings: the character, the item and its number.
 local SettingsUI = ns.SettingsUI
-SettingsUI:Show()
-local controls = SettingsUI.controls
+SettingsUI:Show("keep")
+local controls = env.ListControls(ns)
 suite.check("Settings shows the character playing", controls.keepWho:GetName() == "Ana Thornfield",
     controls.keepWho:GetName())
 suite.check("and its first item", controls.keepWhat:GetName() == "Elixir of Agility", controls.keepWhat:GetName())
@@ -231,7 +231,7 @@ UI:HideMenu()
 
 SettingsUI:Show()
 SettingsUI:SyncKeepHere()
-controls = SettingsUI.controls
+controls = env.ListControls(ns)
 while controls.keepWhat:GetName() ~= "Elixir of Agility" do
     controls.keepWhat:Pick(controls.keepWhat.index + 1)
 end

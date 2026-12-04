@@ -394,6 +394,7 @@ end
 --- Every frame under `frame`, its children's children too, in order.
 function env.Descendants(frame, into)
     into = into or {}
+    if type(frame) ~= "table" or type(rawget(frame, "GetChildren") or frame.GetChildren) ~= "function" then return into end
     for _, child in ipairs({ frame:GetChildren() }) do
         into[#into + 1] = child
         env.Descendants(child, into)
@@ -407,4 +408,20 @@ function env.Click(control)
     if click then click(control, "LeftButton") end
 end
 
+--- A frame on one of the one Settings window's pages by the words on it
+--- (a chip or a button, whose label reads `text`), or nil.
+function env.SettingsFind(ns, addonKey, pageKey, text)
+    env.SettingsRows(ns, addonKey, pageKey)
+    local shown = ns.OneSettings.Window:Content(addonKey, pageKey)
+    for _, frame in ipairs(env.Descendants(shown.kit.content)) do
+        local label = rawget(frame, "label")
+        if type(label) == "table" and label.GetText and label:GetText() == text then return frame end
+    end
+end
+
+--- The old lists' controls, kept by the copy of SettingsUI that draws them
+--- on Butler's pages (UI/SettingsOnePages.lua).
+function env.ListControls(ns)
+    return ns.OnePages.Copy().controls
+end
 return env

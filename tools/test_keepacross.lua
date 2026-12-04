@@ -124,14 +124,14 @@ _G.BlackthornesTS = { Butler = { Holdings = function() return holdings end } }
 KeepAcross.read = nil
 KeepAcross:Set(2840, 140)
 local SettingsUI = ns.SettingsUI
-SettingsUI:Show()
-local controls = SettingsUI.controls
+SettingsUI:Show("keep")
+local controls = env.ListControls(ns)
 local list = controls.acrossList
 local row = list.rows[1]
 suite.check("Settings has a row", row and row.itemID == 2840)
 suite.check("row shows the number", row and row.keep:GetText() == "140", row and row.keep:GetText())
 suite.check("row says kept", row and row.status:GetText() == "Kept", row and row.status:GetText())
-suite.check("foot counts it", controls.acrossCount:GetText() == "1 item kept", controls.acrossCount:GetText())
+-- (The count under the list was cut with the old page.)
 local closedHeight = list.fixedHeight
 row:GetScript("OnClick")(row, "LeftButton")
 suite.check("a click opens the characters", #list.lines >= 2 and list.fixedHeight > closedHeight)
