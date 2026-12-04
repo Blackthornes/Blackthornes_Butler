@@ -134,7 +134,10 @@ local function CleanStep(step)
         -- a mailbox visit for something sent to it goes up the list).
         local items = ItemList(step.items)
         if #items == 0 then return nil end
-        return { kind = "pickup", items = items, forCraft = step.forCraft == true, toKey = Text(step.toKey) }
+        -- `inFlight`: some of it is noted as on its way, so Forget This
+        -- Mail has a note to drop. Mail already in the mailbox has none.
+        return { kind = "pickup", items = items, forCraft = step.forCraft == true, toKey = Text(step.toKey),
+            inFlight = step.inFlight == true }
     elseif step.kind == "cooldown" then
         -- A profession cooldown that is up (a transmute, Mooncloth): Craft
         -- makes it when it has a recipe; an item (the Salt Shaker) is used
@@ -350,7 +353,10 @@ function Jobs.Clean(answer)
                 end
             end
             if #steps > 0 then
-                list[#list + 1] = { name = name, key = Text(job.key), isCurrent = job.isCurrent == true, steps = steps }
+                -- `canClear`: Tradeskills has a craft or an owed mail to
+                -- clear for this character (Clear Their Queue).
+                list[#list + 1] = { name = name, key = Text(job.key), isCurrent = job.isCurrent == true, steps = steps,
+                    canClear = job.canClear == true }
             end
         end
     end
@@ -466,7 +472,9 @@ function Jobs.ClearFor(data)
     if data.type == "jobnext" and type(data.job) == "table" then
         local job = data.job
         local who = job.key or job.name
-        if not who or job.isCurrent then return nil end
+        -- A line with only a mailbox visit or a cooldown has nothing to
+        -- clear: the row closed the menu and did nothing (2026-12-04).
+        if not who or job.isCurrent or not job.canClear then return nil end
         return { text = L["Clear Their Queue"],
             tip = L["Takes every craft queued for this character off the Tradeskills queue, and forgets what they still owe in the mail."],
             run = function() return sisters:ClearQueueFor(who) end,
@@ -504,7 +512,9 @@ function Jobs.ClearFor(data)
                 return true, table.concat(names, ", ")
             end,
             done = L["Took %s off the queue."] }
-    elseif step.kind == "pickup" and step.toKey then
+    elseif step.kind == "pickup" and step.toKey and step.inFlight then
+        -- Only with mail noted as on its way. Mail already in the mailbox
+        -- has no note to forget, and the row did nothing (2026-12-04).
         return { text = L["Forget This Mail"],
             tip = L["Butler stops asking for this mail. Use it when you sold, used or traded the item."],
             run = function() return sisters:ForgetInFlight(step.toKey, step.items) end,

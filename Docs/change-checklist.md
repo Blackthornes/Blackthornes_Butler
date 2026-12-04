@@ -183,3 +183,12 @@ Check: Code that runs every few frames (an OnUpdate look, a ticker) never
   and mail. Read it once (a visit, a click, an event) and keep the answer.
 Why: The name picker's look asked Tradeskills for every character's
   holdings five times a second at the mailbox (2026-11-27).
+
+## A menu row that asks a sister to act (Butler)
+Lines: ClearFor|ClearCall|Sisters:Unqueue|Sisters:Forget|Sisters:ClearQueueFor
+Check: Offer the row only when the sister said it has something to act on
+  (a flag on the step or job, such as `inFlight` or `canClear`). A row
+  that can answer "nothing" closes the menu, says nothing and leaves the
+  job there.
+Why: Forget This Mail and Clear Their Queue showed on jobs they could not
+  clear and did nothing (2026-12-04).
