@@ -122,8 +122,10 @@ do
     local One = ns.ButlerTabs and ns.ButlerTabs.One()
     local inOne = One ~= nil and One.On() == true
     suite.check("All Addons is off the switch only in the one window", pages:Hidden("all") == inOne)
+    -- The gear opens the one Settings window's All Addons pages (2026-12-04).
     SettingsUI:ShowAllAddons()
-    suite.check("the gear opens it", pages.shown == "all")
+    suite.check("the gear opens the one Settings window", ns.OneSettings:IsShown() and ns.OneSettings.Window.addon == "all")
+    ns.OneSettings:Hide()
     pages:Show("general")
 end
 

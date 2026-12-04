@@ -2483,6 +2483,11 @@ end
 
 --- Open Settings on the All Addons page (the one window's gear).
 function SettingsUI:ShowAllAddons()
+    -- The one Settings window holds the All Addons pages (2026-12-04).
+    if ns.OneSettings then
+        ns.OneSettings:Open("all")
+        return
+    end
     self:Show()
     if self.pages then self.pages:Show("all") end
 end
@@ -2668,7 +2673,7 @@ ns.commands.config = ns.commands.settings
 --------------------------------------------------------------------------------
 
 if ns.SharedChoices then
-    ns.SharedChoices:Join("Butler", function(choice, value)
+    local function WriteShared(choice, value)
         if not ns.db then return end
         if choice == "textSize" then
             if ns.Theme.TEXT_STEPS and ns.Theme.TEXT_STEPS[value] then ns.db.textSize = value end
@@ -2695,7 +2700,9 @@ if ns.SharedChoices then
             ns.db.muteSoundsAt = ns.SharedChoices.board.mute.at
         end
         if ns.SettingsUI and ns.SettingsUI.Refresh and ns.SettingsUI.frame and ns.SettingsUI.frame:IsShown() then pcall(ns.SettingsUI.Refresh, ns.SettingsUI) end
-    end, function()
+    end
+    SettingsUI.WriteShared = WriteShared
+    ns.SharedChoices:Join("Butler", WriteShared, function()
         if not ns.db then return nil end
         return ns.db.muteSounds == true, ns.db.muteSoundsAt
     end)
@@ -2713,4 +2720,118 @@ end)
 -- Kept folded through a /reload, its round button opens it (UI/FoldWindow.lua).
 if ns.FoldWindow and ns.FoldWindow.Opener then
     ns.FoldWindow:Opener("Settings", { open = function() SettingsUI:Show() end })
+end
+
+--------------------------------------------------------------------------------
+-- The one Settings window (UI/OneSettings.lua, 2026-12-04): Butler's
+-- rows on the All Addons pages, built with that window's kit. They write
+-- the same saved keys as the old pages.
+--------------------------------------------------------------------------------
+
+local function TooltipLines()
+    return {
+        { key = "whoHas", text = L["Who Has It"],
+            hover = L["Tooltips list which characters have the item. Needs Blackthornes Tradeskills."],
+            isOn = function() return ns.db.whoHas ~= false end,
+            setOn = function(on) if ns.WhoHas then ns.WhoHas:SetEnabled(on) end end },
+        { key = "verdictTip", text = L["Butler"],
+            hover = L["The last tooltip line says what Butler would do with it."],
+            isOn = function() return ns.db.verdictTip ~= false end,
+            setOn = function(on) if ns.VerdictTip then ns.VerdictTip:SetEnabled(on) end end },
+        { key = "vendorPrice", text = L["Vendor Price"],
+            isOn = function() return ns.db.vendorPrice ~= false end,
+            setOn = function(on) if ns.VendorPrices then ns.VendorPrices:SetEnabled(on) end end },
+    }
+end
+
+SettingsUI.OneSettingsParts = {
+    tooltips = function(kit)
+        local Shift = ns.TooltipShift
+        local lines = TooltipLines()
+        local function Mode()
+            local mode = Shift.OFF
+            for _, line in ipairs(lines) do mode = math.max(mode, Shift:Mode(line.isOn(), line.key)) end
+            return mode
+        end
+        -- One Off, Shift or Always for every line; Shift or Always brings
+        -- back every line when none is on.
+        kit:Pick(L["Tooltip Lines:"], nil, {
+            { text = Shift.NAMES[0], value = 0 }, { text = Shift.NAMES[1], value = 1 }, { text = Shift.NAMES[2], value = 2 },
+        }, Mode, function(mode)
+            local any = false
+            for _, line in ipairs(lines) do any = any or line.isOn() end
+            for _, line in ipairs(lines) do
+                if mode == Shift.OFF or line.isOn() or not any then
+                    Shift:Apply(mode, line.key, line.isOn(), line.setOn)
+                end
+            end
+            kit:Sync()
+        end)
+
+        -- A chip for each line, and Craft Details, under that row.
+        local holder = CreateFrame("Frame", nil, kit.content)
+        holder:SetSize(kit.width, 28)
+        local chips = {}
+        for _, line in ipairs(lines) do
+            local chip = Widgets.CreateToggleChip(holder, line.text, function(checked)
+                local mode = Mode()
+                if checked then
+                    Shift:Apply(mode == Shift.SHIFT and Shift.SHIFT or Shift.ALWAYS, line.key, line.isOn(), line.setOn)
+                else
+                    Shift:Apply(Shift.OFF, line.key, line.isOn(), line.setOn)
+                end
+                kit:Sync()
+            end, line.isOn())
+            if line.hover then SettingsUI.Hover(chip, line.hover) end
+            kit:OnSync(function() chip:SetChecked(line.isOn()) end)
+            chips[#chips + 1] = chip
+        end
+        local details = Widgets.CreateToggleChip(holder, L["Craft Details"], function(checked)
+            if ns.VerdictTip then ns.VerdictTip:SetDetails(checked) end
+        end, false)
+        kit:OnSync(function() details:SetChecked(ns.VerdictTip ~= nil and ns.VerdictTip:DetailsOn()) end)
+        chips[#chips + 1] = details
+        Widgets.PlaceChips(holder, chips, 12, -4, 8)
+        holder.chips = chips
+        kit:Custom(holder, 28)
+
+        kit:Switch(L["Butler Beside Item Name:"], nil,
+            function() return ns.VerdictTip ~= nil and ns.VerdictTip:TopOn() end,
+            function(on)
+                if ns.VerdictTip then ns.VerdictTip:SetTop(on) else ns.db.verdictTop = on end
+            end)
+    end,
+}
+
+if ns.OneSettings and SettingsUI.WriteShared then
+    ns.OneSettings:Join("butler", {
+        name = "Butler",
+        order = 5,
+        icon = [[Interface\Icons\INV_Misc_Bag_08]],
+        db = function() return ns.db end,
+        -- Butler keeps its window size and arrow size its own way.
+        get = function(choice)
+            if not ns.db then return nil end
+            if choice == "windowScale" then return math.floor((ns.db.windowScale or 1) * 100 + 0.5) end
+            if choice == "arrowSize" then return ns.db.wayArrowSize or 100 end
+            return ns.db[choice]
+        end,
+        write = SettingsUI.WriteShared,
+        set = function(choice, value)
+            if not ns.db then return end
+            if choice == "windowScale" then
+                ns.UI:SetWindowScale(value / 100)
+                if ns.ButlerTabs and SettingsUI.frame then ns.ButlerTabs.ApplyScale(SettingsUI.frame) end
+            elseif choice == "oneWindow" then
+                SettingsUI:SetOneWindow(value == true)
+            elseif choice == "resetWindows" then
+                SettingsUI:ResetAllWindows()
+            end
+        end,
+        restore = function() SettingsUI:RestoreDefaults() end,
+        restoreLabel = L["Butler Settings:"],
+        restoreHover = L["Puts Butler's settings back to how they started. Your keep and sell lists and your characters stay."],
+        open = function() SettingsUI:Show() end,
+        parts = SettingsUI.OneSettingsParts,
+    })
 end
