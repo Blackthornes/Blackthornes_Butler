@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.34.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Clear a job.** Right-click a job to take a craft off the queue, forget a mail or clear another character's queue. The first click arms a red Confirm and the second does it. It needs the new Tradeskills.
+- **Fix.** Gold goals show your Cooking and First Aid ranks.
+- **Fix.** The job menu offers Forget This Mail and Clear Their Queue only when there is something to clear.
+
 ## 1.33.3
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

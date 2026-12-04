@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.34.0
+
+- Right-click a job to take a craft off the queue, forget a mail or clear another character's queue. The first click arms a red Confirm and the second does it. It needs the new Tradeskills.
+
+Fixes and changes:
+- Gold goals show your Cooking and First Aid ranks.
+- The job menu offers Forget This Mail and Clear Their Queue only when there is something to clear.
+
 ## 1.33.3
 
 Fixes and changes:
