@@ -100,7 +100,7 @@ suite.check("unticked, the marks go", not MarkOn(2) and ns.db.bagMarks == false)
 
 -- The Settings tick.
 ns.HandleSlash("settings")
-local box = ns.SettingsUI.controls.bagMarks
+local box = env.SettingsFind(ns, "butler", "panels", "Marks on Bags")
 suite.check("Settings has the tick, unticked", box ~= nil and not box:GetChecked())
 
 suite.done()

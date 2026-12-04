@@ -103,8 +103,10 @@ suite.check("the saved table itself is untouched", ns.db.ruleOrder[2] == "bogus"
 Verdicts:SetDefault()
 
 -- The board: open the Order page and drag a rule.
-local SettingsUI, RuleOrderUI = ns.SettingsUI, ns.RuleOrderUI
-SettingsUI:Show()
+local SettingsUI = ns.SettingsUI
+SettingsUI:Show("order")
+-- The one Settings window draws a copy of the board (UI/SettingsOnePages.lua).
+local RuleOrderUI = ns.OnePages.board
 suite.check("the board is built", RuleOrderUI.board ~= nil and RuleOrderUI.rows.greys ~= nil)
 local board = RuleOrderUI.board
 board._left, board._top = 0, 600

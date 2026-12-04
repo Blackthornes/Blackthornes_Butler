@@ -62,7 +62,7 @@ end
 -- 1.
 suite.check("off until ticked", not Picker:Enabled())
 ns.HandleSlash("settings")
-local box = ns.SettingsUI.controls.namePicker
+local box = env.SettingsControl(ns, "butler", "errands", "Name Picker:")
 suite.check("Settings has the box, unticked", box ~= nil and not box:GetChecked())
 env.Fire("MAIL_SHOW")
 suite.check("off shows nothing at the mailbox", not Showing())

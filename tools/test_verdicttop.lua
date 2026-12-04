@@ -55,7 +55,7 @@ Clear()
 
 -- 7, then 2.
 ns.HandleSlash("settings")
-local switch = ns.SettingsUI.controls.verdictTop
+local switch = env.SettingsControl(ns, "all", "tooltips", "Butler Beside Item Name:")
 suite.check("Settings has the switch, off", switch ~= nil and not switch:GetChecked())
 switch:GetScript("OnClick")(switch)
 suite.check("the switch turns it on", ns.db.verdictTop == true)

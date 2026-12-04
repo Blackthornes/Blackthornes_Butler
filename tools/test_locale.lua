@@ -11,12 +11,9 @@ local function SettingsLabels(ns)
     for _, module in ipairs(ns.moduleOrder) do
         if module.OnEnable then module:OnEnable() end
     end
-    ns.SettingsUI:Show()
     local labels = {}
-    for _, page in pairs(ns.SettingsUI.pages.pages) do
-        for _, row in ipairs(page.rows or {}) do
-            if row.labelText then labels[row.labelText] = true end
-        end
+    for _, page in ipairs(ns.OneSettings.hub.entries.butler.pages) do
+        for label in pairs(env.SettingsRows(ns, "butler", page.key)) do labels[label] = true end
     end
     return labels
 end

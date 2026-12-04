@@ -579,6 +579,5 @@ ns.RegisterCommand("order", L["open the order Butler asks its rules in (order de
         ns.Print(L["Butler asks its rules in the usual order again."])
         return
     end
-    ns.SettingsUI:Show()
-    ns.SettingsUI.pages:Show("order")
+    ns.SettingsUI:Show("order")
 end)

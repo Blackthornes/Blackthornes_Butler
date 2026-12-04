@@ -167,12 +167,8 @@ holdings = { ME, BOB, CID, DEE }
 -- 7. Settings.
 M:SetOn(false)
 suite.check("unticked clears it", ns.db.mailRunsOut == nil)
-local settings = ns.SettingsUI
-if settings and settings.Show then
-    pcall(settings.Show, settings)
-    local box = settings.controls and settings.controls.mailRunsOut
-    suite.check("Settings has the tick box", box ~= nil)
-end
+local box = env.SettingsControl(ns, "butler", "errands", "Mail Running Out:")
+suite.check("Settings has the switch", box ~= nil)
 
 _G.BlackthornesTS = nil
 suite.done()

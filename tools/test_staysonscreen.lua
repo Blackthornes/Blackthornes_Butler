@@ -8,7 +8,8 @@
 -- nearly as tall as the screen. In the one window that height went on top
 -- of the window's own plate and buttons, and Butler's tabs hung off the
 -- bottom of the screen. Now Settings keeps the Butler window's height and
--- its pages scroll; only its width still counts.
+-- its pages scroll. Since the one Settings window (2026-12-04) Settings
+-- is no tab at all, and these checks keep it from coming back.
 --
 -- What must hold:
 --   1. On its own: a long list in Settings leaves every tab's height alone.
@@ -39,25 +40,21 @@ local function NoList()
     SettingsUI:SyncKeepAcross()
 end
 
--- 1. On its own.
+-- 1. On its own. Settings opens in its own window now, so a long list
+-- there leaves Butler's height alone.
 ns.db.oneWindow = false
 UI:Show("bags")
-Tabs:Open("settings")
-suite.check("Settings is up on its own", SettingsUI.frame:IsShown() and not Tabs:Hosted())
 local _, before = Tabs:Size()
-local settingsBefore = SettingsUI.frame:GetHeight()
+Tabs:Open("settings")
+SettingsUI:Show("keep")
 LongList()
-suite.check("the list is long", SettingsUI.pages:TallestColumn() > 1000, SettingsUI.pages:TallestColumn())
 local _, after = Tabs:Size()
 suite.check("a long list leaves the shared height alone", after == before, before, after)
-suite.check("Settings keeps its height", SettingsUI.frame:GetHeight() == settingsBefore,
-    settingsBefore, SettingsUI.frame:GetHeight())
 suite.check("never taller than Butler with its gold goals", after <= MOST, after, MOST)
-Tabs:Open("bags")
 suite.check("Your Bags keeps its height too", UI.frame:GetHeight() == before, UI.frame:GetHeight(), before)
--- Settings still says how wide it needs to be.
-suite.check("Settings still asks for its width", Tabs.needs.settings and Tabs.needs.settings[1] ~= nil)
+suite.check("Settings asks the tabs for nothing", Tabs.needs.settings == nil)
 NoList()
+SettingsUI:Hide()
 UI:Hide()
 
 -- 2. In the one window. The stand-in area follows the one window, less its
@@ -79,17 +76,15 @@ one.GetClampRectInsets = function(self)
 end
 Tabs:Grow()
 suite.check("Butler is in the one window", Tabs:Hosted() and UI.frame:GetParent() == area)
-Tabs:Open("settings")
 local oneBefore = one:GetHeight()
+Tabs:Open("settings")
 LongList()
 Tabs:Grow()
 suite.check("a long list leaves the one window's height alone", one:GetHeight() == oneBefore,
     oneBefore, one:GetHeight())
 suite.check("the one window is far from the screen's height", one:GetHeight() <= MOST + CHROME,
     one:GetHeight(), MOST + CHROME)
-Tabs:Open("bags")
-Tabs:Grow()
-suite.check("same height on Your Bags", one:GetHeight() == oneBefore, oneBefore, one:GetHeight())
+SettingsUI:Hide()
 
 -- 3. Nothing asks past the most, whatever a window says.
 Tabs:Need("test", nil, 5000)

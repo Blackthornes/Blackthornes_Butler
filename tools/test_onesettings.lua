@@ -11,7 +11,7 @@ for _, module in ipairs(ns.moduleOrder) do
 end
 
 local One = ns.OneSettings
-suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 1)
+suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 3)
 suite.check("Butler joined", One.hub.entries["butler"] ~= nil and One.hub.entries["butler"].name == "Butler")
 suite.check("this copy draws the window", One.Drawer().api == One)
 
@@ -86,13 +86,6 @@ local tips = Labels("all", "tooltips")
 for _, label in ipairs({ "Tooltip Lines:", "Butler Beside Item Name:" }) do
     suite.check("Tooltips has Butler's " .. label, Has(tips, label), table.concat(tips, ","))
 end
--- Nothing lost: every row of the old Tooltips page has a place here.
-local moved = { ["Show Tooltip Lines:"] = "Tooltip Lines:" }
-ns.HandleSlash("settings")
-for _, row in ipairs(ns.SettingsUI.pages.pages.tooltips.rows) do
-    local label = row.labelText
-    suite.check("the old tooltips row " .. tostring(label) .. " has a place", Has(tips, moved[label] or label))
-end
 Window:ShowPage("all", "tooltips")
 local lines = Control("all", "tooltips", "Tooltip Lines:")
 lines.choose(ns.TooltipShift.OFF)
@@ -123,7 +116,6 @@ Window:Hide()
 ns.SettingsUI:ShowAllAddons()
 suite.check("the gear opens the one Settings window", Window.frame:IsShown() ~= false and Window.addon == "all")
 
--- Until its own pages move in, Butler offers its own Settings.
 -- Step 4: Butler's own pages. A page is built inside a pcall, so one that
 -- stops part way shows only as missing rows.
 local entry = One.hub.entries["butler"]
@@ -144,37 +136,29 @@ for _, key in ipairs(keys) do
     for _, label in ipairs(rows) do onPage[key .. ":" .. label] = true end
 end
 
--- Nothing lost: every row of the old pages has a place (the shared rows
--- and Tooltips went to All Addons in step 1).
-local moved = {
-    ["Auction Only If It Pays:"] = "errands:Auction Only Above:",
-    ["Mail Recipes to Who Can Learn Them:"] = "errands:Mail Recipes to Alts:",
-    ["Disenchant Greens Here:"] = "errands:Greens on Your Disenchanter:",
-    ["Always Disenchant:"] = "errands:Greens on Your Disenchanter:",
-    ["Learn From You:"] = "keep:Learn From My Picks:",
-    ["Keep Level Up Materials:"] = "keep:Keep Level-Up Materials:",
-    ["Send Level Up Materials to Alts:"] = "keep:Send Level-Up Materials to Alts:",
-    ["Keep Kept Items Out of Crafts:"] = "keep:Don't Craft With Kept Items:",
-    ["Count Bank:"] = "keep:Count the Bank:", ["Count Mail:"] = "keep:Count the Mail:",
-    ["Class Training:"] = "gold:Training in Jobs:", ["Window Size:"] = "all",
-    ["Use TomTom:"] = "all", ["Guide Me:"] = "all", ["Use Teleports:"] = "all", ["Walk Around Danger:"] = "all",
-    ["Trail on Minimap:"] = "all", ["Lead Me to My Body:"] = "all", ["Arrow Size:"] = "all",
-}
-local oldPage = { selling = "errands", keep = "keep", bankalt = "bankalt", gold = "gold", general = "panels" }
+-- Step 5: the old pages are gone. The old ways in open the one window on
+-- the right page.
+suite.check("the old page builder is gone", ns.SettingsUI.pages == nil and ns.SettingsPages == nil)
+Window:Hide()
 ns.SettingsUI:Show()
-local seen = 0
-for old, new in pairs(oldPage) do
-    for _, row in ipairs(ns.SettingsUI.pages.pages[old].rows or {}) do
-        local label = row.labelText
-        if label then
-            seen = seen + 1
-            local goes = moved[label]
-            local ok = goes == "all" or (goes and onPage[goes]) or onPage[new .. ":" .. label]
-            suite.check("the old " .. old .. " row " .. label .. " has a place", ok == true)
-        end
-    end
-end
-suite.check("the old pages had their rows", seen > 60, seen)
+suite.check("Settings opens Butler's pages", ns.SettingsUI:IsShown() and Window.addon == "butler", tostring(Window.addon))
+ns.SettingsUI:Show("general")
+suite.check("the old Windows page opens Panels", Window.addon == "butler" and Window.page == "panels", tostring(Window.page))
+ns.SettingsUI:Show("selling")
+suite.check("the old Errands page opens Errands", Window.addon == "butler" and Window.page == "errands", tostring(Window.page))
+ns.SettingsUI:Show("order")
+suite.check("a page of its own opens by its key", Window.addon == "butler" and Window.page == "order", tostring(Window.page))
+ns.SettingsUI:Show("tooltips")
+suite.check("the old Tooltips page opens All Addons", Window.addon == "all" and Window.page == "tooltips", tostring(Window.page))
+ns.SettingsUI:Hide()
+suite.check("Hide closes it", not ns.SettingsUI:IsShown())
+ns.HandleSlash("settings")
+suite.check("/bbutler settings opens it", ns.SettingsUI:IsShown())
+ns.SettingsUI:Toggle()
+suite.check("Toggle closes it", not ns.SettingsUI:IsShown())
+-- The Butler tab strip's Settings tab opens it too.
+ns.ButlerTabs:Open("settings")
+suite.check("the Settings tab opens it", ns.SettingsUI:IsShown() and Window.addon == "butler")
 ns.SettingsUI:Hide()
 
 -- The Order page draws its own board, which answers its own clicks.

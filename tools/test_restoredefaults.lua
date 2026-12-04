@@ -15,8 +15,18 @@ for _, module in ipairs(ns.moduleOrder) do
     if module.OnEnable then module:OnEnable() end
 end
 
-SettingsUI:Show()
-local controls = SettingsUI.controls
+-- Every control on Butler's pages of the one Settings window, the ones
+-- inside a row's holder too, and the lists drawn there from a copy.
+local controls = {}
+for _, page in ipairs(ns.OneSettings.hub.entries["butler"].pages) do
+    local _, rows = env.SettingsRows(ns, "butler", page.key)
+    for index, row in ipairs(rows) do
+        for depth, frame in ipairs(env.Descendants(row.frame)) do
+            controls[("%s %02d %s %02d"):format(page.key, index, tostring(row.label), depth)] = frame
+        end
+    end
+end
+for name, control in pairs(env.ListControls(ns)) do controls["list " .. tostring(name)] = control end
 
 --------------------------------------------------------------------------------
 -- Poke every control and see which saved keys it writes.
@@ -58,6 +68,14 @@ end
 -- drop-downs and steppers hold a setting.
 local function Poke(control)
     if type(control) ~= "table" then return false end
+    -- A choice row of the one Settings window: another choice.
+    if rawget(control, "choose") and rawget(control, "options") then
+        local now = control.GetValue and control:GetValue()
+        for _, option in ipairs(control.options) do
+            if option.value ~= now then control.choose(option.value) return true end
+        end
+        return false
+    end
     if rawget(control, "Pick") and rawget(control, "options") then
         local now = control.GetValue and control:GetValue()
         for _, option in ipairs(control.options) do
@@ -108,6 +126,10 @@ local KEPT = {
     oneWindowPick = true, lookChoices = true, sisterNote = true,
     keepOutOfCrafts = true, keepOutOfCraftsAt = true,
     point = true, relativePoint = true, x = true, y = true,
+    -- The player's pick for each kind of item and each bank alt group: kept
+    -- as before (the old pages kept these boxes where this test never
+    -- reached them).
+    kindRules = true, bankAltKinds = true,
 }
 
 local listed = {}
@@ -135,10 +157,14 @@ ns.db.someSavedData = { [123] = 4 }
 local reloads = 0
 _G.ReloadUI = function() reloads = reloads + 1 end
 
-local button = controls.restoreDefaults
-suite.check("the Set Default button is on the page", button ~= nil)
+-- Hold timers here: the fake game runs them at once, which would put the
+-- Confirm words straight back.
+_G.C_Timer.After = function() end
+_G.GetTime = function() return 100 end
+local button = env.SettingsControl(ns, "all", "panels", "Butler Settings:")
+suite.check("the Set Default button is on the All Addons page", button ~= nil)
 button:GetScript("OnClick")(button)
-suite.check("the first click asks to confirm", button.armed == true and button.label:GetText() == "Confirm",
+suite.check("the first click asks to confirm", button.label:GetText() == "Confirm",
     button.label:GetText())
 suite.check("and changes nothing yet", reloads == 0 and ns.db.settingsRestored == nil)
 
@@ -160,8 +186,7 @@ for _, key in ipairs(SettingsUI.CHAR_SETTING_KEYS or {}) do
     end
 end
 suite.check("the game reloads once", reloads == 1, reloads)
-suite.check("the button is back to Set Default", button.armed == false
-    and button.label:GetText() == "Set Default")
+suite.check("the button is back to Set Default", button.label:GetText() == "Set Default")
 
 
 local changed = {}

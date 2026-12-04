@@ -95,18 +95,16 @@ for _, module in ipairs(ns.moduleOrder) do
 end
 ns.HandleSlash("settings")
 local SettingsUI = ns.SettingsUI
-local box = SettingsUI.controls.auctionMargin
-suite.check("the Selling page has the drop-down", box ~= nil)
+local box = env.SettingsControl(ns, "butler", "errands", "Auction Only Above:")
+suite.check("the Errands page has the pick", box ~= nil)
 if box then
-    SettingsUI.pages:Show("selling")
-    SettingsUI:Refresh()
-    suite.check("it shows 0%", box:GetValue() == 0 and box.label:GetText() == "0%", box.label:GetText())
+    suite.check("it shows 0%", box:GetValue() == 0, tostring(box:GetValue()))
     local values = {}
     for _, option in ipairs(box.options) do values[#values + 1] = option.value end
     suite.check("0, 5, 10, 20, 30 and 50", table.concat(values, ",") == "0,5,10,20,30,50")
     Verdicts:SetAuctionMargin(30)
     SettingsUI:Refresh()
-    suite.check("it shows what is saved", box.label:GetText() == "30%", box.label:GetText())
+    suite.check("it shows what is saved", box:GetValue() == 30, tostring(box:GetValue()))
 end
 
 _G.BlackthornesTS = nil

@@ -298,9 +298,8 @@ local DEFAULTS = {
     minimapGap = 16, -- kept to match the others' saves; the button sits on the ring
     minimapHidden = false,
 
-    -- The settings window (UI/SettingsPages.lua): its words under every row
-    -- rather than in tooltips, and Tradeskills' Text size. The page it was
-    -- left on is settingsPage, which has no default.
+    -- The old settings window's words under every row (kept, never read
+    -- since the one Settings window), and Tradeskills' Text size.
     settingsDescriptions = false,
     textSize = "normal",
 

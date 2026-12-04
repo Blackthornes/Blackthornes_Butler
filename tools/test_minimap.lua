@@ -28,13 +28,13 @@ suite.check("or Equipment's",
 
 -- Clicking.
 local click = button:GetScript("OnClick")
-suite.check("settings start closed", not (SettingsUI.frame and SettingsUI.frame:IsShown()))
+suite.check("settings start closed", not SettingsUI:IsShown())
 click(button, "LeftButton")
 suite.check("a click opens the pets window", ns.UI.frame:IsShown())
 click(button, "LeftButton")
 suite.check("a second click closes it", not ns.UI.frame:IsShown())
 click(button, "RightButton")
-suite.check("a right-click opens them too", SettingsUI.frame:IsShown())
+suite.check("a right-click opens them too", SettingsUI:IsShown())
 SettingsUI:Hide()
 
 -- Tooltip.

@@ -79,11 +79,15 @@ suite.check("as before, both lines show and no hint", Find(lines, "Your Characte
     Find(lines, "Butler Says:") and Count(lines, HINT) == 0, table.concat(lines, " / "))
 
 ns.HandleSlash("settings")
-local controls = ns.SettingsUI.controls
+local controls = {
+    tooltipLines = env.SettingsControl(ns, "all", "tooltips", "Tooltip Lines:"),
+    whoHas = env.SettingsFind(ns, "all", "tooltips", "Who Has It"),
+    verdictTip = env.SettingsFind(ns, "all", "tooltips", "Butler"),
+    vendorPrice = env.SettingsFind(ns, "all", "tooltips", "Vendor Price"),
+}
 local function Tick(box) box:GetScript("OnClick")(box) end
 suite.check("the one box shows Always and each line is ticked", controls.tooltipLines:GetValue() == Shift.ALWAYS
-    and controls.whoHas:GetChecked() and controls.verdictTip:GetChecked() and controls.vendorPrice:GetChecked()
-    and controls.tooltipLines.text:GetText() == "Always")
+    and controls.whoHas:GetChecked() and controls.verdictTip:GetChecked() and controls.vendorPrice:GetChecked())
 suite.check("nothing is written for a player who never picks", ns.db.tooltipShift == nil)
 
 -- 2 and 3. Who has it on Shift.
@@ -99,10 +103,10 @@ suite.check("and the hint comes after it, once", lines[#lines] == HINT and Count
     and Find(lines, "Butler Says: | Sell") < #lines, table.concat(lines, " / "))
 
 -- Both on Shift: the hint still goes on once.
-controls.tooltipLines:Pick(Shift.SHIFT)
+controls.tooltipLines.choose(Shift.SHIFT)
 suite.check("the box on Shift puts every ticked line on Shift", ns.db.tooltipShift.whoHas == true
     and ns.db.tooltipShift.verdictTip == true and ns.db.tooltipShift.vendorPrice == true
-    and controls.tooltipLines.text:GetText() == "Shift")
+    and controls.tooltipLines:GetValue() == Shift.SHIFT)
 lines = Hover()
 suite.check("both on Shift: only the hint", #lines == 1 and lines[1] == HINT, table.concat(lines, " / "))
 
@@ -153,14 +157,14 @@ ns.db.tooltipShift.vendorPrice = true
 ns.SettingsUI:Refresh()
 suite.check("Refresh shows Shift from the save", controls.tooltipLines:GetValue() == Shift.SHIFT)
 
--- Off unticks every line and remembers them; Always brings the same back.
-controls.tooltipLines:Pick(Shift.OFF)
+-- Off unticks every line; Always, with none on, brings every line back
+-- (the one Settings window's Tooltip Lines row).
+controls.tooltipLines.choose(Shift.OFF)
 suite.check("Off turns every line off", ns.db.verdictTip == false and ns.db.vendorPrice == false
     and ns.db.whoHas == false and not controls.verdictTip:GetChecked())
-controls.tooltipLines:Pick(Shift.ALWAYS)
-suite.check("Always brings back the lines that were ticked, and only those", ns.db.verdictTip == true
-    and ns.db.vendorPrice == true and ns.db.whoHas == false and ns.db.tooltipShift.verdictTip == nil)
-Tick(controls.whoHas)
+controls.tooltipLines.choose(Shift.ALWAYS)
+suite.check("Always brings every line back", ns.db.verdictTip == true
+    and ns.db.vendorPrice == true and ns.db.whoHas == true and ns.db.tooltipShift.verdictTip == nil)
 
 --------------------------------------------------------------------------------
 -- Shift redraws the tooltip only when its lines can be read
@@ -236,5 +240,7 @@ suite.check("the newest copy's version is kept", shared.handlers.version == Shif
 suite.check("nor an older AnyShift", shared.AnyShift ~= nil and shared.AnyShift() == false)
 suite.check("the frame still finds the handler", _G.BlackthornesTooltipShift.OnModifier == newest)
 _G.GameTooltip, _G.C_TooltipInfo = savedTooltip, savedTooltipInfo
+-- Tradeskills' stand-in goes too, so later suites start without it.
+_G.BlackthornesTS = nil
 
 suite.done()

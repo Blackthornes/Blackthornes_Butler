@@ -219,7 +219,7 @@ function BankWindow:Build()
             BankWindow:Changed(true)
         end,
     })
-    if ns.SettingsPages and ns.SettingsPages.FitStepper then ns.SettingsPages.FitStepper(group, words) end
+    Widgets.FitStepper(group, words)
     local sortWidth = tonumber(sort:GetWidth()) or 70
     group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_RIGHT - sortWidth - 6, -EDGE_PAD - 6)
     self.groupStepper = group

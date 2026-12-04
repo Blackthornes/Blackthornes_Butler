@@ -103,10 +103,10 @@ MR:Remove({ kind = "item", itemID = 4776 })
 suite.check("Always mail removed", ns.Verdicts:MarkList("alwaysMail")[4776] == nil)
 
 -- The Settings list draws.
-ns.SettingsUI:Show()
-suite.check("the Mail Rules list is on the page", ns.SettingsUI.controls.ruleList ~= nil)
+ns.SettingsUI:Show("bankalt")
+local controls = env.ListControls(ns)
+suite.check("the Mail Rules list is on the page", controls.ruleList ~= nil)
 ns.SettingsUI:SyncMailRules()
-suite.check("the count says rules", (ns.SettingsUI.controls.ruleCount:GetText() or ""):find("rule") ~= nil,
-    ns.SettingsUI.controls.ruleCount:GetText())
+-- (The count under the list was cut with the old page.)
 
 suite.done()

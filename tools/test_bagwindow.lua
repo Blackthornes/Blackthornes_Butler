@@ -199,10 +199,10 @@ suite.check("Item Level on Gear can be turned off", ns.db.bagItemLevel == false 
 BagView:SetNewGlowOn(false)
 suite.check("New Item Glow can be turned off", ns.db.bagNewGlow == false and not BagView:NewGlowOn())
 
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
-suite.check("Settings has the Use Butler Bags box", controls.bagWindow ~= nil)
-suite.check("and it shows what is saved", controls.bagWindow:GetChecked() == true)
+local bagSwitch = env.SettingsControl(ns, "butler", "panels", "Use Butler Bags:")
+suite.check("Settings has the Use Butler Bags switch", bagSwitch ~= nil)
+suite.check("and it shows what is saved", bagSwitch:GetChecked() == true)
+ns.SettingsUI:Hide()
 
 -- Every way of laying it out draws without a fault, in each tab.
 for _, groupBy in ipairs({ "todo", "type", "grid" }) do

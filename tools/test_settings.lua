@@ -25,40 +25,44 @@ end
 suite.check("it is listed under the game's AddOns options",
     registered[1] and registered[1].name == "Blackthornes Butler")
 
--- Ways in.
+-- Ways in: all open the one Settings window (UI/OneSettings.lua) on
+-- Butler's pages.
 ns.HandleSlash("settings")
-suite.check("/bbutler settings opens it", SettingsUI.frame:IsShown())
+suite.check("/bbutler settings opens it", SettingsUI:IsShown() and ns.OneSettings.Window.addon == "butler")
 ns.HandleSlash("settings")
-suite.check("and closes it", not SettingsUI.frame:IsShown())
+suite.check("and closes it", not SettingsUI:IsShown())
 ns.HandleSlash("options")
-suite.check("/bbutler options works too", SettingsUI.frame:IsShown())
+suite.check("/bbutler options works too", SettingsUI:IsShown())
 suite.check("options is not listed twice in help",
     not (function()
         for _, name in ipairs(ns.commandOrder) do
             if name == "options" or name == "config" then return true end
         end
     end)())
+SettingsUI:Hide()
+SettingsUI:ShowAllAddons()
+suite.check("the gear opens the one Settings window on All Addons", ns.OneSettings:IsShown()
+    and ns.OneSettings.Window.addon == "all")
+SettingsUI:Hide()
 
--- The house frame: the plate and close gem, without the portrait.
-local trim = SettingsUI.frame.titan
-suite.check("settings wears the house frame", trim ~= nil)
-suite.check("with the name on the plate", trim and trim.plate.label:GetText() == "Blackthornes Butler")
--- A stub answers any field it lacks with a function, so "no portrait"
--- means no portrait frame.
-suite.check("and no portrait", trim and type(trim.portrait) ~= "table")
-trim.closeButton:GetScript("OnClick")(trim.closeButton)
-suite.check("the close gem closes it", not SettingsUI.frame:IsShown())
-SettingsUI:Show()
+local function Control(addon, page, label) return env.SettingsControl(ns, addon, page, label) end
+local function Chip(page, text) return env.SettingsFind(ns, "butler", page, text) end
+-- A money row's boxes (gold, silver, copper).
+local function MoneyBox(page, label)
+    local row = env.SettingsRows(ns, "butler", page)[label]
+    for _, frame in ipairs(env.Descendants(row)) do
+        if type(rawget(frame, "boxes")) == "table" then return frame end
+    end
+end
 
-local controls = SettingsUI.controls
-
--- The minimap button always shows, so it has no box here.
-suite.check("there is no minimap box", controls.minimap == nil)
-
--- Debug.
--- Debug and the client check are typed only (the owner, 2026-10-23): no
--- row, and help leaves them out.
-suite.check("there is no debug box", controls.debug == nil and controls.probe == nil)
+-- Debug, probe and the sell test are typed only: no row for them, and help
+-- leaves them out.
+local everyLabel = {}
+for _, page in ipairs(ns.OneSettings.hub.entries.butler.pages) do
+    for label in pairs(env.SettingsRows(ns, "butler", page.key)) do everyLabel[label] = true end
+end
+suite.check("there is no debug or minimap row", not everyLabel["Debug:"] and not everyLabel["Probe:"]
+    and not everyLabel["Minimap Button:"])
 ns.HandleSlash("debug")
 suite.check("/bbutler debug turns debug on", ns.db.debug == true)
 ns.HandleSlash("debug off")
@@ -66,147 +70,49 @@ suite.check("/bbutler debug off turns it off", ns.db.debug == false)
 local listed = {}
 for _, name in ipairs(ns.commandOrder) do listed[name] = true end
 suite.check("help leaves out debug, probe and selltest", not listed.debug and not listed.probe
-    and not listed.selltest and ns.commands.debug and ns.commands.probe and ns.commands.selltest)
+    and not listed.selltest)
 
--- The sister note (Core/SisterNote.lua).
-suite.check("the sister addons box starts ticked", controls.sisters:GetChecked())
-controls.sisters:GetScript("OnClick")(controls.sisters)
-suite.check("unticking it turns the note off", ns.db.sisterNote == false)
+-- The sister note (Core/SisterNote.lua), now on All Addons.
+local sisters = Control("all", "whatsnew", "Sister Addons:")
+suite.check("Sister Addons starts on", sisters and sisters:GetChecked())
+env.Click(sisters)
+suite.check("a click turns the note off", ns.db.sisterNote == false)
 ns.HandleSlash("sisters")
-suite.check("/bbutler sisters turns it back on", ns.db.sisterNote == true and controls.sisters:GetChecked())
+ns.OneSettings:Refresh()
+suite.check("/bbutler sisters turns it back on", ns.db.sisterNote == true and sisters:GetChecked())
 
--- The pages along the top, as Tradeskills' Settings tab has them: Selling,
--- then General. The plan's others come with the features they hold.
-local pages = SettingsUI.pages
-suite.check("it opens on the first page", pages.shown == "selling", pages.shown)
-suite.check("with the selling rows showing", pages.pages.selling.content:IsShown())
-pages:Show("general")
-suite.check("General is the second page", pages.shown == "general" and pages.pages.general.content:IsShown())
-SettingsUI:Hide()
-SettingsUI:Show()
-suite.check("it opens again on the page left", pages.shown == "general")
+-- After Updates: one pick for What's New's two saved keys.
+local after = Control("all", "whatsnew", "After Updates:")
+ns.WhatsNew:SetOn(true)
+ns.WhatsNew:SetMotionOn(true)
+ns.OneSettings:Refresh()
+suite.check("After Updates reads what is saved", after:GetValue() == "motion", after:GetValue())
+ns.WhatsNew:SetMotionOn(false)
+ns.OneSettings:Refresh()
+suite.check("motion off reads Show", after:GetValue() == "show", after:GetValue())
+ns.WhatsNew:SetOn(false)
+ns.OneSettings:Refresh()
+suite.check("off reads Off", after:GetValue() == "off", after:GetValue())
+ns.WhatsNew:SetOn(true)
 
--- All Addons: the rows every Blackthornes addon shares, once.
-do
-    local onAll, onGeneral = {}, {}
-    for _, row in ipairs(pages.pages.all.rows) do onAll[row.labelText] = true end
-    for _, row in ipairs(pages.pages.general.rows) do onGeneral[row.labelText] = true end
-    for _, label in ipairs({ "Window Style:", "Text Size:", "Effects:", "Mute All Sounds:",
-        "Combine Addon Buttons:", "One Window:", "Window Locations:", "Sister Addons:", "What's New:",
-        "After Updates:" }) do
-        suite.check("on All Addons: " .. label, onAll[label] and not onGeneral[label])
-    end
-    suite.check("Window Size stays Butler's own", onGeneral["Window Size:"] and not onAll["Window Size:"])
-    -- One layout for all five (the owner said build it, 2026-11-17).
-    local words = {}
-    for _, def in ipairs(pages.defs) do words[#words + 1] = def.text end
-    suite.check("the pages run own first, then the shared ones", table.concat(words, ", ")
-        == "ERRANDS, KEEP, ORDER, BANK ALT, GOLD, TOOLTIPS, WINDOWS, ALL ADDONS, ABOUT", table.concat(words, ", "))
-    local onTips = {}
-    for _, row in ipairs(pages.pages.tooltips.rows) do onTips[row.labelText] = true end
-    suite.check("tooltip lines have their own page", onTips["Show Tooltip Lines:"]
-        and not onGeneral["Show Tooltip Lines:"])
-    suite.check("the bags stay on Windows", onGeneral["Use Butler Bags:"] == true)
-    local after = controls.whatsNewAfter
-    after:Sync()
-    suite.check("After Updates reads what is saved", after:GetValue() == "motion", after:GetValue())
-    ns.WhatsNew:SetMotionOn(false)
-    after:Sync()
-    suite.check("motion off reads Show", after:GetValue() == "show", after:GetValue())
-    ns.WhatsNew:SetOn(false)
-    after:Sync()
-    suite.check("off reads Off", after:GetValue() == "off", after:GetValue())
-    ns.WhatsNew:SetOn(true)
-    ns.WhatsNew:SetMotionOn(true)
-    SettingsUI:Refresh()
-    local One = ns.ButlerTabs and ns.ButlerTabs.One()
-    local inOne = One ~= nil and One.On() == true
-    suite.check("All Addons is off the switch only in the one window", pages:Hidden("all") == inOne)
-    -- The gear opens the one Settings window's All Addons pages (2026-12-04).
-    SettingsUI:ShowAllAddons()
-    suite.check("the gear opens the one Settings window", ns.OneSettings:IsShown() and ns.OneSettings.Window.addon == "all")
-    ns.OneSettings:Hide()
-    pages:Show("general")
-end
-
--- Open at a vendor: on unless unticked, saved as the box says.
-suite.check("Open at a vendor starts ticked", controls.openAtVendor:GetChecked())
-controls.openAtVendor:GetScript("OnClick")(controls.openAtVendor)
-suite.check("unticking it saves off", ns.db.openAtVendor == false)
+-- Open at a vendor: on unless turned off, saved as the chip says.
+local vendor = Chip("errands", "Vendors")
+suite.check("Open at a vendor starts on", vendor and vendor:GetChecked())
+env.Click(vendor)
+suite.check("a click saves it off", ns.db.openAtVendor == false)
 ns.HandleSlash("vendor")
-suite.check("/bbutler vendor turns it back on, and the box follows",
-    ns.db.openAtVendor == true and controls.openAtVendor:GetChecked())
+ns.OneSettings:Refresh()
+suite.check("/bbutler vendor turns it back on, and the chip follows",
+    ns.db.openAtVendor == true and vendor:GetChecked())
 
--- What a setting does is a tooltip until Show descriptions is ticked.
-local minimapRow, styleRow
-for _, row in ipairs(pages.pages.general.rows) do
-    if row.labelText == "Bag Helpers:" then minimapRow = row end
-end
-for _, row in ipairs(pages.pages.all.rows) do
-    if row.labelText == "Window Style:" then styleRow = row end
-end
-suite.check("descriptions start hidden", ns.db.settingsDescriptions == false
-    and not minimapRow.hint:IsShown())
-GameTooltip._lines = {}
-minimapRow:GetScript("OnEnter")(minimapRow)
-suite.check("a row lights under the mouse", minimapRow.hover:IsShown())
-suite.check("and says what it does in a tooltip", GameTooltip._lines[1] and
-    GameTooltip._lines[1]:find("backpack button") ~= nil)
-GameTooltip._lines = {}
-styleRow:GetScript("OnEnter")(styleRow)
-suite.check("a row with nothing to say shows no tooltip", #GameTooltip._lines == 0)
-local before = SettingsUI.frame:GetHeight()
-pages.describe:GetScript("OnClick")(pages.describe)
-suite.check("Show descriptions is saved", ns.db.settingsDescriptions == true)
-suite.check("and puts the words under the rows", minimapRow.hint:IsShown())
-suite.check("but nothing under a row with nothing to say", (styleRow.hint:GetText() or "") == "")
--- Butler keeps its size and the page scrolls (tools/test_staysonscreen.lua):
--- taller pages stretched every tab down the screen (2026-11-18).
-suite.check("the window keeps its height", SettingsUI.frame:GetHeight() == before)
-suite.check("and the page scrolls instead", (pages.need and pages.need[2] or 0) >= before)
-pages.describe:GetScript("OnClick")(pages.describe)
-suite.check("unticked, the window is the same", SettingsUI.frame:GetHeight() == before)
+-- Text Size: a pick of three words.
+local size = Control("all", "visual", "Text Size:")
+suite.check("Text Size picks from three words", size and size.options and #size.options == 3)
+size.choose("large")
+suite.check("picking Large saves it", ns.db.textSize == "large")
+size.choose("normal")
+suite.check("back to Normal saves it", ns.db.textSize == "normal")
 
--- Find a setting.
-pages.find:SetText("after updates")
-pages:Search("after updates")
-local lit = 0
-for _, entry in ipairs(pages.searchables) do
-    if entry.glow:IsShown() then lit = lit + 1 end
-end
-suite.check("the search lights only what matches", lit == 1)
-pages:Search("")
-lit = 0
-for _, entry in ipairs(pages.searchables) do
-    if entry.glow:IsShown() then lit = lit + 1 end
-end
-suite.check("an empty search lights nothing", lit == 0)
-
--- Text size, saved as a word, waits for a reload.
-controls.textSize:Pick(controls.textSize:GetValue() + 1)
-suite.check("Text size saves Large", ns.db.textSize == "large")
-suite.check("and offers Reload", controls.textSize.reload:IsShown())
-suite.check("under the stepper, at its right edge", controls.textSize.reload._point[1] == "TOPRIGHT"
-    and controls.textSize.reload._point[2] == controls.textSize
-    and controls.textSize.reload._point[3] == "BOTTOMRIGHT")
-suite.check("the Window style's Reload sits the same way", controls.windowStyle.reload._point[1] == "TOPRIGHT"
-    and controls.windowStyle.reload._point[2] == controls.windowStyle
-    and controls.windowStyle.reload._point[3] == "BOTTOMRIGHT")
--- A player found text spilling out of the General page (2026-10-13): the
--- style box was too narrow for "Titanforged" and its Reload ran past the
--- column. Nothing on a row reaches past its column now.
-suite.check("the style box fits its longest word", controls.windowStyle:GetWidth()
-    >= ns.Theme.TextWidth("small", "Titanforged") + 22 * 2 + 8)
-controls.textSize:Pick(controls.textSize:GetValue() - 1)
-suite.check("back to Normal needs no reload", ns.db.textSize == "normal"
-    and not controls.textSize.reload:IsShown())
-
--- Short word choices show every choice in a pick bar (the owner, 2026-11-29).
-suite.check("Text size shows its three words in a pick bar", controls.textSize.isPickBar
-    and #controls.textSize.options == 3)
-controls.textSize.segments[2]:GetScript("OnClick")(controls.textSize.segments[2])
-suite.check("a click on Large picks it", ns.db.textSize == "large")
-controls.textSize:Pick(1)
 do
     local picked = 0
     local picker = SettingsUI.CharacterPicker(CreateFrame("Frame"), 0, function() picked = picked + 1 end)
@@ -224,9 +130,8 @@ end
 
 -- Sell below: gold, silver and copper boxes, saved when the player leaves
 -- a box or presses Enter, not on every key.
-local money = controls.sellBelow
-pages:Show("selling")
-suite.check("Sell below starts empty (off)", money:GetValue() == 0 and ns.db.sellBelow == nil)
+local money = MoneyBox("errands", "Sell Below:")
+suite.check("Sell below starts empty (off)", money and money:GetValue() == 0 and ns.db.sellBelow == nil)
 money.boxes.silver.editBox:SetText("50")
 suite.check("typing alone saves nothing", ns.db.sellBelow == nil)
 money.boxes.silver.editBox:GetScript("OnEnterPressed")(money.boxes.silver.editBox)
@@ -235,47 +140,47 @@ money.boxes.gold.editBox:SetText("1")
 money.boxes.gold.editBox:GetScript("OnEditFocusLost")(money.boxes.gold.editBox)
 suite.check("leaving a box saves it too", ns.db.sellBelow == 15000)
 ns.HandleSlash("sellbelow 2s 5c")
+ns.OneSettings:Refresh()
 suite.check("/bbutler sellbelow fills the boxes", money.boxes.gold:GetText() == ""
     and money.boxes.silver:GetText() == "2" and money.boxes.copper:GetText() == "5")
 ns.HandleSlash("sellbelow off")
+ns.OneSettings:Refresh()
 suite.check("and off empties them", money:GetValue() == 0 and ns.db.sellBelow == nil)
 
 -- The gold fund's usual amount: the money box and /bbutler goldmin agree.
-local goldBox = controls.goldMinimum
+local goldBox = MoneyBox("gold", "Keep at Least:")
 goldBox.boxes.gold.editBox:SetText("50")
 goldBox.boxes.gold.editBox:GetScript("OnEditFocusLost")(goldBox.boxes.gold.editBox)
 suite.check("Keep at least saves in copper", ns.db.goldMinimum == 500000, tostring(ns.db.goldMinimum))
 ns.HandleSlash("goldmin 20g")
+ns.OneSettings:Refresh()
 suite.check("/bbutler goldmin fills the box", goldBox.boxes.gold:GetText() == "20")
 ns.HandleSlash("goldmin off")
+ns.OneSettings:Refresh()
 suite.check("and off turns it off", ns.db.goldMinimum == nil and goldBox:GetValue() == 0)
 
--- Keep Level Up Materials: off at first, the box and /bbutler levelup agree.
-suite.check("Keep Level Up Materials starts off", ns.db.keepLevelUp == false and not ns.Verdicts:KeepLevelUpOn())
-controls.keepLevelUp:SetChecked(false)
-controls.keepLevelUp:GetScript("OnClick")(controls.keepLevelUp)
-suite.check("ticking it saves it", ns.db.keepLevelUp == true)
-suite.check("Send Level Up Materials to Alts starts off", ns.db.altLevelUp == false and not ns.Verdicts:AltLevelUpOn())
-controls.altLevelUp:SetChecked(false)
-controls.altLevelUp:GetScript("OnClick")(controls.altLevelUp)
-suite.check("ticking Send Level Up Materials to Alts saves it", ns.db.altLevelUp == true)
-suite.check("Mail Recipes to Who Can Learn Them starts off", ns.db.altRecipes == false and not ns.Verdicts:AltRecipesOn())
-controls.altRecipes:SetChecked(false)
-controls.altRecipes:GetScript("OnClick")(controls.altRecipes)
-suite.check("ticking Mail Recipes to Who Can Learn Them saves it", ns.db.altRecipes == true)
+-- Level-up materials and recipes for alts: off at first, the switches and
+-- /bbutler levelup agree.
+suite.check("Keep Level-Up Materials starts off", ns.db.keepLevelUp == false and not ns.Verdicts:KeepLevelUpOn())
+env.Click(Control("butler", "keep", "Keep Level-Up Materials:"))
+suite.check("a click saves it on", ns.db.keepLevelUp == true)
+suite.check("Send Level-Up Materials to Alts starts off", ns.db.altLevelUp == false and not ns.Verdicts:AltLevelUpOn())
+env.Click(Control("butler", "keep", "Send Level-Up Materials to Alts:"))
+suite.check("a click on Send Level-Up Materials to Alts saves it", ns.db.altLevelUp == true)
+suite.check("Mail Recipes to Alts starts off", ns.db.altRecipes == false and not ns.Verdicts:AltRecipesOn())
+env.Click(Control("butler", "errands", "Mail Recipes to Alts:"))
+suite.check("a click on Mail Recipes to Alts saves it", ns.db.altRecipes == true)
 ns.HandleSlash("levelup off")
 suite.check("/bbutler levelup off turns it off", ns.db.keepLevelUp == false)
 ns.HandleSlash("levelup on")
 suite.check("/bbutler levelup on turns it on", ns.db.keepLevelUp == true)
 ns.HandleSlash("levelup off")
 
--- Every /bbutler command has a button here.
+-- The command buttons run their commands.
 local ran = {}
 local realSlash = ns.HandleSlash
 ns.HandleSlash = function(text) ran[#ran + 1] = text end
-for _, key in ipairs({ "openWindow", "all" }) do
-    controls[key]:GetScript("OnClick")(controls[key])
-end
+for _, label in ipairs({ "Butler:", "All Characters:" }) do env.Click(Control("butler", "panels", label)) end
 ns.HandleSlash = realSlash
 suite.check("the command buttons run their commands",
     table.concat(ran, ",") == "window,all", table.concat(ran, ","))
@@ -295,11 +200,12 @@ for _, name in ipairs(ns.commandOrder) do
     suite.check("/bbutler " .. name .. " has a place in Settings", covered[name] == true)
 end
 
--- Mute All Sounds: the box and /bbutler mute, off unless ticked.
-suite.check("the mute box starts unticked", controls.muteSounds ~= nil and not controls.muteSounds:GetChecked())
-controls.muteSounds:GetScript("OnClick")(controls.muteSounds)
-suite.check("ticking it mutes every sound", ns.Muted() == true and ns.db.muteSounds == true)
-suite.check("and keeps when it was ticked", ns.db.muteSoundsAt ~= nil)
+-- Mute All Sounds: the switch and /bbutler mute, off unless turned on.
+local mute = Control("all", "sounds", "Mute All Sounds:")
+suite.check("Mute All Sounds starts off", mute and not mute:GetChecked())
+env.Click(mute)
+suite.check("a click mutes every sound", ns.Muted() == true and ns.db.muteSounds == true)
+suite.check("and keeps when it was turned on", ns.db.muteSoundsAt ~= nil)
 ns.HandleSlash("mute off")
 suite.check("/bbutler mute off brings them back", ns.Muted() == false and ns.db.muteSounds == false)
 ns.HandleSlash("mute")
@@ -307,11 +213,9 @@ suite.check("/bbutler mute alone flips it", ns.Muted() == true)
 ns.HandleSlash("mute off")
 
 -- Position.
-ns.db.settingsX = 400
 ns.db.x = 200
 SettingsUI:ResetPositions()
-suite.check("putting it back forgets where it was dragged", ns.db.settingsX == nil)
-suite.check("and where the Butler window was", ns.db.x == nil)
+suite.check("putting it back forgets where the Butler window was", ns.db.x == nil)
 ns.db.x = 200
 ns.commands.windows.fn("reset")
 suite.check("/bbutler windows reset puts it back too", ns.db.x == nil)
@@ -319,35 +223,5 @@ suite.check("/bbutler windows reset puts it back too", ns.db.x == nil)
 -- A client with neither options API still loads.
 local ns2 = env.Load()
 suite.check("no options API is not an error", ns2.SettingsUI:RegisterGameOptions() == false)
-
--- The switch never runs under the search box (2026-11-17)
---------------------------------------------------------------------------------
-
--- Seen in game in Tradeskills: the last page name was drawn on the search
--- box. Laid into a window narrower than the bar asked for, the switch lays
--- itself out again at the bar's real width.
-do
-    local pages = SettingsUI.pages
-    local bar = pages.bar
-    local before = pages.lines or 1
-    local wide = pages.need[1]
-    bar:SetWidth(420)
-    bar:GetScript("OnSizeChanged")(bar)
-    local room = 420 - pages.opts.padding * 2 - pages:ToolsWidth()
-    local right, line, clear = 0, 0, true
-    for _, part in ipairs(pages.switch) do
-        if part.button:IsShown() then
-            local _, relativeTo, _, x = part.button:GetPoint()
-            if relativeTo == bar then line, right = line + 1, 0 else right = right + x end
-            right = right + part.button:GetWidth()
-            if line == 1 and right > room then clear = false end
-        end
-    end
-    suite.check("a narrow bar keeps the switch clear of the search box", clear)
-    suite.check("by putting the rest on more lines", (pages.lines or 1) > before, pages.lines)
-    bar:SetWidth(wide)
-    bar:GetScript("OnSizeChanged")(bar)
-    suite.check("and back to as many lines as before at the full width", (pages.lines or 1) == before, pages.lines)
-end
 
 suite.done()

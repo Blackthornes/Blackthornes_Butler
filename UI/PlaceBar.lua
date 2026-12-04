@@ -399,5 +399,5 @@ ns.RegisterCommand("bar", L["show or hide the Butler bar under vendors, mailboxe
         Bar:SetOn(not Bar:IsOn())
     end
     ns.Print(Bar:IsOn() and L["Butler bar on."] or L["Butler bar off."])
-    if ns.SettingsUI and ns.SettingsUI.Refresh and ns.SettingsUI.frame then ns.SettingsUI:Refresh() end
+    if ns.SettingsUI and ns.SettingsUI.Refresh then ns.SettingsUI:Refresh() end
 end)

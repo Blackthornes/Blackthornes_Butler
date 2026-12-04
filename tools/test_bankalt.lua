@@ -266,22 +266,22 @@ ns.HandleSlash("bankalt")
 ns.HandleSlash("bankalt off")
 suite.check("/bbutler bankalt off", ns.db.bankAlt == nil and not ToBank("Tigerseye"))
 
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
+ns.SettingsUI:Show("bankalt")
+local controls = env.ListControls(ns)
 suite.check("Settings shows nobody picked", controls.bankAltPick:GetName() == "Nobody")
 controls.bankAltPick:Pick(controls.bankAltPick.index + 1)
 suite.check("the picker picks a character", ns.db.bankAlt == "Banky Vault", tostring(ns.db.bankAlt))
-controls.bankAltWhen:Pick(controls.bankAltWhen:GetValue() - 1)
-suite.check("the stepper sets when", ns.db.bankAltWhen == "vendor", tostring(ns.db.bankAltWhen))
+env.SettingsControl(ns, "butler", "bankalt", "When:").choose("vendor")
+suite.check("the When pick sets when", ns.db.bankAltWhen == "vendor", tostring(ns.db.bankAltWhen))
 local box = controls.bankAltKinds.leather
 box:GetScript("OnClick")(box)
 suite.check("a tick box sets a kind", ns.db.bankAltKinds.leather == false)
 controls.bankAltList:Pick(controls.bankAltList.index + 1)
 suite.check("the list picker picks a list", ns.db.bankAltList == "Gems", tostring(ns.db.bankAltList))
-local auctions = controls.bankAltAuctions
+local auctions = env.SettingsControl(ns, "butler", "bankalt", "Auction Items:")
 auctions:GetScript("OnClick")(auctions)
 suite.check("the Auction Items box ticks it", ns.db.bankAltAuctions == true)
-local fullBox = controls.bankAltFullStacks
+local fullBox = env.SettingsControl(ns, "butler", "bankalt", "Full Stacks Only:")
 fullBox:GetScript("OnClick")(fullBox)
 suite.check("the Full Stacks Only box ticks it", ns.db.bankAltFullStacks == true)
 
@@ -355,7 +355,7 @@ suite.check("clearing every kind leaves the save as it was", next(ns.db.bankAltK
 -- 11. Store in Bank: on the bank alt, ticked kinds go under Bank.
 BankAlt:SetName("Me Here")
 suite.check("Store in Bank is off unless ticked", not BankAlt:StoreOn() and Row("Wool Cloth").verdict ~= "bank")
-local storeBox = controls.bankAltStore
+local storeBox = env.SettingsControl(ns, "butler", "bankalt", "Store in Bank:")
 storeBox:GetScript("OnClick")(storeBox)
 suite.check("the Store in Bank box ticks it", ns.db.bankAltStore == true and BankAlt:StoreOn())
 wool = Row("Wool Cloth")

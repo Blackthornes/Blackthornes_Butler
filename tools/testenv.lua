@@ -369,4 +369,59 @@ function env.NewSuite(name)
     return suite
 end
 
+--- The one Settings window's rows on one of this addon's pages, opened
+--- and read as the player sees them: a list of { label, frame } in order,
+--- and by label the first row with it (row.control is its control).
+function env.SettingsRows(ns, addonKey, pageKey)
+    local One = ns.OneSettings
+    One:Open(addonKey, pageKey)
+    local Window = One.Window
+    Window:ShowPage(addonKey, pageKey)
+    local list, byLabel = {}, {}
+    for _, row in ipairs(Window:Content(addonKey, pageKey).kit.rows) do
+        list[#list + 1] = row
+        if row.label and not byLabel[row.label] then byLabel[row.label] = row.frame end
+    end
+    return byLabel, list
+end
+
+--- One row's control on the one Settings window, by its label.
+function env.SettingsControl(ns, addonKey, pageKey, label)
+    local row = env.SettingsRows(ns, addonKey, pageKey)[label]
+    return row and row.control
+end
+
+--- Every frame under `frame`, its children's children too, in order.
+function env.Descendants(frame, into)
+    into = into or {}
+    if type(frame) ~= "table" or type(rawget(frame, "GetChildren") or frame.GetChildren) ~= "function" then return into end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        into[#into + 1] = child
+        env.Descendants(child, into)
+    end
+    return into
+end
+
+--- Click a switch the way the player does.
+function env.Click(control)
+    local click = control and control:GetScript("OnClick")
+    if click then click(control, "LeftButton") end
+end
+
+--- A frame on one of the one Settings window's pages by the words on it
+--- (a chip or a button, whose label reads `text`), or nil.
+function env.SettingsFind(ns, addonKey, pageKey, text)
+    env.SettingsRows(ns, addonKey, pageKey)
+    local shown = ns.OneSettings.Window:Content(addonKey, pageKey)
+    for _, frame in ipairs(env.Descendants(shown.kit.content)) do
+        local label = rawget(frame, "label")
+        if type(label) == "table" and label.GetText and label:GetText() == text then return frame end
+    end
+end
+
+--- The old lists' controls, kept by the copy of SettingsUI that draws them
+--- on Butler's pages (UI/SettingsOnePages.lua).
+function env.ListControls(ns)
+    return ns.OnePages.Copy().controls
+end
 return env
