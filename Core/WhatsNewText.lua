@@ -5,6 +5,9 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.34.0", lines = {
+        "Right-click a job to take a craft off the queue, forget a mail or clear another character's queue. The first click arms a red Confirm and the second does it. It needs the new Tradeskills.",
+    } },
     { version = "1.33.0", lines = {
         "The arrow keeps the way you are on unless a new one is clearly quicker, takes the Deeprun Tram, starts with a Mage or Druid teleport you know, and goes around zones far above your level and the other side's towns.",
         "Boat and zeppelin steps tell you when the next one leaves, after your first ride. Walks over a zone line follow the roads and tunnels you have walked.",
@@ -14,9 +17,5 @@ ns.WHATS_NEW = {
     { version = "1.32.0", lines = {
         "Take from bank can leave the items you keep on a character in the bank, so your crafts skip them. To turn it on: 1. Open Butler. 2. Click Settings. 3. Open the Keep page. 4. Switch on Keep Kept Items Out of Crafts:.",
         "The Wait tag on a Sell row reads \"Auction usually X, now Y\".",
-    } },
-    { version = "1.31.0", lines = {
-        "Take from bank now brings the items you keep for your own crafts.",
-        "Settings use switches in place of check boxes, and short lists show each choice side by side. Click anywhere on a row to flip its switch.",
     } },
 }
