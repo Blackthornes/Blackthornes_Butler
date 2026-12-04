@@ -1001,6 +1001,16 @@ keeps the keys Tradeskills now puts on steps (`crafter`, `fromKey`,
 an owed craft go once the character no longer owns it. Tested in
 `tools/test_jobclear.lua`.
 
+A row shows only when it has something to clear (2026-12-04). Forget This
+Mail on a mailbox visit did nothing when the items already sat in the
+mailbox, and Clear Their Queue did nothing on a line with only a mailbox
+visit or a cooldown: the menu closed, chat said nothing and the job
+stayed. Tradeskills now marks a `pickup` step `inFlight` when some of it
+is noted as on its way, and a job `canClear` when it has a craft or an
+owed mail to clear. `Jobs.Clean` keeps both and `Jobs.ClearFor` offers
+those two rows only with them. An older Tradeskills gives neither, so the
+two rows stay away until it is updated.
+
 Mail waiting (the owner, 2026-10-13: "if a character needs to visit the
 mail for something sent to it, butler should move that up the priority
 list"): Tradeskills' `Jobs()` gives a `{ kind = "pickup", items, forCraft

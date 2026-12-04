@@ -43,7 +43,7 @@ _G.BlackthornesTS = { Butler = ts }
 env.Enable(ns)
 
 local ANA = { name = "Ana Blackthorne", key = "Player-1", isCurrent = true, steps = {
-    { kind = "pickup", toKey = "Player-1", items = { { itemID = 2319, count = 5 } } },
+    { kind = "pickup", toKey = "Player-1", inFlight = true, items = { { itemID = 2319, count = 5 } } },
     { kind = "craft", recipeID = 11, itemID = 4238, name = "Linen Bag", count = 1, forNames = {},
       crafter = "Player-1", ready = true, missing = {} },
     { kind = "mail", to = "Blackthornes Wither", items = { { itemID = 2318, count = 30 } } },
@@ -51,7 +51,7 @@ local ANA = { name = "Ana Blackthorne", key = "Player-1", isCurrent = true, step
       items = { { itemID = 4238, count = 1 } } },
     { kind = "cooldown", name = "Transmute", craft = "Transmute: Arcanite", recipeID = 99 },
 } }
-local WITHER = { name = "Blackthornes Wither", key = "Player-2", steps = {
+local WITHER = { name = "Blackthornes Wither", key = "Player-2", canClear = true, steps = {
     { kind = "craft", recipeID = 10, itemID = 2319, name = "Medium Leather", count = 20,
       forNames = { "Ana Blackthorne" }, crafter = "Player-2", ready = false,
       missing = { { itemID = 2318, count = 30, from = "Ana Blackthorne" } } },
@@ -158,6 +158,23 @@ clear:GetScript("OnClick")(clear)
 suite.check("in a fight nothing happens yet", #calls == 0)
 env.Fire("PLAYER_REGEN_ENABLED")
 suite.check("once the fight ends it clears", calls[1] and calls[1][1] == "Unqueue")
+
+-- 7. A row with nothing to clear is not offered (2026-12-04): it closed
+-- the menu, said nothing and left the job there.
+ANA.steps[1].inFlight = nil
+rows = Rows()
+UI:Clicked(RowFor(rows, function(r) return r.type == "job" and r.step.kind == "pickup" end), "RightButton")
+suite.check("no Forget This Mail for mail already in the mailbox", not clear:IsShown())
+suite.check("Ignore Until Next Login leads there", select(2, UI.menu.ignoreJobs:GetPoint(1)) ~= clear)
+UI:HideMenu()
+ANA.steps[1].inFlight = true
+WITHER.canClear = nil
+rows = Rows()
+UI:Clicked(RowFor(rows, function(r) return r.type == "jobnext" and r.job.name == "Blackthornes Wither" end), "RightButton")
+suite.check("no Clear Their Queue for a line with nothing to clear", not clear:IsShown())
+suite.check("Clear Items is still offered there", UI.menu.clearItems:IsShown())
+UI:HideMenu()
+WITHER.canClear = true
 
 -- 5b. An older Tradeskills without the calls.
 ts.Unqueue = nil
