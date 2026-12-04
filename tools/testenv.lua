@@ -113,6 +113,8 @@ function env.InstallClient()
     -- The arrows' shared table (one Blackthornes arrow at a time) would
     -- carry one suite's arrow into the next.
     _G.BlackthornesArrows = nil
+    -- The one Settings window's sign-up list, likewise.
+    _G.BlackthornesOneSettings = nil
 
     -- A default-sized minimap, and a cursor parked somewhere unambiguous so a
     -- simulated drag lands at a known angle.

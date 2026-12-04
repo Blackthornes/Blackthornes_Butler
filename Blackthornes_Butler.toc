@@ -68,6 +68,7 @@ UI\SettingsPages.lua
 UI\RuleOrder.lua
 UI\SharedMinimap.lua
 UI\SharedWindow.lua
+UI\OneSettings.lua
 UI\Minimap.lua
 UI\TooltipShift.lua
 UI\TooltipBlock.lua
