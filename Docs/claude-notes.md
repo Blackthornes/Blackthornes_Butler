@@ -4102,3 +4102,37 @@ old Settings pages stay until step 5.
   row, every old row has a place, the folded and picked rows write their
   keys, a longer list moves the rows under it, and the Order page has its
   own board. The fake game's frames now answer `GetChildren`.
+
+### The old pages out (step 5, 2026-12-04)
+
+The old Settings window and its pages are gone: `UI/SettingsPages.lua`
+(and its TOC line) and the page code in `UI/Settings.lua`. What stays in
+`UI/Settings.lua`: `SETTING_KEYS`, `RestoreDefaults` (the "Butler
+Settings:" Set Default on All Addons, Panels), the Window Locations
+helpers, the list helpers and Sync functions that `OnePages.copy` draws
+with (`CharacterPicker` through `SyncLists`), the game's AddOns options
+entry, the slash commands, `WriteShared` and the Join.
+
+- `SettingsUI:Show(pageKey)` opens the one window on Butler's pages. Old
+  page names map through `SettingsUI.OLD_PAGES`: `selling` is Errands,
+  `general` is Panels, `tooltips`, `all` and `about` open All Addons; a
+  new page's own key (`order`, `keep`) opens that page. `Hide`,
+  `IsShown`, `Toggle` and `ShowAllAddons` ask the one window, and
+  `Refresh` calls `OneSettings:Refresh()`.
+- Settings is no longer a Butler tab window. The tab strip's Settings tab
+  (`ButlerTabs:Open("settings")`) opens the one window, keeps the tab
+  showing lit, and shows Your Bags when the one window would be empty.
+  The Order button on the bags opens `SettingsUI:Show("order")`.
+- `Widgets.FitStepper` (the bag and bank size steppers) moved from the old
+  pages into `UI/Widgets.lua`.
+- `UI/OneSettings.lua` is FILE_VERSION 3: `Window:Open` shows the window
+  before it picks the addon and page. Butler's lists skip a hidden
+  window, so on the first open they were drawn empty until the next
+  change (guarded in `tools/test_keepacross.lua`). Version 2 moved Sister
+  Addons to All Addons, What's New, and added `OneSettings:Refresh()`.
+- Set Default still leaves `kindRules` and `bankAltKinds` alone, as the
+  old pages did.
+- Tests reach rows through `env.SettingsRows`, `env.SettingsControl`,
+  `env.SettingsFind` (a chip or button by its words) and
+  `env.ListControls` (the copy's list controls) in `tools/testenv.lua`.
+  `tools/test_settingsscroll.lua` went with the old window.

@@ -145,11 +145,11 @@ Code:
 - `UI/Widgets.lua` 2082 lines, 77 KB: shared widgets.
 - `Logic/Verdicts.lua` 2134 lines, 92 KB: the rules that decide each item.
 - `Logic/Jobs.lua` 1512 lines, 62 KB: jobs on other characters.
-- `UI/Settings.lua` 2050 lines, 88 KB: Settings pages.
+- `UI/Settings.lua` about 1370 lines: saved keys, Set Default, the lists the one Settings window draws, slash commands. `UI/SettingsOnePages.lua`: Butler's pages in the one Settings window.
 - `UI/BagWindow.lua` 1654 lines, 62 KB: the Bags window.
 - `Logic/ClassTraining.lua` 1041 lines, 42 KB: class training.
 - `Logic/Errands.lua` 914 lines, 38 KB: mailbox and bank errands.
 
-Over 800 lines, same rule: `UI/WhatsNew.lua`, `UI/SharedWindow.lua`, `UI/SettingsPages.lua`, `Logic/Travel.lua`.
+Over 800 lines, same rule: `UI/WhatsNew.lua`, `UI/SharedWindow.lua`, `UI/SettingsOnePages.lua`, `Logic/Travel.lua`.
 
-The same file lives in several addons: `UI/SharedWindow.lua`, `UI/OneSettings.lua` (FILE_VERSION 1, see "One Settings window (2026-12-04)" in Docs/claude-notes.md), `UI/WhatsNew.lua`, `UI/SettingsPages.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets). A fix to one belongs in all.
+The same file lives in several addons: `UI/SharedWindow.lua`, `UI/OneSettings.lua` (FILE_VERSION 3, see "One Settings window (2026-12-04)" in Docs/claude-notes.md), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets). A fix to one belongs in all.
