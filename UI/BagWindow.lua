@@ -677,7 +677,7 @@ function BagWindow:BuildHeader()
         format = function(v) return ns.BagView.GROUP_WORDS[ns.BagView.GROUPS[v]] end,
         onChange = function(v) ns.BagView:SetGroupBy(ns.BagView.GROUPS[v]) end,
     })
-    if ns.SettingsPages and ns.SettingsPages.FitStepper then ns.SettingsPages.FitStepper(group, words) end
+    Widgets.FitStepper(group, words)
     group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -52)
     self.groupStepper = group
 
@@ -1844,7 +1844,7 @@ function BagWindow:AddSettings(pages, controls, x)
         format = function(v) return ns.BagView.GROUP_WORDS[ns.BagView.GROUPS[v]] end,
         onChange = function(v) ns.BagView:SetGroupBy(ns.BagView.GROUPS[v]) end,
     })
-    if ns.SettingsPages and ns.SettingsPages.FitStepper then ns.SettingsPages.FitStepper(group, words) end
+    Widgets.FitStepper(group, words)
     group:SetPoint("TOPLEFT", x, -2)
     controls.bagGroupBy = group
 
@@ -1856,7 +1856,7 @@ function BagWindow:AddSettings(pages, controls, x)
         format = function(v) return ns.BagView.SIZE_WORDS[ns.BagView.SIZES[v]] end,
         onChange = function(v) ns.BagView:SetItemSize(ns.BagView.SIZES[v]) end,
     })
-    if ns.SettingsPages and ns.SettingsPages.FitStepper then ns.SettingsPages.FitStepper(size, sizeWords) end
+    Widgets.FitStepper(size, sizeWords)
     size:SetPoint("TOPLEFT", x, -2)
     controls.bagItemSize = size
 

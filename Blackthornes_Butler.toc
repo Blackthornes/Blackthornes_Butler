@@ -64,7 +64,6 @@ UI\SharedChoices.lua
 UI\ButlerTabs.lua
 UI\About.lua
 UI\WhatsNew.lua
-UI\SettingsPages.lua
 UI\RuleOrder.lua
 UI\SharedMinimap.lua
 UI\SharedWindow.lua

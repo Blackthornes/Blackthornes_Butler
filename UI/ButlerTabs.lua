@@ -203,7 +203,12 @@ end
 --- Open a tab. The tab showing already stays as it is.
 function ButlerTabs:Open(key)
     if key == "settings" then
+        -- The Settings tab opens the one Settings window (UI/OneSettings.lua);
+        -- the tab showing stays lit, and an empty one window shows Your Bags.
         if ns.SettingsUI then ns.SettingsUI:Show() end
+        if self.area and ns.UI and not self:AnyShown() then ns.UI:Show("bags") end
+        self:Light(ns.UI)
+        return
     elseif ns.UI then
         ns.UI:Show(key == "all" and "all" or "bags")
     end

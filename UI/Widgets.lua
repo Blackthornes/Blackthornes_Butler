@@ -540,7 +540,7 @@ local function TintSlices(parts, r, g, b, a)
     for _, texture in ipairs(parts) do texture:SetVertexColor(r, g, b, a or 1) end
 end
 
---- A settings row (SettingsPages' Page:Row, Tradeskills' CreateRow) flips
+--- A settings row (the one Settings window's Kit:Row) flips
 --- the first switch on it when clicked anywhere, so the switch is easy to
 --- hit. Only rows that ask for it (`flipsSwitch`) take one.
 local function JoinRow(parent, control)
@@ -860,6 +860,16 @@ end
 --- IsEnabled, .text, .options), so a row swaps one for the other. More
 --- choices, or words wider than `opts.maxWidth` (PICK_BAR_MAX), keep the
 --- drop-down.
+--- Make a stepper or pick bar wide enough for the longest of `words`.
+function Widgets.FitStepper(stepper, words)
+    local widest = 0
+    for _, word in pairs(words) do
+        local ok, width = pcall(Theme.TextWidth, "small", word)
+        if ok and type(width) == "number" and width > widest then widest = width end
+    end
+    stepper:SetWidth(math.max(100, math.ceil(widest) + 22 * 2 + 4 * 2 + 12))
+end
+
 function Widgets.CreatePickBar(parent, opts)
     opts = opts or {}
     local step = opts.step or 1
