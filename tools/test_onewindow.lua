@@ -48,41 +48,12 @@ suite.check("the Butler window shows", UI.frame:IsShown())
 suite.check("without its own rim", UI.trim and not UI.trim:IsShown())
 suite.check("or its own size grip", UI.sizeGrip and not UI.sizeGrip:IsShown())
 
--- 3.
+-- 3. The Settings tab opens the one Settings window; the bags stay.
 Tabs:Open("settings")
-suite.check("Settings is in the same area", SettingsUI.frame:GetParent() == area and SettingsUI.frame:IsShown())
-suite.check("and the bags stepped aside", not UI.frame:IsShown())
-suite.check("one tab up", Tabs:Current() == "settings")
-
--- Show Descriptions makes the pages taller: the one window keeps its
--- height and the page scrolls (2026-11-18: a tall Settings page stretched
--- Butler off the bottom of the screen). Only Settings' width still counts.
--- On the client Settings fills the area, so its own size only says how big
--- the area is; the stand-in frame is made to answer the same way.
-do
-    local frame = SettingsUI.frame
-    local getW, getH = frame.GetWidth, frame.GetHeight
-    frame.GetWidth = function() return area:GetWidth() end
-    frame.GetHeight = function() return area:GetHeight() end
-    -- The stand-in area follows the one window, as the client's anchors do.
-    local areaH = area.GetHeight
-    area.GetHeight = function() return hub.frame:GetHeight() - 60 end
-    hub.frame:SetHeight(SW.HEIGHT)
-    Tabs:Grow()
-    local oneBefore = hub.frame:GetHeight()
-    suite.check("Butler's own height, well short of the screen", oneBefore < SW.Room(hub.frame), oneBefore)
-    SettingsUI.pages:ShowDescriptions(true)
-    local need = SettingsUI.pages.need
-    suite.check("descriptions on: the pages say how tall they are", type(need) == "table" and need[2] > 0)
-    suite.check("Settings asks only for its width", Tabs.needs.settings and Tabs.needs.settings[1] == need[1]
-        and Tabs.needs.settings[2] == nil)
-    suite.check("and the one window keeps its height", hub.frame:GetHeight() == oneBefore,
-        oneBefore, hub.frame:GetHeight())
-    suite.check("never taller than the screen", hub.frame:GetHeight() <= SW.Room(hub.frame))
-    SettingsUI.pages:ShowDescriptions(false)
-    frame.GetWidth, frame.GetHeight = getW, getH
-    area.GetHeight = areaH
-end
+suite.check("the Settings tab opens the one Settings window", SettingsUI:IsShown())
+suite.check("and the bags stay in the area", UI.frame:IsShown() and UI.frame:GetParent() == area)
+suite.check("one tab up", Tabs:Current() == "bags")
+SettingsUI:Hide()
 -- Gold goals gone: the room they took goes back, never below the one
 -- window's own height (2026-11-16).
 do
@@ -99,15 +70,6 @@ do
     suite.check("only as much as it no longer needs", hub.frame:GetHeight() == base + 200)
     area.GetHeight = getH
     hub.frame:SetHeight(base)
-end
--- Settings never asks for more than its two columns: the page names wrap
--- to a second line instead. Its long name row made Butler stretch the one
--- window wider than every other addon, past the screen in Russian
--- (2026-11-18).
-do
-    local twoColumns = 2 * SettingsUI.COLUMN_WIDTH + SettingsUI.COLUMN_GAP + 2 * SettingsUI.PADDING
-    local needW = Tabs.needs.settings and Tabs.needs.settings[1]
-    suite.check("Settings asks no wider than its two columns", needW and needW <= twoColumns, needW, twoColumns)
 end
 -- Wider than a page needs: the width goes back too, never below the one
 -- window's own.
@@ -148,12 +110,11 @@ SW.Pick("farmer")
 suite.check("swapping keeps the one window up", hub.frame:IsShown() and hub.current == hub.entries.farmer)
 suite.check("the other addon moved in", entered == 1)
 suite.check("Butler's pages went home, hidden", not Tabs:Hosted() and UI.frame:GetParent() == UIParent
-    and not UI.frame:IsShown() and not SettingsUI.frame:IsShown())
+    and not UI.frame:IsShown())
 SW.Pick("butler")
 suite.check("back on Butler in the same window", hub.frame:IsShown() and hub.current == hub.entries.butler
     and Tabs:Hosted() and left == 1)
-suite.check("a Butler tab is in the area", (UI.frame:GetParent() == hub.frame.area and UI.frame:IsShown())
-    or (SettingsUI.frame:GetParent() == hub.frame.area and SettingsUI.frame:IsShown()))
+suite.check("a Butler tab is in the area", UI.frame:GetParent() == hub.frame.area and UI.frame:IsShown())
 hub.entries.farmer = nil
 
 -- 5.
@@ -164,34 +125,34 @@ if onHide then onHide(hub.frame) end
 suite.check("closing it lets Butler go", not Tabs:Hosted() and hub.current == nil)
 suite.check("the Butler window is back on its own", UI.frame:GetParent() == UIParent and not UI.frame:IsShown())
 suite.check("with its rim", UI.trim:IsShown() and UI.sizeGrip:IsShown())
-suite.check("Settings too", SettingsUI.frame:GetParent() == UIParent)
 local width = Tabs:Size()
 suite.check("at the shared size", UI.frame:GetWidth() == width, UI.frame:GetWidth(), width)
 
 -- 6.
 local other = {}
 SW:Join({ key = "pets", order = 3, name = "Pets", db = function() return other end })
-SettingsUI:Show()
-suite.check("Settings opens in the one window", Tabs:Hosted() and SettingsUI.frame:GetParent() == hub.frame.area)
-SettingsUI.controls.oneWindow:SetChecked(false)
+UI:Show("bags")
+suite.check("the Butler window opens in the one window", Tabs:Hosted() and UI.frame:GetParent() == hub.frame.area)
 SettingsUI:SetOneWindow(false)
 local onHideAgain = hub.frame:GetScript("OnHide")
 if onHideAgain then onHideAgain(hub.frame) end
-suite.check("unticked in every save", ns.db.oneWindow == false and other.oneWindow == false)
-SettingsUI:Show()
-suite.check("Settings opens on its own again", not Tabs:Hosted() and SettingsUI.frame:GetParent() == UIParent
-    and SettingsUI.frame:IsShown())
+suite.check("the Settings switch turns it off in every save", ns.db.oneWindow == false and other.oneWindow == false)
+UI:Show("bags")
+suite.check("the Butler window opens on its own again", not Tabs:Hosted() and UI.frame:GetParent() == UIParent
+    and UI.frame:IsShown())
+UI:Hide()
 SettingsUI:SetOneWindow(true)
-suite.check("ticked again in every save", ns.db.oneWindow == true and other.oneWindow == true)
-suite.check("and Settings moves into the one window", Tabs:Hosted() and SettingsUI.frame:GetParent() == hub.frame.area)
+suite.check("and back on in every save", ns.db.oneWindow == true and other.oneWindow == true)
+UI:Show("bags")
+suite.check("so it opens in the one window", Tabs:Hosted() and UI.frame:GetParent() == hub.frame.area)
 
 -- 7. Window Position's Set Default while hosted leaves the window where it is
 -- (a player's report, 2026-10-31: it pulled the page out of the one window).
-rawset(SettingsUI.frame, "_point", nil)
+rawset(UI.frame, "_point", nil)
 ns.db.windowLeft, ns.db.windowTop = 5, 600
 SettingsUI:ResetPositions()
-suite.check("Set Default keeps Settings in the one window", Tabs:Hosted()
-    and SettingsUI.frame:GetParent() == hub.frame.area and rawget(SettingsUI.frame, "_point") == nil)
+suite.check("Set Default keeps the window in the one window", Tabs:Hosted()
+    and UI.frame:GetParent() == hub.frame.area and rawget(UI.frame, "_point") == nil)
 suite.check("Set Default forgets Butler's own place", ns.db.windowLeft == nil and ns.db.windowTop == nil)
 
 -- 8. At a vendor (a player saw the window open as a vendor closed,
@@ -209,10 +170,14 @@ ns.Selling.merchantOpen = true
 UI:AtVendor()
 suite.check("at the vendor, Butler comes up in the one window", Tabs:Hosted() and UI.openedByVendor)
 Tabs:Open("settings")
-suite.check("Settings is the tab up", Tabs:Current() == "settings" and not UI.frame:IsShown())
+suite.check("Settings opens the Settings window, the Butler tab stays", ns.SettingsUI:IsShown()
+    and Tabs:Current() ~= "settings")
 ns.Selling.merchantOpen = false
 UI:LeftVendor()
-suite.check("leaving the vendor on Settings closes the one window too",
+-- The fake game runs no OnHide on Hide; the game does.
+local onHideUI = UI.frame:GetScript("OnHide")
+if onHideUI and not UI.frame:IsShown() then onHideUI(UI.frame) end
+suite.check("leaving the vendor after Settings closes the one window too",
     not hub.frame:IsShown() and not UI.openedByVendor)
 if onHideVendor then onHideVendor(hub.frame) end
 
