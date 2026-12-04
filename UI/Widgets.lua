@@ -258,46 +258,46 @@ function Widgets.CreateButton(parent, text, onClick, opts)
     local button = CreateFrame("Button", opts.name, parent, opts.template)
     button:SetSize(opts.width or 80, opts.height or 22)
 
-    -- Dark lettering only on a gold face: a primary button given its own
-    -- dark face (opts.baseColor) keeps a gold label, or its text would be
-    -- dark on dark and the button would read as an empty box.
-    -- The Blizzard window style has no gold face: every button wears the
-    -- game's red with a gold label (UI/BlizzardLook.lua). A client missing
-    -- that art keeps the house face, so the label is picked to suit it.
+    -- Bronze Plate (2026-12-04): every button is a dark metal face, lighter
+    -- at the top, in a 1 px edge with gold words. The main button
+    -- (opts.primary) wears bronze in a metal edge with a bright top edge
+    -- and bright gold words; the rest a plain plate in the border color.
+    -- Under the mouse the edge and words brighten; no glow. A danger
+    -- button keeps red words and edge on the dark face.
+    -- The Blizzard window style dresses every button in the game's red with
+    -- a gold label (UI/BlizzardLook.lua), as before.
     local Look = ns.BlizzardLook
     local blizzard = Look and Look.DressesButtons()
-    local goldFace = opts.primary and not opts.baseColor and not blizzard
+    local primary = opts.primary and not opts.baseColor and true or false
 
-    local baseKey = goldFace and "accent" or "row"
-    local hotFill = goldFace and "accentHi" or opts.danger and "rowHover" or "rowActive"
-    local edgeKey = goldFace and "accentHi" or "metal"
-    local hotEdge = (opts.danger and "loss") or "accentHi"
-    local defaultLabel = goldFace and "ink" or "gilt"
-    local defaultHot = goldFace and "ink" or { 1, 0.953, 0.784 }
+    local edgeKey = opts.danger and "loss" or primary and "metal" or "border"
+    local edgeAlpha = opts.danger and 0.7 or 1
+    local hotEdge = opts.danger and "loss" or "accent"
+    local topKey = opts.danger and "loss" or primary and "accent" or edgeKey
+    local hotTop = opts.danger and "loss" or primary and "accentHi" or hotEdge
+    local defaultLabel = opts.danger and "loss" or primary and "accentHi" or "accent"
+    local defaultHot = opts.danger and "loss" or "accentHi"
+    if blizzard then
+        defaultLabel = opts.danger and "loss" or "gilt"
+        defaultHot = opts.danger and "loss" or { 1, 0.953, 0.784 }
+    end
     local labelKey = opts.labelKey or defaultLabel
     local labelHot = opts.labelKey or defaultHot
 
-    button.background = Theme.Fill(button, baseKey)
+    button.background = Theme.Fill(button, "plateBottom")
     -- Kept on the button, so the Blizzard style leaves a face of its own be.
     button.baseColor = opts.baseColor
     if opts.baseColor then
         button.background:SetColorTexture(unpack(opts.baseColor))
     end
-    Theme.Border(button, edgeKey)
-    button.sheen = Theme.TopSheen(button, 0.10)
-    if Theme.Bevel then button.bevel = { Theme.Bevel(button) } end
-
-    -- Every button glows round its edge under the mouse; the primary one
-    -- glows a little even at rest. A button with a face of its own keeps to
-    -- its own look.
-    local haloRest = goldFace and 0.12 or 0
-    if Theme.Halo and not opts.baseColor then
-        Theme.Halo(button, 5, haloRest, opts.danger and "loss" or "accent")
-    end
+    Theme.Border(button, edgeKey, opts.danger and edgeAlpha or nil)
+    button.sheen = Theme.TopSheen(button)
+    Theme.PlateSheen(button.sheen, primary)
 
     button.label = Theme.CreateLabel(button, "small", labelKey, "CENTER")
     button.label:SetPoint("CENTER")
     button.label:SetText(text)
+    Theme.PlateLabel(button.label)
 
     -- Never narrower than its text: the game's font runs wider than a width
     -- picked by eye.
@@ -320,23 +320,24 @@ function Widgets.CreateButton(parent, text, onClick, opts)
 
     --- How lit the button is: 0 at rest, 1 under the mouse.
     local function Light(p)
-        local face = opts.baseColor or baseKey
-        local hot = opts.baseColor and "rowHover" or hotFill
-        button.background:SetColorTexture(Blend(face, hot, p))
+        p = p or 0
+        if opts.baseColor then
+            button.background:SetColorTexture(Blend(opts.baseColor, "rowHover", p))
+        else
+            Theme.PaintPlate(button.background, primary, p, rawget(button, "held"))
+        end
 
-        local r, g, b, a = Motion.Mix(edgeKey, hotEdge, p)
+        local r, g, b, a = Motion.Mix(edgeKey, hotEdge, p, edgeAlpha, 1)
         for _, edge in ipairs(button.borderTextures or {}) do
             edge:SetColorTexture(r, g, b, a)
         end
+        local top = button.borderTextures and button.borderTextures[1]
+        if top then top:SetColorTexture(Motion.Mix(topKey, hotTop, p, edgeAlpha, 1)) end
 
         if opts.danger then
             button.label:SetTextColor(Blend(labelKey, "loss", p))
         else
             button.label:SetTextColor(Blend(labelKey, labelHot, p))
-        end
-
-        if rawget(button, "haloTextures") then
-            Theme.SetHalo(button, haloRest + (0.4 - haloRest) * p)
         end
     end
     button.Light = Light
@@ -353,8 +354,9 @@ function Widgets.CreateButton(parent, text, onClick, opts)
     -- the label was put (a caller may have moved it beside an icon), it
     -- goes back to exactly there.
     button:SetScript("OnMouseDown", function(self)
-        -- Held, for the Blizzard style's pressed art.
+        -- Held, for the Blizzard style's pressed art and the darker face.
         self.held = true
+        Light(Motion:Value(self, "hover"))
         local point, relativeTo, relativePoint, x, y = self.label:GetPoint(1)
         if not (point and type(x) == "number" and type(y) == "number") then return end
 
@@ -363,7 +365,9 @@ function Widgets.CreateButton(parent, text, onClick, opts)
     end)
 
     button:SetScript("OnMouseUp", function(self)
+        local wasHeld = rawget(self, "held")
         self.held = nil
+        if wasHeld then Light(Motion:Value(self, "hover")) end
         local rest = rawget(self, "restPoint")
         if not rest then return end
 
@@ -391,6 +395,7 @@ function Widgets.CreateButton(parent, text, onClick, opts)
         Light(Motion:Value(self, "hover"))
     end
 
+    Light(0)
     if blizzard then Look.Button(button) end
 
     return button
