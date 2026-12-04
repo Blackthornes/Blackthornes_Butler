@@ -1370,7 +1370,7 @@ L["Butler bar on."] = "Панель Butler включена."
 L["Butler bar off."] = "Панель Butler выключена."
 L["show or hide the Butler bar under vendors, mailboxes and the bank"] = "показать или скрыть панель Butler под торговцами, почтой и банком"
 L["Marks on Bags"] = "Метки на сумках"
-L["Shows Butler's marks on your bags: sell, mail, upgrade, quest and needed items."] = "Показывает метки Butler на твоих сумках: продать, отправить, улучшение, задание и нужные предметы."
+L["Shows Butler's marks on your bags: sell, mail, upgrade, quest, needed and kept items."] = "Показывает метки Butler на твоих сумках: продать, отправить, улучшение, задание, нужные и оставленные предметы."
 
 -- The settings every Blackthornes addon shares (2026-11-16).
 L["Show"] = "Показывать"

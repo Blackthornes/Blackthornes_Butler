@@ -169,6 +169,10 @@ function BagView:Marks(entry)
         goal = (Sisters.Number(said.farmer, "need") or 0) > 0,
         craft = (Sisters.Number(said.ts, "need") or 0) > 0 or (Sisters.Number(said.ts, "mailCount") or 0) > 0,
         quest = entry.quest ~= nil,
+        -- The lock: only what the player marked Keep, never what Butler
+        -- keeps on its own (the owner, 2026-12-04).
+        keep = verdicts:Choice(entry.itemID) == "keep"
+            or (ns.KeepHere ~= nil and ns.KeepHere:Effective(entry.itemID) ~= nil),
     }
     marks[key] = result
     marksItem[key] = entry.itemID

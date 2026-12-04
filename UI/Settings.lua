@@ -2314,7 +2314,7 @@ function SettingsUI:BuildPages()
         L["Shows free slots on your backpack button."],
         L["When your bags are full, a gold can marks the cheapest item Butler would sell. Click it to pick it up."],
         L["When your bags are full and you loot a quest item or something worth more, Butler offers to throw out your cheapest junk to make room. Nothing goes until you click Swap."],
-        L["Shows Butler's marks on your bags: sell, mail, upgrade, quest and needed items."],
+        L["Shows Butler's marks on your bags: sell, mail, upgrade, quest, needed and kept items."],
     }
     local helpRow = pages:Row("general", 1, L["Bag Helpers:"], table.concat(helpWords, " "))
     controls.freeSpace = Widgets.CreateToggleChip(helpRow, L["Free Space"], function(checked)
