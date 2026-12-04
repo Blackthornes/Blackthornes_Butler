@@ -155,7 +155,7 @@ function VerdictTip:Line(itemID, tooltip)
     local why = nil
     if verdict == "mail" and type(reason) == "string" and reason ~= "" then why = reason end
     if details then why = VerdictTip.CraftWhy(craft) end
-    return left, right, why, answer
+    return left, right, why, answer, verdict
 end
 
 --- Whether "Craft Details:" is ticked: off unless the player ticks it
@@ -167,6 +167,95 @@ end
 function VerdictTip:SetDetails(on)
     if not ns.db then return end
     ns.db.craftDetails = on and true or false
+end
+
+--------------------------------------------------------------------------------
+-- Butler Beside Item Name (a player asked on Discord; the owner said build
+-- it 2026-12-04, from a mockup)
+--------------------------------------------------------------------------------
+
+-- The answer on the right of the tooltip's first line, beside the item's
+-- name, in the color of its bag mark, so it is seen at once. Off unless
+-- the player turns it on (`verdictTop`, never rename it). The game can't
+-- add a line above the name, so this is the one place Butler writes into
+-- a line it did not add: only that line's empty right side, only while
+-- the switch is on, and the word comes off when the tooltip clears. A
+-- right side that something else wrote is left alone.
+
+--- Whether "Butler Beside Item Name:" is on.
+function VerdictTip:TopOn()
+    return ns.db ~= nil and ns.db.verdictTop == true
+end
+
+function VerdictTip:SetTop(on)
+    if not ns.db then return end
+    ns.db.verdictTop = on and true or false
+end
+
+-- Where each answer's color comes from: its bag mark (UI/Marks.lua), else
+-- a Theme key.
+VerdictTip.TOP_MARKS = { sell = "sell", mail = "mail", keep = "keep", disenchant = "disenchant",
+    craft = "craft", quest = "quest" }
+VerdictTip.TOP_THEME = { auction = "auction", bank = "rare", wait = "muted", look = "muted" }
+
+function VerdictTip.TopColor(verdict)
+    local mark = VerdictTip.TOP_MARKS[verdict]
+    local kind = mark and ns.Marks and ns.Marks.KINDS and ns.Marks.KINDS[mark]
+    if type(kind) == "table" and type(kind[2]) == "table" then return kind[2][1], kind[2][2], kind[2][3] end
+    if ns.Theme and ns.Theme.Unpack then return ns.Theme.Unpack(VerdictTip.TOP_THEME[verdict] or "accent") end
+    return 1, 0.82, 0
+end
+
+-- [tooltip] = the word Butler put beside the name this showing.
+VerdictTip.topWords = setmetatable({}, { __mode = "k" })
+VerdictTip.topHooked = setmetatable({}, { __mode = "k" })
+
+--- The right side of a tooltip's first line, or nil.
+local function NameRight(tooltip)
+    local ok, text = pcall(function()
+        local name = tooltip:GetName()
+        if type(name) ~= "string" then return nil end
+        return _G[name .. "TextRight1"]
+    end)
+    if ok and type(text) == "table" then return text end
+    return nil
+end
+
+--- Take Butler's word off the name line, if it is still ours.
+function VerdictTip:ClearTop(tooltip)
+    local word = self.topWords[tooltip]
+    if not word then return end
+    self.topWords[tooltip] = nil
+    local right = NameRight(tooltip)
+    if not right then return end
+    pcall(function()
+        if right:GetText() == word then
+            right:SetText("")
+            right:Hide()
+        end
+    end)
+end
+
+--- Put `answer` beside the item's name. Never raises.
+function VerdictTip:ShowTop(tooltip, verdict, answer)
+    if not self:TopOn() or type(answer) ~= "string" or answer == "" then return end
+    local right = NameRight(tooltip)
+    if not right then return end
+    if not self.topHooked[tooltip] and type(tooltip.HookScript) == "function" then
+        local hooked = pcall(tooltip.HookScript, tooltip, "OnTooltipCleared", function(shown)
+            VerdictTip:ClearTop(shown)
+        end)
+        self.topHooked[tooltip] = hooked
+    end
+    pcall(function()
+        local mine = self.topWords[tooltip]
+        local now = right:GetText()
+        if right:IsShown() and type(now) == "string" and now ~= "" and now ~= mine then return end
+        right:SetText(answer)
+        right:SetTextColor(VerdictTip.TopColor(verdict))
+        right:Show()
+        self.topWords[tooltip] = answer
+    end)
 end
 
 --- The grey line under "Butler: Craft NAME": "With Tin Bar." for the other
@@ -222,8 +311,9 @@ function VerdictTip:AddLine(tooltip, data)
     if not itemID then return false end
     local held = false
     local ok = pcall(function()
-        local left, right, why = self:Line(itemID, tooltip)
+        local left, right, why, answer, verdict = self:Line(itemID, tooltip)
         if not left then return end
+        self:ShowTop(tooltip, verdict, answer)
         -- On Shift and Shift is up: only the hint, asked each build.
         if not ns.TooltipShift:Shows(self.SHIFT_KEY) then
             held = true
@@ -262,8 +352,10 @@ function VerdictTip:BlockLines(tooltip, data)
     if not Decorates(tooltip) or not self:Enabled() then return nil end
     local itemID = ns.WhoHas and ns.WhoHas.ItemID(tooltip, data)
     if not itemID then return nil end
-    local left, right, why, answer = self:Line(itemID, tooltip)
+    local left, right, why, answer, verdict = self:Line(itemID, tooltip)
     if not left then return nil end
+    -- Beside the name whatever Shift says: it is there to be seen at once.
+    self:ShowTop(tooltip, verdict, answer)
     if not ns.TooltipShift:Shows(self.SHIFT_KEY) then return nil, true end
     local lines = { { L["Butler Says:"], right and L.Format("%s, %s", answer, right) or answer } }
     if why then lines[2] = { why, leftColor = { 0.7, 0.7, 0.7 }, wrap = true } end
