@@ -37,8 +37,9 @@ calls must stay stable and are changed in both repos together.
 
 Before every PR, follow `.claude/skills/verify/SKILL.md`: a bug fix starts
 with a test that fails the way the game failed; act the steps out in the
-fake game; run `python tools/check_house_rules.py` (player words, dark glass
-and color numbers outside Theme.lua, lines this change adds) and `python tools/checklist_for_change.py`
+fake game; run `python tools/check_house_rules.py` (player words, labels, dots,
+dark glass, colors, Settings switches, muted sounds and German lines, on
+lines this change adds) and `python tools/checklist_for_change.py`
 (the items in `Docs/change-checklist.md` this change touches). Every PR
 body ends with `Checked:` and `Not checked:` lines. After three failed
 rounds, stop and ask the owner. A miss a diff could have shown gets a
@@ -62,8 +63,7 @@ that touches one.
   arrow taking over forget it for good, with its map marker. Never bring an arrow back the player put away.
 - **Never shorten a character's last name.** Show first and last, made to
   fit by growing or wrapping.
-- **Mute All Sounds.** Every `PlaySound` and `PlaySoundFile` asks
-  `ns.Muted()` first, a new one too. Saved as `muteSounds` and
+- **Mute All Sounds.** `check_house_rules.py` flags a new sound that skips `ns.Muted()`. Saved as `muteSounds` and
   `muteSoundsAt` (never rename).
 - **Window spots.** Windows remember where they were dragged
   (`SharedWindow.KeepSpot(frame, key)`, `windowSpots`,
