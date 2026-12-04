@@ -282,6 +282,11 @@ local function Contrast(a, b)
     return (la + 0.05) / (lb + 0.05)
 end
 
+-- A Bronze Plate face is a gradient; its lighter top is what is checked.
+local function Face(button)
+    return rawget(button.background, "plateTop") or button.background.color
+end
+
 local kinds = {
     { "a plain button", {}, 4.5 },
     { "a primary button", { primary = true }, 4.5 },
@@ -294,47 +299,56 @@ local kinds = {
 for _, kind in ipairs(kinds) do
     local b = Widgets.CreateButton(Region(), "Feed", nil, kind[2])
     check(kind[1] .. " is readable at rest",
-        Contrast(b.label.textColor, b.background.color) >= kind[3], true)
+        Contrast(b.label.textColor, Face(b)) >= kind[3], true)
     b.scripts.OnEnter(b)
     Motion:Step(1)
     check(kind[1] .. " is readable under the mouse",
-        Contrast(b.label.textColor, b.background.color) >= kind[3], true)
+        Contrast(b.label.textColor, Face(b)) >= kind[3], true)
     b.scripts.OnLeave(b)
     Motion:Step(1)
 end
 
 local primary = Widgets.CreateButton(Region(), "Feed", nil, { primary = true })
-check("a primary button is solid gold", Same(primary.background.color, "accent"), true)
-check("with dark lettering", Same(primary.label.textColor, "ink"), true)
-check("and glows a little at rest", primary.haloTextures[1].shown, true)
+check("a primary button is bronze", Same(Face(primary), "bronzeTop")
+    and Same(rawget(primary.background, "plateBottom"), "bronzeBottom"), true)
+check("with bright gold words", Same(primary.label.textColor, "accentHi"), true)
+check("in a metal edge with a gold top edge", Same(primary.borderTextures[2].color, "metal")
+    and Same(primary.borderTextures[1].color, "accent"), true)
+check("and no glow", rawget(primary, "haloTextures"), nil)
 primary.scripts.OnEnter(primary)
 Motion:Step(1)
-check("it lights up under the mouse", Same(primary.background.color, "accentHi"), true)
+check("it lights up under the mouse", Same(Face(primary), "bronzeLitTop")
+    and Same(primary.borderTextures[1].color, "accentHi"), true)
 primary.scripts.OnLeave(primary)
 Motion:Step(1)
-check("and goes back to rest", Same(primary.background.color, "accent"), true)
+check("and goes back to rest", Same(Face(primary), "bronzeTop"), true)
 
 local darkFace = Widgets.CreateButton(Region(), "Feed", nil, { primary = true, baseColor = { 0.06, 0.07, 0.09, 1 } })
-check("a primary button with a dark face keeps a gold label", Same(darkFace.label.textColor, "gilt"), true)
+check("a primary button with a dark face keeps a gold label", Same(darkFace.label.textColor, "accent"), true)
 
 local plainButton = Widgets.CreateButton(Region(), "Settings", nil, {})
-check("a plain button wears a gold label", Same(plainButton.label.textColor, "gilt"), true)
-check("in a dim metal edge", Same(plainButton.borderTextures[1].color, "metal"), true)
-check("and no glow at rest", plainButton.haloTextures[1].shown, false)
+check("a plain button is a dark plate", Same(Face(plainButton), "plateTop"), true)
+check("with gold words", Same(plainButton.label.textColor, "accent"), true)
+check("in a border edge", Same(plainButton.borderTextures[1].color, "border"), true)
 plainButton.scripts.OnEnter(plainButton)
 Motion:Step(1)
-check("its edge lights gold under the mouse", Same(plainButton.borderTextures[1].color, "accentHi"), true)
-check("and it glows", plainButton.haloTextures[1].shown, true)
+check("its edge lights gold under the mouse", Same(plainButton.borderTextures[1].color, "accent"), true)
+check("and its words brighten", Same(plainButton.label.textColor, "accentHi"), true)
+local restTop = Face(plainButton)[1]
+plainButton.scripts.OnMouseDown(plainButton)
+check("held, its face drops a step darker", Face(plainButton)[1] < restTop, true)
+plainButton.scripts.OnMouseUp(plainButton)
+check("and comes back on release", Face(plainButton)[1], restTop)
 plainButton:SetLabelColor("good")
 check("a label given a colour keeps it under the mouse", Same(plainButton.label.textColor, "good"), true)
 plainButton.scripts.OnLeave(plainButton)
 Motion:Step(1)
 plainButton:SetLabelColor(nil)
-check("and no colour puts the gold back", Same(plainButton.label.textColor, "gilt"), true)
+check("and no colour puts the gold back", Same(plainButton.label.textColor, "accent"), true)
 
 local stepper = Widgets.CreateStepper(Region(), { min = 1, max = 3, value = 1 })
 check("a stepper at its lowest dims its minus", Same(stepper.minus.label.textColor, "dim"), true)
-check("and leaves its plus gold", Same(stepper.plus.label.textColor, "gilt"), true)
+check("and leaves its plus gold", Same(stepper.plus.label.textColor, "accent"), true)
 stepper.minus.scripts.OnEnter(stepper.minus)
 Motion:Step(1)
 check("the dim minus stays dim under the mouse", Same(stepper.minus.label.textColor, "dim"), true)
@@ -342,7 +356,7 @@ stepper.minus.scripts.OnLeave(stepper.minus)
 Motion:Step(1)
 stepper.plus.scripts.OnClick(stepper.plus)
 check("a step up still counts", stepper:GetValue(), 2)
-check("and lights the minus again", Same(stepper.minus.label.textColor, "gilt"), true)
+check("and lights the minus again", Same(stepper.minus.label.textColor, "accent"), true)
 
 local box = Widgets.CreateCheckbox(Region(), "Show it", nil, false)
 local boxFrame = box.children[1]

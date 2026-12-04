@@ -57,6 +57,10 @@ that touches one.
   readable; nothing is deleted. Ask `Errands:IsMe(name)` right before any
   errand that targets a character, and refuse the one playing. Tested in
   `tools/test_notme.lua`.
+- **Bronze Plate buttons** (the owner, 2026-12-04): every button is a dark
+  metal face in a 1 px edge with gold words; the main one is bronze. Drawn
+  by `Widgets.CreateButton` from Theme keys. See "Bronze Plate buttons
+  (2026-12-04)" in Docs/claude-notes.md.
 - **Every arrow can be put away** (the owner, 2026-11-29): the red close
   gem, taking its waypoint off TomTom or off TomTom's arrow, TomTom
   clearing it on arrival, opening its trainer, and a newer Blackthornes
