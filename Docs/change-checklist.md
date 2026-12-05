@@ -192,3 +192,12 @@ Check: Offer the row only when the sister said it has something to act on
   job there.
 Why: Forget This Mail and Clear Their Queue showed on jobs they could not
   clear and did nothing (2026-12-04).
+
+## Reaching the one Settings window from an addon
+Lines: OneSettings\.Window|OneSettings and ns\.OneSettings
+Check: The window belongs to the copy of OneSettings.lua that draws it
+  (`OneSettings.Drawer().api`), often another addon's. Ask that copy's
+  Window, never this addon's own, and test it with another copy drawing.
+Why: Tradeskills' lists grew the page but not the scroll when Butler drew
+  the window, so the last rows could not be reached (Discord, 2026-12-05).
+  Tests had only one copy loaded.

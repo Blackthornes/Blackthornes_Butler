@@ -220,4 +220,33 @@ suite.check("When writes the bank alt's when", ns.BankAlt:When() == "vendor", to
 suite.check("its hover says what that choice does", whenRow.hover == "The auction house and disenchanting go first.",
     tostring(whenRow.hover))
 
+-- Drawn by another addon's copy of the window, a list that grows on the
+-- Keep page grows the scroll too, and the scroll stays where it was
+-- (Discord, 2026-12-05: rows past the bottom could not be reached).
+do
+    table.insert(One.hub.copies, 1, { version = 999, api = { Window = Window } })
+    One.Window = {}
+    Window:ShowPage("butler", "keep")
+    local kit = Window.shown.kit
+    local list
+    for _, child in ipairs({ kit.content:GetChildren() }) do
+        if tonumber(rawget(child, "fixedHeight")) then list = child break end
+    end
+    suite.check("the Keep page has a list", list ~= nil)
+    if list then
+        local before = kit.y
+        Window.scroll:To(30)
+        list.fixedHeight = list.fixedHeight + 300
+        local fit = ns.OnePages and ns.OnePages.Copy and ns.OnePages.Copy().pages.Fit
+        if fit then fit() end
+        suite.check("the page grows with the list", kit.y == before + 300, tostring(before) .. " " .. tostring(kit.y))
+        suite.check("the scroll grows with it", Window.scroll.height == kit.y,
+            tostring(Window.scroll.height) .. " " .. tostring(kit.y))
+        suite.check("the scroll stays where it was", Window.scroll.offset == 30, tostring(Window.scroll.offset))
+        list.fixedHeight = list.fixedHeight - 300
+    end
+    table.remove(One.hub.copies, 1)
+    One.Window = Window
+end
+
 suite.done()
