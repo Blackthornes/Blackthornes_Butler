@@ -203,7 +203,6 @@ Fixes and changes:
 Fixes and changes:
 - Item marks stay with the character that made them.
 
-
 ## 1.25.1
 
 Fixes and changes:
@@ -340,7 +339,6 @@ Fixes and changes:
 
 Fixes and changes:
 - Several bug fixes for the Bags window and auction prices.
-
 
 ## 1.12.0
 
@@ -591,8 +589,6 @@ Fixes and changes:
 
 - Various fixes to Butler.
 
-Thanks Ezmode for the ideas!
-
 ## 0.10.0
 
 - The Craft button opens the profession window first when it's closed.
@@ -657,8 +653,6 @@ Fixes and changes:
 - Fill mail sends everything a job needs, herbs too.
 - The scroll bar moves the right way.
 
-Thanks Voldar and Ezmode for the ideas and reports!
-
 ## 0.4.0
 
 Fixes and changes:
@@ -691,4 +685,3 @@ Fixes and changes:
 - See every item on all your characters in one list.
 - At the mailbox, it fills in a letter with what your alts need.
 
-Thanks Ezmode and Voldar for the ideas!

@@ -2547,7 +2547,7 @@ addon; Butler has it from the start. `ns.KeepCheck(name, fn)` in
 `Core/Init.lua` runs a check that prints to chat, keeps every line it prints
 (colours and links taken out, a secret value kept as "(secret)") and saves
 them in the account save as `lastProbe = { check, at, version, lines }`,
-replacing the last one; chat adds "Saved for Claude, /reload to write it."
+replacing the last one; chat adds "Saved. /reload to write it."
 It wraps `/bts probe` (Tradeskills, saved under `BlackthornesTSDB.global`),
 `/beq probe` and `/beq arrow check` (Equipment), `/bpet probe` and `/bpet
 arrow check` (Pets), `/farm arrow check` and `/farm gathering check`
@@ -3143,7 +3143,7 @@ draws (`BagWindow.ShowMark`, `BagWindow.MARK_ORDER`, from
   Drawn with `BagWindow.LOCK` (the game's lock, as the Bank window uses),
   desaturated and tinted `accent`. Tested in `tools/test_keepmark.lua`.
 - Only the game's bag frames and Butler Bags get marks. Other bag addons
-  (ElvUI-style bags and the like) get none.
+  get none.
 
 ## Checking a change
 
@@ -3663,7 +3663,7 @@ with Use Butler Bags on too. Opened by `Errands:Arrived("bank")` once the bags a
 closed by `Errands:Left("bank")`; the close gem shuts the bank too
 (`BankWindow.CloseBank`: `C_Bank.CloseBankFrame`, `CloseBankFrame`, then
 `C_PlayerInteractionManager.ClearInteraction`; none seen in game yet), as
-Trent asked 2026-11-26. The foot's Game Bank button shows the game's bank
+The owner asked 2026-11-26. The foot's Game Bank button shows the game's bank
 with a Butler Bank button under it to come back (`SwapToGame`, `SwapToButler`). The game's `BankFrame` goes under `ns.Veil`, never hidden.
 Squares are `ContainerFrameItemButtonTemplate` on a holder carrying the bag
 (as Butler Bags), made out of a fight only; spot kept as
@@ -3677,7 +3677,7 @@ shown. Move to Bank stays on Butler Bags' own Bank heading.
 exists. That also takes them out of Butler Bags' Bank tab, the kept bank
 copy and Take from bank. Tested in `tools/test_bankwindow.lua`.
 
-Sort (Trent asked 2026-11-27, mockup butler-bank-sort, "Build it"): the
+Sort (the owner asked 2026-11-27, mockup butler-bank-sort, "Build it"): the
 Bags window's gold Sort button at the top right, shown in One Grid only
 (`BankWindow:UpdateSort`, greyed in a fight). Group By sits left of its
 spot in both views, so the stepper never moves when the view changes, and
@@ -3870,7 +3870,7 @@ Tested in `tools/test_traveldanger.lua` (the same file in all five, loads
 
 ## The corpse run and the minimap trail (2026-12-01)
 
-Guided travel step 4 (Trent approved the plan and mockup 2026-12-01:
+Guided travel step 4 (the owner approved the plan and mockup 2026-12-01:
 `Docs/handoff/guided-travel-plan.md`, `Docs/mockups/guided-travel-steps-1-6.html`).
 Shared files: `Logic/Travel.lua` (FILE_VERSION 6), `UI/TravelCard.lua`,
 new `UI/TravelTrail.lua` (in the TOC after `UI\TravelMap.lua`), test
@@ -3909,7 +3909,7 @@ new `UI/TravelTrail.lua` (in the TOC after `UI\TravelMap.lua`), test
 
 ## Boat and zeppelin waits (2026-12-01)
 
-Guided travel step 5 (Trent approved the plan and mockup 2026-12-01:
+Guided travel step 5 (the owner approved the plan and mockup 2026-12-01:
 `Docs/handoff/guided-travel-plan.md`, `Docs/mockups/guided-travel-steps-1-6.html`).
 Shared files: `Logic/Travel.lua` (FILE_VERSION 7) and test
 `tools/test_travelboats.lua`, the same in all five. No switch, no new file.
