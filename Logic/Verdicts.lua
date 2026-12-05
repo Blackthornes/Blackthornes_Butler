@@ -45,6 +45,10 @@
 --      for the character who has the profession,
 --      with "Mail Recipes to Who Can Learn Them:"
 --      ticked (altRecipes)                         Mail
+--   7e. A recipe item one of the player's characters
+--      on this realm and side has the profession for
+--      and doesn't know, even when their skill is
+--      still too low (learnRecipes)                Keep
 --   8. Pets: the pet eats it                       Keep
 --   8b. Tradeskills: bought on the auction house
 --      to disenchant                              Disenchant, or Mail to
@@ -399,7 +403,7 @@ end
 Verdicts.FIRST = { "sets" }
 Verdicts.DEFAULT_ORDER = {
     "quests", "keepHere", "keepList", "bankList", "mailList", "lists", "kinds", "buyback", "noValue", "sellList", "auctionList", "disenchantList", "ammo",
-    "upgrades", "altCrafts", "goals", "queue", "levelUp", "altLevelUp", "altRecipes", "altUpgrades", "petFood",
+    "upgrades", "altCrafts", "goals", "queue", "levelUp", "altLevelUp", "altRecipes", "learnRecipes", "altUpgrades", "petFood",
     "bought", "levelEnch", "greensHere", "disenchanter", "mailHabit",
     "sellHabit", "greys", "bankAlt", "sellBelow",
 }
@@ -986,6 +990,28 @@ function STEPS.altRecipes(self, c)
         or L.Format("%s can learn this at %s %d", recipe.to, recipe.profession, recipe.skill)
     local unit = Unit(c)
     return "mail", reason, unit, unit ~= nil, { to = recipe.to, count = 1, altLevel = true }
+end
+
+-- Recipes You Can Learn (a 225 tailor was told to sell a 250 Tailoring
+-- recipe; the owner said fix it, 2026-12-05): a recipe the character
+-- playing, or an alt on this realm and side, has the profession for and
+-- doesn't know stays, even while the skill is too low. Mail Recipes to
+-- Who Can Learn Them comes first when ticked. An alt counts only when
+-- the recipe could reach it: not bound, and the one playing is known.
+function STEPS.learnRecipes(self, c)
+    local recipe = Sisters:LearnerFor(c.itemID)
+    if not recipe then return nil end
+    local reason
+    if recipe.me or self:IsMe(recipe.to) then
+        reason = recipe.now and L["You can learn this"]
+            or L.Format("You can learn this at %s %d", recipe.profession, recipe.skill)
+    else
+        if c.noAlt or c.entry.bound then return nil end
+        reason = recipe.now and L.Format("%s can learn this", recipe.to)
+            or L.Format("%s can learn this at %s %d", recipe.to, recipe.profession, recipe.skill)
+    end
+    local unit = Unit(c)
+    return "keep", reason, unit, unit ~= nil
 end
 
 function STEPS.altUpgrades(self, c)

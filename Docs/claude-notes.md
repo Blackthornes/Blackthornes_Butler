@@ -1502,6 +1502,21 @@ _G.BlackthornesTS.Butler:AltLevelUp(leaveOut)        -- { [itemID] = { to, count
 _G.BlackthornesTS.Butler:RecipeFor(itemID, leaveOut) -- { to, profession, skill, has, now }, or nil
 ```
 
+"Recipes You Can Learn:" (rule `learnRecipes`, step 7e, right after
+`altRecipes`; always on, turned off on the Order page like any rule; a
+225 tailor was told to sell a 250 Tailoring recipe, the owner said fix it,
+2026-12-05): a recipe the one playing has the profession for and doesn't
+know stays under Keep, "You can learn this" or "You can learn this at %s
+%d", even while the skill is too low. The same for the first alt on this
+realm and side that can learn it and holds no copy ("%s can learn this
+..."), unless the stack is bound or the one playing is unknown (`noAlt`).
+`Sisters:LearnerFor` asks once per item, in a pcall; an older Tradeskills
+answers nil and nothing changes:
+
+```lua
+_G.BlackthornesTS.Butler:LearnerFor(itemID, leaveOut) -- { me, to, profession, skill, has, now }, or nil
+```
+
 "Characters That Get Them:" (the owner said build it, 2026-11-27, from a
 mockup): under the altLevelUp row, a dark glass row with a box for each
 character on this realm and side from Tradeskills' Holdings (never the one

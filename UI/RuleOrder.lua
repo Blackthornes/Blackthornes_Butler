@@ -56,6 +56,7 @@ RuleOrderUI.RULES = {
     levelUp = { L["Keep Level Up Materials:"], "keep", L["Keeps the materials for crafts that still give you skill points, in every profession. Cooking and First Aid too. Needs Blackthornes Tradeskills."] },
     altLevelUp = { L["Send Level Up Materials to Alts:"], "mail", L["Mails your other characters what their orange and yellow crafts still use, up to what they need to reach 300. Counts what they already have."] },
     altRecipes = { L["Mail Recipes to Who Can Learn Them:"], "mail", L["Mails a recipe to your character who has that profession and doesn't know it yet."] },
+    learnRecipes = { L["Recipes You Can Learn:"], "keep", L["Keeps a recipe you or your other characters can learn, now or later."] },
     altUpgrades = { L["Upgrades for Your Characters:"], "mail", L["Gear another character could wear goes to them."] },
     petFood = { L["Pet Food:"], "keep", L["Food your pet eats."] },
     bought = { L["Bought to Disenchant:"], "disenchant", L["Things you bought on the auction house to break."] },

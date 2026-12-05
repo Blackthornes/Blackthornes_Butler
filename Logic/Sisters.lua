@@ -186,6 +186,21 @@ function Sisters:RecipeFor(itemID)
         skill = math.floor(Sisters.Number(answer, "skill") or 0), now = Sisters.True(answer, "now") }
 end
 
+--- { me, to, profession, skill, now } for a recipe item one of the
+--- player's characters can learn, now or once their skill is high enough
+--- (`me` for the one playing, else `to` names the alt); nil otherwise.
+function Sisters:LearnerFor(itemID)
+    local butler = Sisters.Butler("ts")
+    if not (butler and type(butler.LearnerFor) == "function") then return nil end
+    local leaveOut = ns.Verdicts and ns.Verdicts.AltsLeftOut and ns.Verdicts:AltsLeftOut() or nil
+    local ok, answer = pcall(butler.LearnerFor, butler, itemID, leaveOut)
+    if not ok or type(answer) ~= "table" then return nil end
+    local me, to = Sisters.True(answer, "me"), Sisters.String(answer, "to")
+    if not me and not to then return nil end
+    return { me = me, to = to, profession = Sisters.String(answer, "profession") or "?",
+        skill = math.floor(Sisters.Number(answer, "skill") or 0), now = Sisters.True(answer, "now") }
+end
+
 --- Queue at least `crafts` of a recipe in Tradeskills.
 -- @return true, or false
 function Sisters:QueueCraft(recipeID, crafts)
