@@ -54,6 +54,27 @@ local QUIET = { SetText = function() end, SetShown = function() end, Show = func
 -- Rows that grow: the frames under a list move down as it grows
 --------------------------------------------------------------------------------
 
+--- The window, as the copy of OneSettings.lua that draws it keeps it. That
+--- copy is often another addon's, so never ask this one's own Window.
+local function DrawnWindow()
+    local OneSettings = ns.OneSettings
+    if not OneSettings then return nil end
+    local drawer = OneSettings.Drawer and OneSettings.Drawer()
+    local api = drawer and drawer.api or OneSettings
+    return type(api) == "table" and rawget(api, "Window") or nil
+end
+
+--- The scroll follows a page that grew or shrank while it shows, and
+--- stays where it was.
+local function FitScroll(kit)
+    local Window = DrawnWindow()
+    local scroll = Window and Window.scroll
+    if not (scroll and Window.shown and Window.shown.kit == kit) then return end
+    local offset = scroll.offset
+    pcall(scroll.SetHeight, scroll, kit.y)
+    if offset then pcall(scroll.To, scroll, offset) end
+end
+
 local flexes = {}
 
 local function Flex(kit)
@@ -116,10 +137,7 @@ local function Flex(kit)
         end
         kit.y = self.endY + Below(self.endY + 1)
         kit.content:SetHeight(math.max(1, kit.y))
-        local Window = ns.OneSettings and ns.OneSettings.Window
-        if Window and Window.shown and Window.shown.kit == kit and Window.scroll then
-            pcall(Window.scroll.SetHeight, Window.scroll, kit.y)
-        end
+        FitScroll(kit)
     end
 
     return flex
@@ -143,7 +161,7 @@ function OnePages.Copy()
         -- The old Sync functions skip a hidden window; this one is the
         -- one Settings window.
         frame = { IsShown = function()
-            local Window = ns.OneSettings and ns.OneSettings.Window
+            local Window = DrawnWindow()
             return Window ~= nil and Window.frame ~= nil and Window.frame:IsShown() ~= false
         end },
     }, { __index = SettingsUI })
@@ -476,7 +494,7 @@ function Page.order(kit)
     OnePages.board = board
     local half = math.floor((kit.width - 8) / 2)
     local frame = board:Build(kit.content, half, 8, function(key)
-        local Window = ns.OneSettings and ns.OneSettings.Window
+        local Window = DrawnWindow()
         local map = { selling = "errands", general = "panels" }
         if Window and Window.ShowPage then Window:ShowPage("butler", map[key] or key) end
     end)

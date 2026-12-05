@@ -4203,6 +4203,11 @@ entry, the slash commands, `WriteShared` and the Join.
   when both fit, else on a second line under it, wrapped
   (`SettingsUI.PlaceDetail`). Before, they sat at the row's right end and a
   long name was drawn over them. Guarded in `tools/test_longnames.lua`.
+- The window belongs to the copy of `UI/OneSettings.lua` that draws it,
+  which can be another addon's. `UI/SettingsOnePages.lua` asks
+  `DrawnWindow()` (`OneSettings.Drawer().api.Window`), never its own
+  Window, and `FitScroll(kit)` grows the scroll with a list and keeps it
+  where it was (Discord, 2026-12-05).
 
 ## Fewer extra lines on six screens (2026-12-04)
 
