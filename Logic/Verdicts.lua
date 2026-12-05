@@ -4,7 +4,7 @@
 -- The first rule that applies wins, and keeping always beats selling.
 -- This is the usual order (Verdicts.DEFAULT_ORDER, the steps in
 -- Verdicts.STEPS). Since 2026-10-17 the player can move the rules between
--- sets and quests (always first) and the best price and Look at it
+-- sets (always first; quests moved too since 2026-12-05) and the best price and Look at it
 -- (always last) on Settings' Order page, and turn them off, saved account
 -- wide as ruleOrder (a list of rule ids, nil for the usual order) and
 -- rulesOff ([id] = true); never rename either. Whatever the order, an
@@ -388,15 +388,17 @@ end
 --------------------------------------------------------------------------------
 
 -- The player can drag the rules into their own order and turn some off on
--- the Order page of Settings (the owner said build it, 2026-10-17). Two
--- rules always come first (equipment sets and quest items), and the best
--- price, then Look at it, always come last. Saved account wide, never
+-- the Order page of Settings (the owner said build it, 2026-10-17).
+-- Equipment sets always come first, and the best price, then Look at it,
+-- always come last. Quest items were fixed first too until the owner asked
+-- for them to move (2026-12-05); they lead the usual order, so a saved
+-- order that lacks them gets them on top, where they always sat. Saved account wide, never
 -- renamed: ruleOrder (a list of the ids below, in the player's order) and
 -- rulesOff ([id] = true for a rule turned off). Without either, Butler
 -- judges exactly as it always has.
-Verdicts.FIRST = { "sets", "quests" }
+Verdicts.FIRST = { "sets" }
 Verdicts.DEFAULT_ORDER = {
-    "keepHere", "keepList", "bankList", "mailList", "lists", "kinds", "buyback", "noValue", "sellList", "auctionList", "disenchantList", "ammo",
+    "quests", "keepHere", "keepList", "bankList", "mailList", "lists", "kinds", "buyback", "noValue", "sellList", "auctionList", "disenchantList", "ammo",
     "upgrades", "altCrafts", "goals", "queue", "levelUp", "altLevelUp", "altRecipes", "altUpgrades", "petFood",
     "bought", "levelEnch", "greensHere", "disenchanter", "mailHabit",
     "sellHabit", "greys", "bankAlt", "sellBelow",
@@ -406,6 +408,10 @@ Verdicts.LAST = { "best", "look" }
 -- Rules that are turned on and off by a setting of their own rather than
 -- rulesOff: Verdicts:RuleOn and :SetRuleOn read and write that setting.
 local OWN_SWITCH = {
+    -- The Quest Items switch on the Keep page (questItems). Off, the rule
+    -- still keeps quest starters and bound quest items, as it always has.
+    quests = { on = function() return ns.Quests == nil or ns.Quests:IsOn() end,
+        set = function(on) if ns.Quests then ns.Quests:SetOn(on) end end },
     altUpgrades = { on = function() return Verdicts:AltUpgradesOn() end,
         set = function(on) Verdicts:SetAltUpgrades(on) end },
     levelUp = { on = function() return Verdicts:KeepLevelUpOn() end,

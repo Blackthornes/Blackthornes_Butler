@@ -3,7 +3,7 @@
 -- them, to drag into the player's own order and turn on or off (the owner
 -- said build it, 2026-10-17, from the mockup he asked for).
 --
--- Equipment sets and quest items always come first, and the best price,
+-- Equipment sets always come first, and the best price,
 -- then Look at it, always come last; the rules between them move. The first
 -- rule that fits an item decides it (Verdicts:Decide). Set Default puts the
 -- order Butler ships with back, and Undo Move takes back the last change.
@@ -26,7 +26,7 @@ local Widgets = ns.Widgets
 RuleOrderUI.ROW = 24
 RuleOrderUI.SLOT = 26
 -- How many of the rules that move sit in the first column.
-RuleOrderUI.PER_COLUMN = 13
+RuleOrderUI.PER_COLUMN = 14
 -- How quickly a row eases into its place: the larger, the snappier.
 RuleOrderUI.EASE = 16
 
