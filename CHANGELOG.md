@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.36.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Quest Items on the Order page.** Quest Items is a rule you can drag up or down like the others. To move it: 1. Open Butler. 2. Click Settings. 3. Open the Order page. 4. Drag Quest Items.
+
 ## 1.35.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.
