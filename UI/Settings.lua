@@ -234,6 +234,39 @@ end
 
 local UPGRADE_ROW = 22
 
+-- Where a switch row's name starts: the switch, then a little gap.
+local NAME_LEFT = 8 + (Widgets.SWITCH_WIDTH or 36) + 6
+
+--- A switch row's name and the words that go with it (professions, level
+--- and class). On the name's line when both fit; else on a second line under
+--- the name, wrapped, so a long name never covers them and nothing is cut.
+--- `rightEnd` is how far from the row's right edge the words must stop.
+--- Returns the row's height and true when it took two lines.
+function SettingsUI.PlaceDetail(row, name, detail, rightEnd, base)
+    local nameRight = NAME_LEFT + Theme.TextWidth("small", name)
+    local text = detail:GetText()
+    local width = Theme.TextWidth("small", text)
+    local stop = COLUMN_WIDTH - rightEnd
+    detail:ClearAllPoints()
+    if width == 0 or nameRight + 12 + width <= stop then
+        detail:SetWordWrap(false)
+        detail:SetJustifyH("RIGHT")
+        detail:SetWidth(0)
+        detail:SetPoint("RIGHT", row, "RIGHT", -rightEnd, 0)
+        return base, false
+    end
+    local room = stop - NAME_LEFT
+    detail:SetWordWrap(true)
+    detail:SetJustifyH("LEFT")
+    detail:SetWidth(room)
+    detail:SetPoint("TOPLEFT", row, "TOPLEFT", NAME_LEFT, -(base - 3))
+    local lineHeight = (Theme.sizes and Theme.sizes.small or 11) + 3
+    local ok, measured = pcall(detail.GetStringHeight, detail)
+    measured = ok and tonumber(measured) or nil
+    local tall = math.max(measured or 0, math.ceil(width / math.max(1, room)) * lineHeight)
+    return base - 3 + tall + 5, true
+end
+
 --- One row of Characters That Get Them under upgrades, built like the
 --- level up list's rows (AltSendRow): the whole row is the tick, its
 --- label the name; level and class on the right, then Undo when single
@@ -259,7 +292,7 @@ local function UpgradeRow(list, index)
         if row.who then ns.Verdicts:HoldAllUpgrades(row.who, not checked) end
         SettingsUI:SyncUpgradeList()
     end)
-    row.tick:SetPoint("LEFT", 8, 0)
+    row.tick:SetPoint("TOPLEFT", 8, -2)
     row.tick:HookScript("OnEnter", function()
         row.fill:SetColorTexture(Theme.Unpack("glassHover"))
         row.edge:Show()
@@ -276,7 +309,7 @@ local function UpgradeRow(list, index)
         end
         SettingsUI:SyncUpgradeList()
     end, { width = 70, height = 18 })
-    row.undo:SetPoint("RIGHT", -8, 0)
+    row.undo:SetPoint("TOPRIGHT", -8, -2)
     row.class = Theme.CreateLabel(row, "small", "muted", "RIGHT")
     list.rows[index] = row
     return row
@@ -319,13 +352,10 @@ function SettingsUI:SyncUpgradeList()
         end
         row.undo:SetShown(count > 0)
         row.class:SetText(SettingsUI.LevelClass(entry.key))
-        row.class:ClearAllPoints()
-        if count > 0 then
-            row.class:SetPoint("RIGHT", row.undo, "LEFT", -8, 0)
-        else
-            row.class:SetPoint("RIGHT", -8, 0)
-        end
-        local height = UPGRADE_ROW
+        local rightEnd = 8
+        if count > 0 then rightEnd = 8 + (row.undo:GetWidth() or 70) + 8 end
+        local height, twoLines = SettingsUI.PlaceDetail(row, entry.name, row.class, rightEnd, UPGRADE_ROW)
+        row.twoLines = twoLines
         row:SetHeight(height)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
@@ -833,7 +863,7 @@ local function AltSendRow(list, index)
         if row.key then ns.Verdicts:LeaveOut(row.key, not checked) end
         SettingsUI:SyncAltsOut()
     end)
-    row.check:SetPoint("LEFT", 8, 0)
+    row.check:SetPoint("TOPLEFT", 8, -2)
     -- The whole row is the box, so the mouse lights the row it is on.
     row.check:HookScript("OnEnter", function()
         row.fill:SetColorTexture(Theme.Unpack("glassHover"))
@@ -844,7 +874,6 @@ local function AltSendRow(list, index)
         row.edge:Hide()
     end)
     row.skills = Theme.CreateLabel(row, "small", "muted", "RIGHT")
-    row.skills:SetPoint("RIGHT", -8, 0)
     list.rows[index] = row
     return row
 end
@@ -868,10 +897,13 @@ function SettingsUI:SyncAltsOut()
         row.check:SetChecked(not out[alt.key])
         row.check.label:SetTextColor(Theme.Unpack(out[alt.key] and "dim" or "text"))
         row.skills:SetText(alt.professions)
+        local height, twoLines = SettingsUI.PlaceDetail(row, alt.name, row.skills, 8, ALT_ROW)
+        row.twoLines = twoLines
+        row:SetHeight(height)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
         row:Show()
-        y = y + ALT_ROW
+        y = y + height
     end
     for i = #alts + 1, #list.rows do list.rows[i]:Hide() end
     local height = math.max(2, y)
