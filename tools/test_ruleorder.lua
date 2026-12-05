@@ -10,6 +10,7 @@ local ns = env.Load()
 env.FakeBags({
     { bag = 0, slot = 1, id = 801, name = "Ruined Pelt", quality = 0, price = 12 },
     { bag = 0, slot = 2, id = 802, name = "Tattered Belt", quality = 0, price = 20, class = 4, equipLoc = "INVTYPE_WAIST" },
+    { bag = 0, slot = 3, id = 803, name = "Stained Letter", quality = 0, price = 3, quest = "starts" },
 })
 env.Enable(ns)
 
@@ -96,11 +97,35 @@ local at = {}
 for i, id in ipairs(order) do at[id] = i end
 suite.check("the player's own picks keep their order", at.greys < at.keepList,
     tostring(order[1]) .. " " .. tostring(order[2]))
-suite.check("a missing first rule goes on top", at.keepHere == 1)
+suite.check("a missing first rule goes on top", at.quests == 1)
+suite.check("and the next one follows it", at.keepHere == 2)
 suite.check("a missing rule after a moved one follows it", at.bankAlt == at.greys + 1)
 suite.check("a missing rule follows its usual neighbour", at.mailList == at.bankList + 1)
 suite.check("the saved table itself is untouched", ns.db.ruleOrder[2] == "bogus")
 Verdicts:SetDefault()
+
+-- Quest Items moves like the other rules (the owner asked, 2026-12-05).
+-- It leads the usual order, so nothing changes until the player moves it.
+local fixed = false
+for _, id in ipairs(Verdicts.FIRST) do if id == "quests" then fixed = true end end
+suite.check("Quest Items is not fixed first", not fixed)
+suite.check("Quest Items leads the usual order", Verdicts.DEFAULT_ORDER[1] == "quests")
+suite.check("usual order: a grey that starts a quest stays", Find("Stained Letter").verdict == "keep",
+    Find("Stained Letter").verdict)
+Verdicts:SetOrder(Moved("quests", "sellBelow"))
+suite.check("moved below greys: the player's order decides", Find("Stained Letter").verdict == "sell",
+    Find("Stained Letter").verdict)
+-- An order saved before Quest Items could move gets it back on top.
+ns.db.ruleOrder = { "greys", "keepList" }
+suite.check("an old saved order puts Quest Items first", Verdicts:Order()[1] == "quests")
+Verdicts:SetDefault()
+-- Its switch is the Quest Items switch on the Keep page, not rulesOff.
+Verdicts:SetRuleOn("quests", false)
+suite.check("the quests switch writes questItems", ns.db.questItems == false and not Verdicts:RuleOn("quests"))
+suite.check("and leaves rulesOff alone", ns.db.rulesOff == nil or ns.db.rulesOff.quests == nil)
+suite.check("off, a quest starter is still kept", Find("Stained Letter").verdict == "keep")
+Verdicts:SetRuleOn("quests", true)
+suite.check("and turns it back on", ns.Quests:IsOn())
 
 -- The board: open the Order page and drag a rule.
 local SettingsUI = ns.SettingsUI
@@ -108,6 +133,11 @@ SettingsUI:Show("order")
 -- The one Settings window draws a copy of the board (UI/SettingsOnePages.lua).
 local RuleOrderUI = ns.OnePages.board
 suite.check("the board is built", RuleOrderUI.board ~= nil and RuleOrderUI.rows.greys ~= nil)
+suite.check("Quest Items has a row that moves", RuleOrderUI.rows.quests ~= nil
+    and RuleOrderUI.rows.quests.locked == false and RuleOrderUI.rows.quests.check ~= false)
+for _, row in ipairs(RuleOrderUI.fixed) do
+    suite.check("no fixed Quest Items row", row.id ~= "quests")
+end
 local board = RuleOrderUI.board
 board._left, board._top = 0, 600
 
@@ -115,7 +145,7 @@ local cursor = { 0, 0 }
 _G.GetCursorPosition = function() return cursor[1], cursor[2] end
 local function Point(x, y) cursor[1], cursor[2] = x, 600 - y end
 
--- Pick up Greys (slot 20) and drop it on slot 1.
+-- Pick up Greys (slot 30) and drop it on slot 1.
 local row = RuleOrderUI.rows.greys
 Point(row.x + 10, row.y + 10)
 RuleOrderUI:PickUp(row)

@@ -1748,10 +1748,14 @@ To:" and "Keep Here:". Tested in `tools/test_listrules.lua`.
 
 The owner said build it (2026-10-17, from a mockup): Settings has an ORDER
 page (`UI/RuleOrder.lua`, `RuleOrderUI`) that lists the rules
-`Verdicts:Decide` asks, in the order it asks them. Equipment sets and quest
-items are always first (`Verdicts.FIRST`; quests now come before the
-Always keep, bank and mail lists), the best price and Look at it always
-last (`Verdicts.LAST`); the 23 between (`Verdicts.DEFAULT_ORDER`, each a
+`Verdicts:Decide` asks, in the order it asks them. Equipment sets are
+always first (`Verdicts.FIRST`), the best price and Look at it always
+last (`Verdicts.LAST`). Quest items were fixed first too until the owner
+asked for them to move (2026-12-05): `quests` now leads
+`Verdicts.DEFAULT_ORDER`, so an order saved before then gets it on top,
+where it always sat, and its switch is the Keep page's Quest Items switch
+(`questItems` through `OWN_SWITCH`; off, quest starters and bound quest
+items are still kept). Tested in `tools/test_ruleorder.lua`. The rules between (`Verdicts.DEFAULT_ORDER`, each a
 step in `Verdicts.STEPS`) are dragged by their grip, the others sliding
 out of the way, and each has a tick box. A rule with a setting of its own
 (`Verdicts.OWN_SWITCH`: alt upgrades, Disenchant greens here) ticks that
