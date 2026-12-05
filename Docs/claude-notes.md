@@ -4136,6 +4136,11 @@ entry, the slash commands, `WriteShared` and the Join.
   `env.SettingsFind` (a chip or button by its words) and
   `env.ListControls` (the copy's list controls) in `tools/testenv.lua`.
   `tools/test_settingsscroll.lua` went with the old window.
+- Long names on Characters That Get Them (2026-12-05): the professions,
+  and the level and class on Mail Upgrades to Alts, sit beside the name
+  when both fit, else on a second line under it, wrapped
+  (`SettingsUI.PlaceDetail`). Before, they sat at the row's right end and a
+  long name was drawn over them. Guarded in `tools/test_longnames.lua`.
 
 ## Fewer extra lines on six screens (2026-12-04)
 
