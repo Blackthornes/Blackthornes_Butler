@@ -1327,6 +1327,15 @@ when that one goes. Only an arrow that has shown counts (`ArrowUI.shown`):
 one saved from before, with another arrow already up at login, still waits
 and shows once the other goes. Butler only; the other four keep waiting.
 
+Put away on arrival (the owner, 2026-12-05: "Arrows in our addon should
+stay for a moment and put themselves away once the location is reached by
+default"). `ArrowUI:PutAwayOnArrival` (UI/WayArrow.lua) times how long the
+pill has said "You're there" at the same place (`ArrowUI.ARRIVED_HOLD`, 3
+seconds; a gap of over a second between draws starts the count again),
+then calls `WayArrow:Arrived()`, which is `Clear()`, as the close gem does,
+map marker too. It works with TomTom's arrow too. No setting and no chat
+line. Tested in `tools/test_wayarrow.lua`.
+
 The slim pill (the owner picked "A. Slim Pill" 2026-11-25 from
 `Docs/mockups/arrow-redesign/index.html` in the project files, in place of
 the dial above, in all five addons): one thin dark glass pill, 26 tall at

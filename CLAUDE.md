@@ -65,6 +65,9 @@ that touches one.
   gem, taking its waypoint off TomTom or off TomTom's arrow, TomTom
   clearing it on arrival, opening its trainer, and a newer Blackthornes
   arrow taking over forget it for good, with its map marker. Never bring an arrow back the player put away.
+  By default an arrow that arrives shows "You're there" about 3 seconds,
+  then puts itself away with its map marker (the owner, 2026-12-05); a
+  walk list moves on to its next stop instead.
 - **Never shorten a character's last name.** Show first and last, made to
   fit by growing or wrapping.
 - **Mute All Sounds.** `check_house_rules.py` flags a new sound that skips `ns.Muted()`. Saved as `muteSounds` and
