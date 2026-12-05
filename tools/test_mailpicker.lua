@@ -1,18 +1,18 @@
 -- The name picker on the mail To line: a Pick button right of the game's
--- To box opens LAST MAILED and YOUR CHARACTERS, and a click puts the whole
+-- To box opens Last Mailed and Your Characters, and a click puts the whole
 -- name in the box.
 --
 -- What must hold:
 --   1. On unless unticked, and Settings has the box, ticked.
 --   2. At a mailbox with Send Mail up, the button shows, placed by screen
 --      position on UIParent beside the To box.
---   3. YOUR CHARACTERS lists this realm and side, not the one playing.
---   4. LAST MAILED keeps the name of a mail that went, not one that failed,
+--   3. Your Characters lists this realm and side, not the one playing.
+--   4. Last Mailed keeps the name of a mail that went, not one that failed,
 --      and never shows the one playing.
 --   5. A click on a name puts it in the To box and closes the list.
 --   6. Hidden in a fight, when Send Mail is not up, away from the mailbox
 --      and when unticked.
---   7. Without Tradeskills only LAST MAILED shows; with nothing, no button.
+--   7. Without Tradeskills only Last Mailed shows; with nothing, no button.
 --   8. The look it takes every 0.2 s asks Tradeskills for your characters
 --      once a visit, not each time (a player's game lagged at the mailbox,
 --      2026-11-27); opening the list and a mail that went ask again.
@@ -62,7 +62,7 @@ end
 -- 1.
 suite.check("off until ticked", not Picker:Enabled())
 ns.HandleSlash("settings")
-local box = ns.SettingsUI.controls.namePicker
+local box = env.SettingsControl(ns, "butler", "errands", "Name Picker:")
 suite.check("Settings has the box, unticked", box ~= nil and not box:GetChecked())
 env.Fire("MAIL_SHOW")
 suite.check("off shows nothing at the mailbox", not Showing())
@@ -82,7 +82,7 @@ suite.check("placed on UIParent beside the To box",
 
 -- 3.
 suite.check("your characters, not the one playing or the other side",
-    Names() == "YOUR CHARACTERS, Cara Stonefield, Dain Emberforge", Names())
+    Names() == "Your Characters, Cara Stonefield, Dain Emberforge", Names())
 
 -- 4.
 Picker:Sending("Bob Wither")
@@ -92,11 +92,11 @@ suite.check("a failed mail is not kept", ns.db.namePickerLast == nil, tostring(n
 Picker:Sending("  Bob Wither ")
 env.Fire("MAIL_SEND_SUCCESS")
 suite.check("a mail that went is kept", ns.db.namePickerLast == "Bob Wither", tostring(ns.db.namePickerLast))
-suite.check("LAST MAILED comes first",
-    Names() == "LAST MAILED, Bob Wither, YOUR CHARACTERS, Cara Stonefield, Dain Emberforge", Names())
+suite.check("Last Mailed comes first",
+    Names() == "Last Mailed, Bob Wither, Your Characters, Cara Stonefield, Dain Emberforge", Names())
 ns.db.namePickerLast = "Ana Stone"
-suite.check("the one playing never shows as LAST MAILED",
-    Names() == "YOUR CHARACTERS, Cara Stonefield, Dain Emberforge", Names())
+suite.check("the one playing never shows as Last Mailed",
+    Names() == "Your Characters, Cara Stonefield, Dain Emberforge", Names())
 ns.db.namePickerLast = "Bob Wither"
 
 -- 5.
@@ -140,7 +140,7 @@ env.Fire("MAIL_SHOW")
 -- 7.
 _G.BlackthornesTS = nil
 Picker:Update()
-suite.check("without Tradeskills only LAST MAILED", Names() == "LAST MAILED, Bob Wither", Names())
+suite.check("without Tradeskills only Last Mailed", Names() == "Last Mailed, Bob Wither", Names())
 suite.check("the button still shows", Showing())
 ns.db.namePickerLast = nil
 env.Fire("MAIL_CLOSED")

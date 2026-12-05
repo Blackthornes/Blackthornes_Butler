@@ -37,9 +37,11 @@ end
 --- placed), `width` wide.
 function RestockList:Build(head, list, width)
     self.list, self.width = list, width
-    local who = Theme.CreateLabel(head, "tiny", "muted", "RIGHT")
-    who:SetPoint("TOPRIGHT", 0, 0)
-    who:SetText(L["This character"])
+    -- Whose list it is goes on the section name's hover.
+    if head and head.EnableMouse and ns.SettingsUI and ns.SettingsUI.Hover then
+        head:EnableMouse(true)
+        ns.SettingsUI.Hover(head, L["For this character only."])
+    end
 
     local function Heading(text, x, justify)
         local label = Theme.CreateLabel(list, "tiny", "heading", justify)
@@ -168,7 +170,9 @@ end
 function RestockList:Sync()
     local list, restock = self.list, ns.Restock
     if not (list and restock) then return end
-    local settings = ns.SettingsUI
+    -- The Settings that drew this list: the old page, or the one Settings
+    -- window's copy (UI/SettingsOnePages.lua).
+    local settings = self.settings or ns.SettingsUI
     if settings and settings.frame and settings.frame.IsShown and not settings.frame:IsShown() then
         list.stale = true
         return

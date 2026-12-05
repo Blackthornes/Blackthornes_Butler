@@ -3107,6 +3107,15 @@ draws (`BagWindow.ShowMark`, `BagWindow.MARK_ORDER`, from
   game's (`BagWindow:Covering`). `Bags:Wanted` counts open, marked bags
   as a looker (`BagMarks.looking`).
 - Tested in `tools/test_bagmarks.lua`.
+- The lock (2026-12-04, from a Discord ask; the owner picked "only items
+  you marked Keep"): `keep` is last in `MARK_ORDER`, set by
+  `BagView:Marks` when `Verdicts:Choice` is "keep" or
+  `KeepHere:Effective` has a count. Never for items Butler keeps on its
+  own (quest items, gear sets, no vendor value): that is most of a bag.
+  Drawn with `BagWindow.LOCK` (the game's lock, as the Bank window uses),
+  desaturated and tinted `accent`. Tested in `tools/test_keepmark.lua`.
+- Only the game's bag frames and Butler Bags get marks. Other bag addons
+  (ElvUI-style bags and the like) get none.
 
 ## Checking a change
 
@@ -3989,3 +3998,191 @@ and Your Disenchanter skips the character it names.
   copy fewer than `held` takes one off the count. Notes last 30 days
   (`MAILED_KEEP`). No GUID means nothing is read.
 - Tested in `tools/test_senttodisenchant.lua`.
+
+## Butler Beside Item Name (2026-12-04)
+
+A player asked on Discord to see Butler's answer at once, at the top of the
+tooltip. The owner said build it from a mockup. With "Butler Beside Item
+Name:" on (Tooltips page, `verdictTop`, off by default, never rename), the
+answer ("Sell", "Auction", "Mail to NAME") goes on the right of the
+tooltip's first line, beside the item's name.
+
+- Colors come from the bag marks (`Marks.KINDS`: sell, mail, keep,
+  disenchant, craft, quest), else Theme keys: `auction` (new), `rare` for
+  Bank, `muted` for Wait and Look at It.
+- The "Butler Says:" line stays in the block: it holds the price and, for
+  mail, who and why.
+- It shows whenever Butler's tooltip line is on and is not held back for
+  Shift. Same items as the line: carried by the character playing.
+- The game can't add a line above the name, so this is the one place
+  Butler writes into a tooltip line it did not add. It writes only an empty
+  right side (a right side someone else wrote is left alone) and takes its
+  word off on OnTooltipCleared, only if the text is still its own.
+- Code in `UI/VerdictTip.lua` (`ShowTop`, `ClearTop`, `TopColor`), called
+  from `BlockLines` and the older `AddLine` path. `UI/TooltipBlock.lua`
+  (shared by four addons) is unchanged. Tested in `tools/test_verdicttop.lua`.
+- Mockup: the project's Docs/mockups/butler-verdict-top-tooltip/.
+
+## Bronze Plate buttons (2026-12-04)
+
+The owner picked style 4 of the button mockups for every button in all five
+addons. `Widgets.CreateButton` draws it; the colors and painting live in
+`UI/Theme.lua` (`bronzeTop`, `bronzeBottom`, `bronzeLitTop`,
+`bronzeLitBottom`, `plateTop`, `plateBottom`, `plateShadow`;
+`Theme.PaintPlate`, `Theme.PlateLabel`, `Theme.PlateSheen`), the same in
+every addon.
+
+- Main button (`opts.primary`): face fades from `bronzeTop` to
+  `bronzeBottom`, 1 px `metal` edge with an `accent` top edge, a faint
+  `accentHi` line inside the top, words `accentHi` with a black shadow.
+  Under the mouse the face goes to `bronzeLit*`, the edge to `accent` and
+  the top edge to `accentHi`. No glow, at rest or under the mouse.
+- Other buttons: face `plateTop` to `plateBottom`, `border` edge, `accent`
+  words; under the mouse the edge goes `accent` and the words `accentHi`.
+- Held: the face drops a step darker (`Theme.PLATE_PRESSED`) and the words
+  move down 1 px. Disabled words stay in their dim key.
+- Danger buttons keep `loss` words and edge on the plain plate.
+- A button with `opts.baseColor` (over the game world) keeps its flat face.
+- The Blizzard window style still dresses buttons in the game's red with a
+  gold label; nothing there changed.
+- The old solid gold face with dark "ink" words, the bevel and the halo are
+  gone from buttons. Switches and picked segments still use gold and ink:
+  they are not buttons.
+
+
+## One Settings window (2026-12-04)
+
+The owner said build it (2026-12-04), from the one-settings mockups and
+word tables. One window for every Blackthornes addon, 940 by 580, in the
+house look: the name "Settings" in the top left corner (no plate), Find a
+Setting in the title row, the minimize and close gems. Three columns:
+All Addons and each loaded addon on the left, with the owner's emblem
+under them; the picked addon's pages in the middle; that page's rows on
+the right, one setting a row on dark glass, the control at the row's
+right end, with the hand-drawn scroll bar.
+
+- `UI/OneSettings.lua`, FILE_VERSION 1, is the same file in all five (a
+  fix to it belongs in all five). Every copy signs up in
+  `_G.BlackthornesOneSettings`; the highest FILE_VERSION builds the window
+  (the first loaded on a tie). `ns.OneSettings:Join(key, entry)`,
+  `:Open(addonKey, pageKey)`, `:Toggle()`, `:IsShown()`. The entry fields
+  are listed at the top of the file.
+- A page's rows are built by the addon that owns them, with its own
+  widgets and words, the first time the page shows, through a kit:
+  `kit:Section`, `:Row`, `:Switch`, `:Pick` (a pick bar for two to four
+  short words, else a drop-down; `control.choose(value)` picks one),
+  `:Button`, `:Confirm`, `:Stepper`, `:Box`, `:Note`, `:Custom`,
+  `:Reload`. Each control reads its value again every time its page shows
+  (`kit:OnSync`), so no Refresh list is needed.
+- All Addons pages: Visual Styles, Panels, Arrows, Tooltips, Sounds,
+  Sharing, What's New, About. A page with nothing on it is left out. The
+  shared rows set every addon at once: each addon's `write` (the quiet
+  writer it gives UI/SharedChoices.lua) and `set` (windowScale,
+  oneWindow, resetWindows), the look choices through
+  `SharedChoices:SetLook`, Mute All Sounds through `SharedChoices:SetMute`.
+  One Window and Window Locations are written once
+  (`OneSettings.ONCE`). Each addon adds its own section to Tooltips,
+  Sounds and Sharing (`entry.parts`) and its "<Addon> Settings:" Set
+  Default on Panels (`entry.restore`).
+- Butler's rows read its own saved names through `entry.get`: Window
+  Size from `windowScale` (kept as a fraction, 1 = 100%), Arrow Size
+  from `wayArrowSize`. On Tooltips, Tooltip Lines sets every line at
+  once and a chip under it turns each line (and Craft Details) on or off.
+  No saved key changed name.
+- The emblem: `Media/OneSettings/Disc.tga`, `Ring.tga` and `Center.tga`,
+  made by `tools/make_emblem_art.py` from the owner's two pictures
+  (never redrawn, only scaled). The ring turns once about every 50
+  seconds by the game's Rotation animation, only while the window shows
+  and Motion is Full (`OneSettings.MayTurn`).
+- The one window's gear opens the All Addons pages here. Until an addon's
+  own pages move in (steps 2 to 4 of the build), its entry in the left
+  column holds one row that opens its old Settings. Step 5 takes the old
+  pages out.
+- Tested in `tools/test_onesettings.lua`, which also checks that every row
+  of the old Tooltips, Sounds and Sharing pages has a place on the new
+  ones.
+
+### Butler's own pages (step 4, 2026-12-04)
+
+`UI/SettingsOnePages.lua` builds Butler's six pages in the one window:
+Errands, Keep, Order, Bank Alt, Gold and Panels (`ns.OnePages.PAGES`,
+`ns.OnePages.Build(key, kit)`). It loads before `UI/Settings.lua`, whose
+Join passes `pages` and `page`. Words are the Butler word table's; the
+old Settings pages stay until step 5.
+
+- Every row writes the key the old page writes. Greens on Your
+  Disenchanter (Off, When It Pays, Always) writes the old
+  `disenchantGreens` and `disenchantAnyPrice`, only the ones that change.
+  No saved key changed name.
+- The lists and pickers are the old page's own, drawn by `OnePages.copy`,
+  a copy of SettingsUI with its own `controls`. SettingsUI's Sync
+  functions, asked by name (a list's own clicks, /bbutler), draw the copy
+  too. `RestockList` and `RuleOrderUI` are copied the same way:
+  RestockList reads `self.settings`, and the order board's rows answer to
+  `board.owner`.
+- A list that grows moves the rows under it down (`Flex` in the file: it
+  notes where every frame on the page sits once the page is built).
+- When: the row's hover says what the picked choice does.
+- Tested in `tools/test_onesettings.lua`: each page builds to its last
+  row, every old row has a place, the folded and picked rows write their
+  keys, a longer list moves the rows under it, and the Order page has its
+  own board. The fake game's frames now answer `GetChildren`.
+
+### The old pages out (step 5, 2026-12-04)
+
+The old Settings window and its pages are gone: `UI/SettingsPages.lua`
+(and its TOC line) and the page code in `UI/Settings.lua`. What stays in
+`UI/Settings.lua`: `SETTING_KEYS`, `RestoreDefaults` (the "Butler
+Settings:" Set Default on All Addons, Panels), the Window Locations
+helpers, the list helpers and Sync functions that `OnePages.copy` draws
+with (`CharacterPicker` through `SyncLists`), the game's AddOns options
+entry, the slash commands, `WriteShared` and the Join.
+
+- `SettingsUI:Show(pageKey)` opens the one window on Butler's pages. Old
+  page names map through `SettingsUI.OLD_PAGES`: `selling` is Errands,
+  `general` is Panels, `tooltips`, `all` and `about` open All Addons; a
+  new page's own key (`order`, `keep`) opens that page. `Hide`,
+  `IsShown`, `Toggle` and `ShowAllAddons` ask the one window, and
+  `Refresh` calls `OneSettings:Refresh()`.
+- Settings is no longer a Butler tab window. The tab strip's Settings tab
+  (`ButlerTabs:Open("settings")`) opens the one window, keeps the tab
+  showing lit, and shows Your Bags when the one window would be empty.
+  The Order button on the bags opens `SettingsUI:Show("order")`.
+- `Widgets.FitStepper` (the bag and bank size steppers) moved from the old
+  pages into `UI/Widgets.lua`.
+- `UI/OneSettings.lua` is FILE_VERSION 3: `Window:Open` shows the window
+  before it picks the addon and page. Butler's lists skip a hidden
+  window, so on the first open they were drawn empty until the next
+  change (guarded in `tools/test_keepacross.lua`). Version 2 moved Sister
+  Addons to All Addons, What's New, and added `OneSettings:Refresh()`.
+- Set Default still leaves `kindRules` and `bankAltKinds` alone, as the
+  old pages did.
+- Tests reach rows through `env.SettingsRows`, `env.SettingsControl`,
+  `env.SettingsFind` (a chip or button by its words) and
+  `env.ListControls` (the copy's list controls) in `tools/testenv.lua`.
+  `tools/test_settingsscroll.lua` went with the old window.
+
+## Fewer extra lines on six screens (2026-12-04)
+
+The owner approved these from mockups on 2026-12-04 and asked for them built.
+
+- Bags: the foot reads `Free: N`, `Gold:` and `All Characters:` (labels
+  muted, values bright; the free count keeps its warning color). Bag group
+  heads say `Free: N`. The Alt + right-click line is the last line of a
+  bag item's hover (`BagWindow:AddAltHint`), not a line under the bags.
+  `Move to Bank` is in Title Case everywhere it shows.
+- Bank: `Empty Slots` in Title Case; `Free: N` by the bag slots, on the
+  empty group and in bag slot hovers.
+- Right Now: a step's second line keeps one fact (`Worth:`, `Cost:`,
+  `Free:`). Extra words go in the step's `hover` field, shown by `UI:Enter`.
+  The bank step has no second line.
+- Set Up Butler (`UI/QuickSetup.lua`): one-sentence intro, Title Case
+  column names with the old grey lines on their hovers, switches
+  (`Vendors:`, `Mailboxes:`, `The Bank:`, `Slim Bar:`), the Settings line on
+  Later's hover. A column's line shows only "Blackthornes Tradeskills isn't
+  loaded."
+- Keep in Your Bags (`UI/RestockList.lua`): the "This character" note is
+  gone; the section name's hover says "For this character only."
+- Mail picker: `Last Mailed` and `Your Characters`. Rule Order: Title Case
+  headings one size up, no Change the Order heading or help; the help is on
+  Your Order's hover and the buttons sit at the top of the second column.

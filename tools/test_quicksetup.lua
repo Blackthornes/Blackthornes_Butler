@@ -140,6 +140,25 @@ suite.check("no Tradeskills at all: still wanted", ns.QuickSetup:Wanted())
 ns.QuickSetup:Show()
 suite.check("it shows", ns.QuickSetup:IsShown())
 
+-- The card's look (approved 2026-12-04): one sentence on top, Title Case
+-- names whose hovers hold the old grey lines, switches, the Settings line
+-- on Later's hover, and a line under a column only to say why it can't be set.
+ns = Fresh()
+Setup = ns.QuickSetup
+Setup:Show()
+suite.check("the intro is one sentence", Setup.intro:GetText() == "Three quick choices and Butler is ready.")
+suite.check("names in Title Case without numbers", Setup.bankColumn.heading:GetText() == "Bank Alt"
+    and Setup.enchanterColumn.heading:GetText() == "Disenchanter"
+    and Setup.placesColumn.heading:GetText() == "Where Butler Shows Up")
+suite.check("the grey line moves to the name's hover",
+    Setup.bankColumn.hover == "The character who stores your spare cloth, herbs and ore."
+    and Setup.bankColumn.line:GetText() == "")
+suite.check("switches, not check boxes", Setup.atVendor.isSwitch and Setup.atMailbox.isSwitch
+    and Setup.atBank.isSwitch and Setup.bar.isSwitch)
+suite.check("Slim Bar: with the old words on its hover", Setup.bar.rowLabel:GetText() == "Slim Bar:"
+    and Setup.bar.hover == "Slim bar under the game's window")
+suite.check("the Settings line on Later's hover", Setup.laterHover == "Change them any time in Settings.")
+
 -- German loads every word.
 local de = env.Load("deDE")
 env.Enable(de)

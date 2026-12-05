@@ -106,8 +106,7 @@ suite.check("and chat says how many", env.ChatText():find("Added 2 crafts to you
     env.ChatText())
 
 -- 6. Settings and the command agree.
-ns.SettingsUI:Show()
-local box = ns.SettingsUI.controls.craftPays
+local box = env.SettingsControl(ns, "butler", "errands", "Craft When It Pays More:")
 suite.check("the box shows it ticked", box:GetChecked())
 box:GetScript("OnClick")(box)
 suite.check("unticking turns it off", ns.db.craftPays == false)

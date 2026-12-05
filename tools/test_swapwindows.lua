@@ -3,13 +3,12 @@
 -- it, 2026-11-19).
 --
 -- What must hold:
---   1. The Butler window and Settings carry a join gem; the one window a
---      split gem.
+--   1. The Butler window carries a join gem; the one window a split gem.
 --   2. Split from the one window on All Characters: the one window closes
---      and Butler opens on its own on All Characters; the One Window box
---      reads unticked.
---   3. Join from the own Settings window: the one window opens on Butler,
---      still on Settings, and the box reads ticked.
+--      and Butler opens on its own on All Characters; the One Window
+--      switch reads off.
+--   3. Join from the Butler window: the one window opens on Butler, still
+--      on All Characters, and the switch reads on.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("swapwindows")
@@ -39,14 +38,12 @@ local function Gem(frame) return frame and rawget(frame, "blackthornesSwap") end
 SW.SetOn(true)
 Tabs:Open("all")
 HidesLikeTheGame(hub.frame)
+HidesLikeTheGame(UI.frame)
 local oneGem = Gem(hub.frame)
 suite.check("the one window has the split gem", oneGem and rawget(oneGem, "join") == false)
-SettingsUI:Build()
-for _, window in ipairs({ UI, SettingsUI }) do
-    local gem = Gem(window.frame)
-    suite.check("each window has the join gem", gem and rawget(gem, "join") == true
-        and rawget(gem, "swapKey") == "butler")
-end
+local butlerGem = Gem(UI.frame)
+suite.check("the Butler window has the join gem", butlerGem and rawget(butlerGem, "join") == true
+    and rawget(butlerGem, "swapKey") == "butler")
 suite.check("on All Characters in the one window", Tabs:Hosted() and Tabs:Current() == "all")
 
 -- 2.
@@ -56,20 +53,19 @@ suite.check("the one window closed", not hub.frame:IsShown())
 suite.check("Butler opens on its own", not Tabs:Hosted() and UI.frame:IsShown()
     and UI.frame:GetParent() ~= hub.frame.area)
 suite.check("on the same tab", Tabs:Current() == "all")
-Tabs:Open("settings")
-SettingsUI:Refresh()
-suite.check("the One Window box reads unticked", SettingsUI.controls.oneWindow:GetChecked() == false)
+local oneSwitch = env.SettingsControl(ns, "all", "panels", "All Addons in One Window:")
+suite.check("the One Window switch reads off", oneSwitch and oneSwitch:GetChecked() == false)
+SettingsUI:Hide()
 
 -- 3.
-suite.check("Settings is up on its own", Tabs:Current() == "settings" and not Tabs:Hosted())
-local settingsGem = Gem(SettingsUI.frame)
-settingsGem:GetScript("OnClick")(settingsGem)
+butlerGem:GetScript("OnClick")(butlerGem)
 suite.check("join: the choice is on", SW.On() and ns.db.oneWindow == true)
 suite.check("the one window opens on Butler", hub.frame:IsShown() and hub.current == hub.entries.butler)
-suite.check("still on Settings, inside it", Tabs:Hosted() and Tabs:Current() == "settings"
-    and SettingsUI.frame:GetParent() == hub.frame.area)
-SettingsUI:Refresh()
-suite.check("the One Window box reads ticked", SettingsUI.controls.oneWindow:GetChecked() == true)
+suite.check("still on All Characters, inside it", Tabs:Hosted() and Tabs:Current() == "all"
+    and UI.frame:GetParent() == hub.frame.area)
+oneSwitch = env.SettingsControl(ns, "all", "panels", "All Addons in One Window:")
+suite.check("the One Window switch reads on", oneSwitch and oneSwitch:GetChecked() == true)
+SettingsUI:Hide()
 
 SW.SetOn(false)
 _G.BlackthornesWindow = nil

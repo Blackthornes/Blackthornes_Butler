@@ -64,13 +64,14 @@ UI\SharedChoices.lua
 UI\ButlerTabs.lua
 UI\About.lua
 UI\WhatsNew.lua
-UI\SettingsPages.lua
 UI\RuleOrder.lua
 UI\SharedMinimap.lua
 UI\SharedWindow.lua
+UI\OneSettings.lua
 UI\Minimap.lua
 UI\TooltipShift.lua
 UI\TooltipBlock.lua
+UI\SettingsOnePages.lua
 UI\Settings.lua
 UI\GoldGoals.lua
 UI\MainWindow.lua

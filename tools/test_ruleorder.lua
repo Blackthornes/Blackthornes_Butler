@@ -103,8 +103,10 @@ suite.check("the saved table itself is untouched", ns.db.ruleOrder[2] == "bogus"
 Verdicts:SetDefault()
 
 -- The board: open the Order page and drag a rule.
-local SettingsUI, RuleOrderUI = ns.SettingsUI, ns.RuleOrderUI
-SettingsUI:Show()
+local SettingsUI = ns.SettingsUI
+SettingsUI:Show("order")
+-- The one Settings window draws a copy of the board (UI/SettingsOnePages.lua).
+local RuleOrderUI = ns.OnePages.board
 suite.check("the board is built", RuleOrderUI.board ~= nil and RuleOrderUI.rows.greys ~= nil)
 local board = RuleOrderUI.board
 board._left, board._top = 0, 600
@@ -158,6 +160,14 @@ Verdicts:SetOrder(Moved("greys", "goals"))
 SlashCmdList.BLACKTHORNESBUTLER("order default")
 suite.check("the command puts the usual order back", Verdicts:IsDefaultOrder())
 suite.check("and says so", env.ChatText():find("usual order again", 1, true) ~= nil)
+
+-- The board's look (approved 2026-12-04): Title Case headings, no Change
+-- the Order heading or help line, the help on Your Order's hover.
+suite.check("Your Order carries the help on its hover", RuleOrderUI.orderHeading
+    and RuleOrderUI.orderHeading:GetText() == "Your Order"
+    and RuleOrderUI.orderHeading.hover == "The first rule that fits an item decides what Butler says.")
+suite.check("no capital headings in the search words", not board.words:find("ALWAYS FIRST", 1, true)
+    and board.words:find("Always First", 1, true) ~= nil)
 
 _G.BlackthornesFarmer, _G.BlackthornesEquipment = nil, nil
 suite.done()

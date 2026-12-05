@@ -118,7 +118,7 @@ do
     local function Last(list) return list[#list] end
     ns.db.bagEmptySlots = { todo = false, type = false, grid = false }
     local last = Last(BagView:Sections("todo"))
-    suite.check("What To Do ends with EMPTY SLOTS", last.key == "empty" and last.label == "EMPTY SLOTS")
+    suite.check("What To Do ends with EMPTY SLOTS", last.key == "empty" and last.label == "Empty Slots")
     suite.check("holding only the empty slots", last.places[1] and last.places[1].entry == nil)
     suite.check("Item Type ends with them too", Last(BagView:Sections("type")).key == "empty")
     local grid = BagView:Sections("grid")
@@ -199,10 +199,10 @@ suite.check("Item Level on Gear can be turned off", ns.db.bagItemLevel == false 
 BagView:SetNewGlowOn(false)
 suite.check("New Item Glow can be turned off", ns.db.bagNewGlow == false and not BagView:NewGlowOn())
 
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
-suite.check("Settings has the Use Butler Bags box", controls.bagWindow ~= nil)
-suite.check("and it shows what is saved", controls.bagWindow:GetChecked() == true)
+local bagSwitch = env.SettingsControl(ns, "butler", "panels", "Use Butler Bags:")
+suite.check("Settings has the Use Butler Bags switch", bagSwitch ~= nil)
+suite.check("and it shows what is saved", bagSwitch:GetChecked() == true)
+ns.SettingsUI:Hide()
 
 -- Every way of laying it out draws without a fault, in each tab.
 for _, groupBy in ipairs({ "todo", "type", "grid" }) do
@@ -302,7 +302,7 @@ do
     suite.check("and no leading zeros", ns.Items.FormatCoins(180797):find("18|T", 1, true) == 1
         and ns.Items.FormatCoins(180797):find("  7|T", 1, true) ~= nil
         and ns.Items.FormatCoins(5):find("^5|T") ~= nil)
-    suite.check("and every character's after it", all:find("All characters: ", 1, true) == 1)
+    suite.check("and every character's after it", all:find("All Characters: ", 1, true) == 1)
     suite.check("adding the purse to the others", BagView.Gold() == 1864050)
     ns.Errands.Holdings = function() return nil end
     BagWindow:UpdateFoot()

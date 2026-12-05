@@ -298,9 +298,8 @@ local DEFAULTS = {
     minimapGap = 16, -- kept to match the others' saves; the button sits on the ring
     minimapHidden = false,
 
-    -- The settings window (UI/SettingsPages.lua): its words under every row
-    -- rather than in tooltips, and Tradeskills' Text size. The page it was
-    -- left on is settingsPage, which has no default.
+    -- The old settings window's words under every row (kept, never read
+    -- since the one Settings window), and Tradeskills' Text size.
     settingsDescriptions = false,
     textSize = "normal",
 
@@ -364,6 +363,10 @@ local DEFAULTS = {
     -- Butler's verdict as the last line on the tooltips of carried items
     -- (UI/VerdictTip.lua, the owner said yes 2026-10-13). Never rename it.
     verdictTip = true,
+    -- Butler's answer beside the item's name on the tooltip's first line
+    -- (UI/VerdictTip.lua, the owner said build it 2026-12-04). Off unless
+    -- turned on. Never rename it.
+    verdictTop = false,
     -- A small can on the item worth the least while the bags are full
     -- (UI/Trash.lua, the owner asked 2026-10-13). Never rename it.
     trashCan = true,

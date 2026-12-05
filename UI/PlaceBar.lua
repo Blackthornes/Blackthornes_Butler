@@ -115,7 +115,7 @@ function Bar:Build()
         if message then ns.Print(message) end
     end, { height = 22, primary = true })
     self.mail.tooltipText = L["Fills in the mail for you. Check it, then press Send."]
-    self.toBank = Widgets.CreateButton(frame, L["Move to bank"], Run(ns.Errands.MoveToBank),
+    self.toBank = Widgets.CreateButton(frame, L["Move to Bank"], Run(ns.Errands.MoveToBank),
         { height = 22, primary = true })
     self.toBank.tooltipText = L["Puts your Always bank items in the bank."]
     self.fromBank = Widgets.CreateButton(frame, L["Take from bank"], Run(ns.Errands.TakeFromBank),
@@ -399,5 +399,5 @@ ns.RegisterCommand("bar", L["show or hide the Butler bar under vendors, mailboxe
         Bar:SetOn(not Bar:IsOn())
     end
     ns.Print(Bar:IsOn() and L["Butler bar on."] or L["Butler bar off."])
-    if ns.SettingsUI and ns.SettingsUI.Refresh and ns.SettingsUI.frame then ns.SettingsUI:Refresh() end
+    if ns.SettingsUI and ns.SettingsUI.Refresh then ns.SettingsUI:Refresh() end
 end)

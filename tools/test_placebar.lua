@@ -94,10 +94,11 @@ Bar:SetOn(false)
 
 -- The Settings row.
 ns.HandleSlash("settings")
-local box = ns.SettingsUI.controls.placeBar
+local box = env.SettingsControl(ns, "butler", "errands", "Butler Bar:")
 suite.check("Settings has the tick, unticked", box ~= nil and not box:GetChecked())
 
 ns.HandleSlash("bar on")
+ns.OneSettings:Refresh()
 suite.check("/bbutler bar on ticks it", Bar:IsOn() and box:GetChecked())
 ns.HandleSlash("bar off")
 suite.check("/bbutler bar off unticks it", not Bar:IsOn())

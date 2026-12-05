@@ -41,29 +41,25 @@ local said = 0
 local say = UI.Say
 UI.Say = function(...) said = said + 1 end
 Tabs:Open("settings")
-suite.check("Settings opens", SettingsUI.frame:IsShown())
-suite.check("and the bags step aside", not UI.frame:IsShown())
-suite.check("in their place", ns.db.windowLeft == 200 and ns.db.windowTop == 700)
-local width, height = Tabs:Size()
-suite.check("at the shared size", SettingsUI.frame:GetWidth() == width and SettingsUI.frame:GetHeight() == height
-    and UI.frame:GetWidth() == width, SettingsUI.frame:GetWidth(), width)
-suite.check("Settings is lit on its own strip", SettingsUI.tabStrip and SettingsUI.tabStrip.selected == "settings")
-suite.check("one tab up", Tabs:Current() == "settings")
+suite.check("the Settings tab opens the one Settings window", SettingsUI:IsShown()
+    and ns.OneSettings.Window.addon == "butler")
+suite.check("and Your Bags stays, still lit", UI.frame:IsShown() and UI.tabStrip.selected == "bags")
+suite.check("one tab up", Tabs:Current() == "bags")
+SettingsUI:Hide()
 
 -- 3.
 suite.check("stepping over said nothing", said == 0, said)
 Tabs:Open("all")
 suite.check("All Characters opens", UI.frame:IsShown() and UI.view == "all")
-suite.check("and Settings steps aside", not SettingsUI.frame:IsShown())
 suite.check("lit on the strip", UI.tabStrip.selected == "all")
 suite.check("still nothing said", said == 0, said)
 UI.Say = say
 
 -- The minimap's right-click still opens Settings, and again closes it.
 SettingsUI:Toggle()
-suite.check("Settings opens from the minimap", SettingsUI.frame:IsShown() and not UI.frame:IsShown())
+suite.check("Settings opens from the minimap", SettingsUI:IsShown())
 SettingsUI:Toggle()
-suite.check("and closes", not SettingsUI.frame:IsShown())
+suite.check("and closes", not SettingsUI:IsShown())
 
 -- 4.
 suite.check("no Settings button in the header", rawget(UI, "settingsButton") == nil)

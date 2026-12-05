@@ -134,16 +134,16 @@ _G.BlackthornesTS = nil
 
 -- 5.
 ns.HandleSlash("settings")
-local stepper = ns.SettingsUI.controls.tooltipLines
-local vendorBox = ns.SettingsUI.controls.vendorPrice
+local stepper = env.SettingsControl(ns, "all", "tooltips", "Tooltip Lines:")
+local vendorBox = env.SettingsFind(ns, "all", "tooltips", "Vendor Price")
 suite.check("Settings shows it Always", stepper:GetValue() == ns.TooltipShift.ALWAYS and vendorBox:GetChecked())
-stepper:Pick(stepper:GetValue() - 1)
+stepper.choose(stepper:GetValue() - 1)
 lines = Hover(2320)
 suite.check("Shift holds it back", #lines == 1 and (lines[1] or ""):find("Shift") ~= nil, tostring(lines[1]))
-stepper:Pick(stepper:GetValue() - 1)
+stepper.choose(stepper:GetValue() - 1)
 suite.check("Off turns it off", ns.db.vendorPrice == false and #Hover(2320) == 0)
-stepper:Pick(stepper:GetValue() + 1)
-stepper:Pick(stepper:GetValue() + 1)
+stepper.choose(stepper:GetValue() + 1)
+stepper.choose(stepper:GetValue() + 1)
 suite.check("Always turns it back on", ns.db.vendorPrice == true and #Hover(2320) == 3)
 
 suite.check("the probe counts what it learned", VendorPrices:ProbeText():find("^2 learned") ~= nil,

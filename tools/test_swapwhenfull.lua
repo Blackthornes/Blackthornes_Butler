@@ -74,7 +74,7 @@ Open({ { id = 801, name = "Ringed Helm", quality = 2 } })
 suite.check("off unless ticked", ns.db.swapWhenFull ~= true and not Showing())
 env.Fire("LOOT_CLOSED")
 ns.HandleSlash("settings")
-local box = ns.SettingsUI.controls.swapWhenFull
+local box = env.SettingsFind(ns, "butler", "panels", "Swap When Full")
 suite.check("Settings has the box, unticked", box ~= nil and not box:GetChecked())
 box:GetScript("OnClick")(box)
 suite.check("ticking it turns it on", ns.db.swapWhenFull == true)

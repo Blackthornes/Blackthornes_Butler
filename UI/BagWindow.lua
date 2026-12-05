@@ -21,6 +21,12 @@ local L = ns.L
 local BagWindow = ns.NewModule("BagWindow")
 
 local Theme = ns.Theme
+
+-- A value in the Theme's text color, inside a line drawn in muted.
+local function Bright(value)
+    local r, g, b = Theme.Unpack("text")
+    return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, tostring(value))
+end
 local Widgets = ns.Widgets
 local Items = ns.Items
 
@@ -30,9 +36,6 @@ local PADDING = 18
 local EDGE_PAD = 11
 local SORT_RIGHT = 32   -- clear of the close gem in the top right corner
 local FOOT = 40
--- The free count's size over large: well above the foot's other words, so
--- it reads at a glance.
-BagWindow.FREE_SIZE_UP = 6
 -- One step under the game's own pop-ups. The box that splits a stack, the
 -- "Delete this item?" box and the like sit in DIALOG, and a click on a
 -- square brings this window to the front of its layer, so in DIALOG it
@@ -677,7 +680,7 @@ function BagWindow:BuildHeader()
         format = function(v) return ns.BagView.GROUP_WORDS[ns.BagView.GROUPS[v]] end,
         onChange = function(v) ns.BagView:SetGroupBy(ns.BagView.GROUPS[v]) end,
     })
-    if ns.SettingsPages and ns.SettingsPages.FitStepper then ns.SettingsPages.FitStepper(group, words) end
+    Widgets.FitStepper(group, words)
     group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -52)
     self.groupStepper = group
 
@@ -841,12 +844,13 @@ end
 --- top right, on the tabs' row, clear of the close gem.
 function BagWindow:BuildFoot()
     local frame = self.frame
-    local free = Theme.CreateLabel(frame, Theme.sizes.large + BagWindow.FREE_SIZE_UP, "text")
+    -- Each as Label: Value, the labels dim and the values bright.
+    local free = Theme.CreateLabel(frame, "normal", "muted")
     free:SetPoint("BOTTOMLEFT", PADDING, 11)
     self.freeLabel = free
 
     -- This character's gold first and brighter, the total after it.
-    local mine = Theme.CreateLabel(frame, "normal", "text")
+    local mine = Theme.CreateLabel(frame, "normal", "muted")
     mine:SetPoint("LEFT", free, "RIGHT", 16, 0)
     self.myGoldLabel = mine
 
@@ -860,45 +864,17 @@ function BagWindow:BuildFoot()
     sort:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -EDGE_PAD - 6)
     self.sortButton = sort
     sort:SetShown(BagWindow.CanSort())
-
-    -- How to choose for one item from here: a small dim line, Bags tab only.
-    local hint = Theme.CreateLabel(frame, "small", "muted")
-    hint:SetText(L["Alt + right-click an item to choose what Butler does with it."])
-    if hint.SetWordWrap then hint:SetWordWrap(true) end
-    self.hintLabel = hint
 end
 
--- Room the hint needs beside the gold before it takes a line of its own.
-BagWindow.HINT_ROOM = 150
+-- How to choose for one item from here: the last line of a bag item's
+-- hover, Bags tab only.
+BagWindow.ALT_HINT = "Alt + right-click to choose what Butler does with it."
 
---- Beside the gold on the right when it fits in two lines, else on a line
---- of its own under the gold, which moves up to make room.
-function BagWindow:PlaceHint()
-    local hint, gold, mine = self.hintLabel, self.goldLabel, self.myGoldLabel
-    if not hint then return end
-    local frame = self.frame
-    local shown = (self.tab or "bags") == "bags"
-    hint:SetShown(shown)
-    local width = tonumber(frame:GetWidth()) or WIDTH
-    local used = PADDING + Theme.TextWidth(Theme.sizes.large + BagWindow.FREE_SIZE_UP, self.freeLabel:GetText() or "") + 16
-        + Theme.TextWidth("normal", mine:GetText() or "") + 16
-        + Theme.TextWidth("small", gold:GetText() or "") + 16
-    local room = width - PADDING - used
-    hint:ClearAllPoints()
-    mine:ClearAllPoints()
-    if not shown or room >= BagWindow.HINT_ROOM then
-        mine:SetPoint("LEFT", self.freeLabel, "RIGHT", 16, 0)
-        if shown then
-            hint:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING, 8)
-            hint:SetWidth(room)
-            if hint.SetJustifyH then hint:SetJustifyH("RIGHT") end
-        end
-    else
-        mine:SetPoint("BOTTOMLEFT", self.freeLabel, "BOTTOMRIGHT", 16, 12)
-        hint:SetPoint("TOPLEFT", mine, "BOTTOMLEFT", 0, -2)
-        hint:SetPoint("RIGHT", frame, "RIGHT", -PADDING, 0)
-        if hint.SetJustifyH then hint:SetJustifyH("LEFT") end
-    end
+function BagWindow:AddAltHint(owner)
+    if (self.tab or "bags") ~= "bags" or not GameTooltip:IsOwned(owner) then return false end
+    GameTooltip:AddLine(L["Alt + right-click to choose what Butler does with it."], Theme.Unpack("muted"))
+    GameTooltip:Show()
+    return true
 end
 
 
@@ -927,18 +903,19 @@ end
 
 function BagWindow:UpdateFoot()
     local free = ns.BagView.Free()
-    self.freeLabel:SetText(free and L.Format("%d free", free) or "")
+    -- Label: Value, the label dim and the count in its warning color.
+    local count = free and tostring(free) or ""
     if free and ns.FreeSpace then
         local color = ns.FreeSpace.COLORS[ns.FreeSpace.Level(free)]
-        self.freeLabel:SetTextColor(color[1], color[2], color[3])
+        count = string.format("|cff%02x%02x%02x%d|r", color[1] * 255, color[2] * 255, color[3] * 255, free)
     end
+    self.freeLabel:SetText(free and L.Format("Free: %s", count) or "")
     local mine = ns.BagView.MyGold()
-    self.myGoldLabel:SetText(mine and L.Format("Gold: %s", Items.FormatCoins(mine)) or "")
+    self.myGoldLabel:SetText(mine and L.Format("Gold: %s", Bright(Items.FormatCoins(mine))) or "")
     local gold = ns.BagView.Gold()
-    self.goldLabel:SetText(gold and L.Format("All characters: %s", Items.FormatCoins(gold)) or "")
+    self.goldLabel:SetText(gold and L.Format("All Characters: %s", Items.FormatCoins(gold)) or "")
     self.sortButton:SetShown(BagWindow.CanSort() and self.tab == "bags")
     if self.sortButton.SetEnabled then self.sortButton:SetEnabled(not InCombat()) end
-    self:PlaceHint()
 end
 
 --------------------------------------------------------------------------------
@@ -1151,6 +1128,7 @@ local function MakeButton(bag, slot)
     button:HookScript("OnEnter", function(self)
         -- Quick marks: the square under the mouse, for the keys.
         if ns.QuickMarks then ns.QuickMarks:Hover(self, self.bfrBag, self.bfrSlot) end
+        BagWindow:AddAltHint(self)
         local entry = ns.Bags.slots[self.bfrBag .. ":" .. self.bfrSlot]
         if entry and BagWindow.newShown and BagWindow.newShown[self] then
             if ns.BagView:Saw(entry) then
@@ -1262,11 +1240,13 @@ end
 
 -- The coin is for vendor items only; an item for the auction house gets no
 -- mark (the To Sell chip still finds both).
-local MARK_ORDER = { "quest", "upgrade", "backup", "goal", "craft", "mail", "vendor" }
+local MARK_ORDER = { "quest", "upgrade", "backup", "goal", "craft", "mail", "vendor", "keep" }
 -- Equipment's backup weapon set: crossed swords in blue, as Equipment's own
 -- bag squares wear them (2026-11-27).
 BagWindow.SWORDS = "Interface\\WorldStateFrame\\CombatSwords"
 BagWindow.SWORDS_COLOR = { 0.43, 0.7, 1 }
+--- Items the player marked Keep: the game's lock, tinted gold (2026-12-04).
+BagWindow.LOCK = "Interface\\PetBattles\\PetBattle-LockIcon"
 
 local ShowMark
 -- The game's own bag squares wear the same marks (UI/BagMarks.lua).
@@ -1282,6 +1262,11 @@ function ShowMark(texture, kind)
         local c = BagWindow.SWORDS_COLOR
         pcall(texture.SetDesaturated, texture, true)
         pcall(texture.SetVertexColor, texture, c[1], c[2], c[3])
+    elseif kind == "keep" then
+        texture:SetTexture(BagWindow.LOCK)
+        texture:SetTexCoord(0, 1, 0, 1)
+        pcall(texture.SetDesaturated, texture, true)
+        pcall(texture.SetVertexColor, texture, Theme.Unpack("accent"))
     elseif kind == "upgrade" then
         local ok = texture.SetAtlas and pcall(texture.SetAtlas, texture, "bags-greenarrow")
         if not ok then
@@ -1480,9 +1465,9 @@ function BagWindow:HeadingButton(kind)
     if kind == "mail" then
         button = Widgets.CreateButton(self.content, L["Fill Mail"], Run(ns.Errands.FillMail), { height = 18, primary = true })
     else
-        button = Widgets.CreateButton(self.content, L["Move to bank"], Run(ns.Errands.MoveToBank), { height = 18, primary = true })
+        button = Widgets.CreateButton(self.content, L["Move to Bank"], Run(ns.Errands.MoveToBank), { height = 18, primary = true })
     end
-    button:SetWidth(Theme.TextWidth("small", kind == "mail" and L["Fill Mail"] or L["Move to bank"]) + 24)
+    button:SetWidth(Theme.TextWidth("small", kind == "mail" and L["Fill Mail"] or L["Move to Bank"]) + 24)
     button:Hide()
     self.headingButtons[kind] = button
     return button
@@ -1602,7 +1587,7 @@ function BagWindow:DrawBags(width, search)
             heading.nameLabel:SetText(section.label)
             heading.countLabel:SetText(tostring(#section.places))
             if section.bag then
-                heading.worthLabel:SetText(L.Format("%d free", section.free or 0))
+                heading.worthLabel:SetText(L.Format("Free: %s", section.free or 0))
             else
                 heading.worthLabel:SetText(section.worth and Items.FormatMoney(section.worth) or "")
             end
@@ -1837,7 +1822,7 @@ function BagWindow:AddSettings(pages, controls, x)
         format = function(v) return ns.BagView.GROUP_WORDS[ns.BagView.GROUPS[v]] end,
         onChange = function(v) ns.BagView:SetGroupBy(ns.BagView.GROUPS[v]) end,
     })
-    if ns.SettingsPages and ns.SettingsPages.FitStepper then ns.SettingsPages.FitStepper(group, words) end
+    Widgets.FitStepper(group, words)
     group:SetPoint("TOPLEFT", x, -2)
     controls.bagGroupBy = group
 
@@ -1849,7 +1834,7 @@ function BagWindow:AddSettings(pages, controls, x)
         format = function(v) return ns.BagView.SIZE_WORDS[ns.BagView.SIZES[v]] end,
         onChange = function(v) ns.BagView:SetItemSize(ns.BagView.SIZES[v]) end,
     })
-    if ns.SettingsPages and ns.SettingsPages.FitStepper then ns.SettingsPages.FitStepper(size, sizeWords) end
+    Widgets.FitStepper(size, sizeWords)
     size:SetPoint("TOPLEFT", x, -2)
     controls.bagItemSize = size
 

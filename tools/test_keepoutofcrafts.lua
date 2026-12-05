@@ -19,7 +19,7 @@ suite.check("nothing saved before it is set", ns.db.keepOutOfCrafts == nil)
 
 local SettingsUI = ns.SettingsUI
 SettingsUI:Show()
-local switch = SettingsUI.controls.keepOutOfCrafts
+local switch = env.SettingsControl(ns, "butler", "keep", "Don't Craft With Kept Items:")
 suite.check("the Keep page has the switch", switch ~= nil)
 suite.check("shown off", switch and not switch:GetChecked())
 switch:SetChecked(false)
@@ -35,7 +35,8 @@ _G.BlackthornesTS = { KeepHere = { OutOfCraftsSaved = function() return false, a
 suite.check("Tradeskills set last: off", KeepHere:OutOfCrafts() == false)
 SettingsUI:Hide()
 SettingsUI:Show()
-suite.check("the switch shows off", not SettingsUI.controls.keepOutOfCrafts:GetChecked())
+switch = env.SettingsControl(ns, "butler", "keep", "Don't Craft With Kept Items:")
+suite.check("the switch shows off", not switch:GetChecked())
 
 -- Turned on here after that wins back.
 KeepHere:SetOutOfCrafts(true)

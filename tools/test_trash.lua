@@ -149,7 +149,7 @@ bagWindow._scripts.OnShow()
 ns.HandleSlash("trash")
 suite.check("/bbutler trash turns it off", ns.db.trashCan == false and not Showing())
 ns.HandleSlash("settings")
-local box = ns.SettingsUI.controls.trashCan
+local box = env.SettingsFind(ns, "butler", "panels", "Trash Can")
 suite.check("the Settings box shows it off", box ~= nil and not box:GetChecked())
 box:GetScript("OnClick")(box)
 suite.check("ticking it turns it back on", ns.db.trashCan == true and Showing())

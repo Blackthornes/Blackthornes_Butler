@@ -37,8 +37,9 @@ calls must stay stable and are changed in both repos together.
 
 Before every PR, follow `.claude/skills/verify/SKILL.md`: a bug fix starts
 with a test that fails the way the game failed; act the steps out in the
-fake game; run `python tools/check_house_rules.py` (player words, dark glass
-and color numbers outside Theme.lua, lines this change adds) and `python tools/checklist_for_change.py`
+fake game; run `python tools/check_house_rules.py` (player words, labels, dots,
+dark glass, colors, Settings switches, muted sounds and German lines, on
+lines this change adds) and `python tools/checklist_for_change.py`
 (the items in `Docs/change-checklist.md` this change touches). Every PR
 body ends with `Checked:` and `Not checked:` lines. After three failed
 rounds, stop and ask the owner. A miss a diff could have shown gets a
@@ -56,14 +57,17 @@ that touches one.
   readable; nothing is deleted. Ask `Errands:IsMe(name)` right before any
   errand that targets a character, and refuse the one playing. Tested in
   `tools/test_notme.lua`.
+- **Bronze Plate buttons** (the owner, 2026-12-04): every button is a dark
+  metal face in a 1 px edge with gold words; the main one is bronze. Drawn
+  by `Widgets.CreateButton` from Theme keys. See "Bronze Plate buttons
+  (2026-12-04)" in Docs/claude-notes.md.
 - **Every arrow can be put away** (the owner, 2026-11-29): the red close
   gem, taking its waypoint off TomTom or off TomTom's arrow, TomTom
   clearing it on arrival, opening its trainer, and a newer Blackthornes
   arrow taking over forget it for good, with its map marker. Never bring an arrow back the player put away.
 - **Never shorten a character's last name.** Show first and last, made to
   fit by growing or wrapping.
-- **Mute All Sounds.** Every `PlaySound` and `PlaySoundFile` asks
-  `ns.Muted()` first, a new one too. Saved as `muteSounds` and
+- **Mute All Sounds.** `check_house_rules.py` flags a new sound that skips `ns.Muted()`. Saved as `muteSounds` and
   `muteSoundsAt` (never rename).
 - **Window spots.** Windows remember where they were dragged
   (`SharedWindow.KeepSpot(frame, key)`, `windowSpots`,
@@ -141,11 +145,11 @@ Code:
 - `UI/Widgets.lua` 2082 lines, 77 KB: shared widgets.
 - `Logic/Verdicts.lua` 2134 lines, 92 KB: the rules that decide each item.
 - `Logic/Jobs.lua` 1512 lines, 62 KB: jobs on other characters.
-- `UI/Settings.lua` 2050 lines, 88 KB: Settings pages.
+- `UI/Settings.lua` about 1370 lines: saved keys, Set Default, the lists the one Settings window draws, slash commands. `UI/SettingsOnePages.lua`: Butler's pages in the one Settings window.
 - `UI/BagWindow.lua` 1654 lines, 62 KB: the Bags window.
 - `Logic/ClassTraining.lua` 1041 lines, 42 KB: class training.
 - `Logic/Errands.lua` 914 lines, 38 KB: mailbox and bank errands.
 
-Over 800 lines, same rule: `UI/WhatsNew.lua`, `UI/SharedWindow.lua`, `UI/SettingsPages.lua`, `Logic/Travel.lua`.
+Over 800 lines, same rule: `UI/WhatsNew.lua`, `UI/SharedWindow.lua`, `UI/SettingsOnePages.lua`, `Logic/Travel.lua`.
 
-The same file lives in several addons: `UI/SharedWindow.lua`, `UI/WhatsNew.lua`, `UI/SettingsPages.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets). A fix to one belongs in all.
+The same file lives in several addons: `UI/SharedWindow.lua`, `UI/OneSettings.lua` (FILE_VERSION 3, see "One Settings window (2026-12-04)" in Docs/claude-notes.md), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets). A fix to one belongs in all.

@@ -65,7 +65,8 @@ function RightNow:Steps()
         local title = sell.count == 1 and L["Sell 1 item"] or L.Format("Sell %d items", sell.count)
         if atVendor then
             Add({ key = "sell", lit = true, title = title, dock = "sell",
-                detail = L.Format("Worth %s. They stay in Buyback.", Items.FormatMoney(sell.worth or 0)) })
+                detail = L.Format("Worth: %s", Items.FormatMoney(sell.worth or 0)),
+                hover = L["They stay in Buyback."] })
         else
             Add({ key = "sell", lit = false, title = title, detail = L["At the next vendor."] })
         end
@@ -82,7 +83,8 @@ function RightNow:Steps()
             title = L.Format("Buy %d things for your crafts", offer.count)
         end
         Add({ key = "buy", lit = true, title = title,
-            detail = L.Format("For your craft queue. %s in all.", Items.FormatMoney(offer.cost or 0)),
+            detail = L.Format("Cost: %s", Items.FormatMoney(offer.cost or 0)),
+            hover = L["For your craft queue."],
             action = { label = L["Buy"], run = function() ns.Jobs:BuyAtVendor() end } })
     end
 
@@ -111,8 +113,7 @@ function RightNow:Steps()
     if atBank then
         local count = #errands:ToBank()
         if count > 0 then
-            Add({ key = "bank", lit = true, dock = "bank", title = L.Format("Move %d to bank", count),
-                detail = L["Puts your Always bank items in the bank."] })
+            Add({ key = "bank", lit = true, dock = "bank", title = L.Format("Move %d to bank", count) })
         end
     end
 
@@ -120,7 +121,7 @@ function RightNow:Steps()
     local space = ns.FreeSpace and ns.FreeSpace.Read and ns.FreeSpace.Read()
     if space and space.total > 0 and ns.FreeSpace.Level(space.free) ~= "plenty" then
         Add({ key = "space", lit = true, title = L["Bags are nearly full"],
-            detail = L.Format("%d free.", space.free) })
+            detail = L.Format("Free: %s", space.free) })
     end
 
     -- New spells to train.

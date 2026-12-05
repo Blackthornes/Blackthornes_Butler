@@ -92,14 +92,14 @@ Verdicts:SetChoice(802, nil)
 Verdicts:SetAlwaysDisenchant(false)
 
 -- 5. Settings and the command agree.
-ns.SettingsUI:Show()
-local box = ns.SettingsUI.controls.disenchantGreens
-suite.check("the box shows it ticked", box:GetChecked())
-box:GetScript("OnClick")(box)
-suite.check("unticking turns it off", ns.db.disenchantGreens == false)
+local box = env.SettingsControl(ns, "butler", "errands", "Greens on Your Disenchanter:")
+suite.check("the pick shows When It Pays", box:GetValue() == "pays", tostring(box:GetValue()))
+box.choose("off")
+suite.check("Off turns it off", ns.db.disenchantGreens == false)
 suite.check("and greens go back to their worth", Verdict("Ridge Cleaver") == "auction", Verdict("Ridge Cleaver"))
 ns.HandleSlash("greens")
-suite.check("/bbutler greens alone turns it on", ns.db.disenchantGreens == true and box:GetChecked())
+ns.OneSettings:Refresh()
+suite.check("/bbutler greens alone turns it on", ns.db.disenchantGreens == true and box:GetValue() == "pays")
 ns.HandleSlash("greens off")
 suite.check("/bbutler greens off turns it off", ns.db.disenchantGreens == false)
 

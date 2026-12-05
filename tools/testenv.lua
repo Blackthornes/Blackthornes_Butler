@@ -71,8 +71,25 @@ local function Stub(fields)
     function frame:SetPoint(...) self._point = { ... } end
     function frame:SetAlpha(value) self._alpha = value end
     function frame:GetAlpha() return rawget(self, "_alpha") or 1 end
-    function frame:SetParent(parent) self._parent = parent end
+    -- Children, in the order made or moved in, as the game's GetChildren
+    -- gives them.
+    function frame:SetParent(parent)
+        local before = rawget(self, "_parent")
+        if before == parent then return end
+        if type(before) == "table" and rawget(before, "_children") then
+            for i, child in ipairs(before._children) do
+                if child == self then table.remove(before._children, i) break end
+            end
+        end
+        self._parent = parent
+        if type(parent) == "table" then
+            local kids = rawget(parent, "_children") or {}
+            rawset(parent, "_children", kids)
+            kids[#kids + 1] = self
+        end
+    end
     function frame:GetParent() return rawget(self, "_parent") end
+    function frame:GetChildren() return unpack(rawget(self, "_children") or {}) end
     function frame:GetCenter() return self._cx or 0, self._cy or 0 end
     function frame:GetEffectiveScale() return 1 end
 
@@ -113,6 +130,8 @@ function env.InstallClient()
     -- The arrows' shared table (one Blackthornes arrow at a time) would
     -- carry one suite's arrow into the next.
     _G.BlackthornesArrows = nil
+    -- The one Settings window's sign-up list, likewise.
+    _G.BlackthornesOneSettings = nil
 
     -- A default-sized minimap, and a cursor parked somewhere unambiguous so a
     -- simulated drag lands at a known angle.
@@ -144,7 +163,8 @@ function env.InstallClient()
     _G.InterfaceOptions_AddCategory = nil
 
     _G.CreateFrame = function(_, name, parent)
-        local frame = Stub({ _parent = parent })
+        local frame = Stub()
+        frame:SetParent(parent)
         if name then _G[name] = frame end
         return frame
     end
@@ -349,4 +369,59 @@ function env.NewSuite(name)
     return suite
 end
 
+--- The one Settings window's rows on one of this addon's pages, opened
+--- and read as the player sees them: a list of { label, frame } in order,
+--- and by label the first row with it (row.control is its control).
+function env.SettingsRows(ns, addonKey, pageKey)
+    local One = ns.OneSettings
+    One:Open(addonKey, pageKey)
+    local Window = One.Window
+    Window:ShowPage(addonKey, pageKey)
+    local list, byLabel = {}, {}
+    for _, row in ipairs(Window:Content(addonKey, pageKey).kit.rows) do
+        list[#list + 1] = row
+        if row.label and not byLabel[row.label] then byLabel[row.label] = row.frame end
+    end
+    return byLabel, list
+end
+
+--- One row's control on the one Settings window, by its label.
+function env.SettingsControl(ns, addonKey, pageKey, label)
+    local row = env.SettingsRows(ns, addonKey, pageKey)[label]
+    return row and row.control
+end
+
+--- Every frame under `frame`, its children's children too, in order.
+function env.Descendants(frame, into)
+    into = into or {}
+    if type(frame) ~= "table" or type(rawget(frame, "GetChildren") or frame.GetChildren) ~= "function" then return into end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        into[#into + 1] = child
+        env.Descendants(child, into)
+    end
+    return into
+end
+
+--- Click a switch the way the player does.
+function env.Click(control)
+    local click = control and control:GetScript("OnClick")
+    if click then click(control, "LeftButton") end
+end
+
+--- A frame on one of the one Settings window's pages by the words on it
+--- (a chip or a button, whose label reads `text`), or nil.
+function env.SettingsFind(ns, addonKey, pageKey, text)
+    env.SettingsRows(ns, addonKey, pageKey)
+    local shown = ns.OneSettings.Window:Content(addonKey, pageKey)
+    for _, frame in ipairs(env.Descendants(shown.kit.content)) do
+        local label = rawget(frame, "label")
+        if type(label) == "table" and label.GetText and label:GetText() == text then return frame end
+    end
+end
+
+--- The old lists' controls, kept by the copy of SettingsUI that draws them
+--- on Butler's pages (UI/SettingsOnePages.lua).
+function env.ListControls(ns)
+    return ns.OnePages.Copy().controls
+end
 return env
