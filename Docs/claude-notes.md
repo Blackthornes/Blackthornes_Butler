@@ -3348,6 +3348,15 @@ it borrowed:
 The item menu's Mail page now shows for anything not soulbound. Tested in
 `tools/test_mailfill.lua` and `tools/test_errands.lua`.
 
+Mailing with a controller (2026-12-05): `MailFill:Fill` clicked the Send
+Mail tab through `MailFrameTab_OnClick`, which in controller mode hands the
+controller focus to the mail. From our code that broke jump and interact
+once the mailbox closed (SetPreferredGamepadInteractTarget refused).
+`MailFill.OpenSendTab` skips the click when the tab already shows and never
+clicks in controller mode; the fill then says "open the Send Mail tab
+first". Tradeskills' `QueueMail:Fill` got the same fix. Tested in
+`tools/test_mailfill.lua`.
+
 ## Marks per character (2026-11-22)
 
 A player found that a mark made on one character changed on the other: the
