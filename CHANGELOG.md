@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.36.2
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** On a controller, the mailbox no longer stops jump and interact after Butler sends mail.
+- **Fix.** The lists in Settings scroll all the way down.
+
 ## 1.36.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
