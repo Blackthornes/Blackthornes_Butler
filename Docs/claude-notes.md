@@ -3964,3 +3964,28 @@ had no such label. `tools/test_noforeverlabel.lua` keeps it that way: it
 fails on any quoted string in Core, UI or Logic that holds "Forever",
 outside comments and the About note. The same rule and test are in every
 addon.
+
+## Sent to be broken (2026-12-04)
+
+A player's report: Butler told one character to mail gear to the
+disenchanter, and on the disenchanter the bank alt rule (When "Before
+Everything" takes disenchant too) mailed it on to the bank alt. Nothing
+remembered why it was sent; the Always disenchant list is per character,
+and Your Disenchanter skips the character it names.
+
+- Mail rows sent to be broken carry `forDisenchant` (Always disenchant to
+  the enchanter, Your Disenchanter, and the best price being a disenchant
+  done by the enchanter). Bought to disenchant is not tagged: Tradeskills'
+  own mark already travels with it.
+- When a mail Butler filled goes (`Errands:Sent`), what was attached is
+  written down by `Verdicts:SentToDisenchant(to, items)` under the
+  recipient's GUID (`Errands:KeyOf(name)`); a name with no GUID writes
+  nothing. Saved account wide as
+  `sentToDisenchant[GUID][itemID] = { count, at, held }` (never rename).
+- On that character, the Your Disenchanter rule says Disenchant first
+  (`Verdicts:SentHere`, reusing the step 12 words "Disenchant, about %s"),
+  when it can break the item. Upgrades to wear now still win (Allowed).
+- `Verdicts:SettleSent` runs on each bag change and Groups build: each
+  copy fewer than `held` takes one off the count. Notes last 30 days
+  (`MAILED_KEEP`). No GUID means nothing is read.
+- Tested in `tools/test_senttodisenchant.lua`.
