@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.36.1
+
+Fixes and changes:
+- Butler keeps a recipe that you or a character on your realm and side can learn, even while the skill is too low, instead of telling you to sell it.
+
 ## 1.36.0
 
 - Quest Items is a rule you can drag up or down on the Order page. To move it: 1. Open Butler. 2. Click Settings. 3. Open the Order page. 4. Drag Quest Items.
