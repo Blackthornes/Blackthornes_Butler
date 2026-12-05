@@ -161,5 +161,13 @@ SlashCmdList.BLACKTHORNESBUTLER("order default")
 suite.check("the command puts the usual order back", Verdicts:IsDefaultOrder())
 suite.check("and says so", env.ChatText():find("usual order again", 1, true) ~= nil)
 
+-- The board's look (approved 2026-12-04): Title Case headings, no Change
+-- the Order heading or help line, the help on Your Order's hover.
+suite.check("Your Order carries the help on its hover", RuleOrderUI.orderHeading
+    and RuleOrderUI.orderHeading:GetText() == "Your Order"
+    and RuleOrderUI.orderHeading.hover == "The first rule that fits an item decides what Butler says.")
+suite.check("no capital headings in the search words", not board.words:find("ALWAYS FIRST", 1, true)
+    and board.words:find("Always First", 1, true) ~= nil)
+
 _G.BlackthornesFarmer, _G.BlackthornesEquipment = nil, nil
 suite.done()

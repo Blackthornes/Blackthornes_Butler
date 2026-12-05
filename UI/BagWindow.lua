@@ -21,6 +21,12 @@ local L = ns.L
 local BagWindow = ns.NewModule("BagWindow")
 
 local Theme = ns.Theme
+
+-- A value in the Theme's text color, inside a line drawn in muted.
+local function Bright(value)
+    local r, g, b = Theme.Unpack("text")
+    return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, tostring(value))
+end
 local Widgets = ns.Widgets
 local Items = ns.Items
 
@@ -905,7 +911,7 @@ function BagWindow:UpdateFoot()
     end
     self.freeLabel:SetText(free and L.Format("Free: %s", count) or "")
     local mine = ns.BagView.MyGold()
-    self.myGoldLabel:SetText(mine and L.Format("Gold: %s", "|cffffffff" .. Items.FormatCoins(mine) .. "|r") or "")
+    self.myGoldLabel:SetText(mine and L.Format("Gold: %s", Bright(Items.FormatCoins(mine))) or "")
     local gold = ns.BagView.Gold()
     self.goldLabel:SetText(gold and L.Format("All Characters: %s", Items.FormatCoins(gold)) or "")
     self.sortButton:SetShown(BagWindow.CanSort() and self.tab == "bags")

@@ -27,6 +27,12 @@ local L = ns.L
 local BankWindow = ns.NewModule("BankWindow")
 
 local Theme = ns.Theme
+
+-- A value in the Theme's text color, inside a line drawn in muted.
+local function Bright(value)
+    local r, g, b = Theme.Unpack("text")
+    return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, tostring(value))
+end
 local Widgets = ns.Widgets
 
 local WIDTH = 480
@@ -463,7 +469,7 @@ function BankWindow:DrawFoot(places)
     end
     self.footEnd = #slots > 0 and x - gap or x
     for i = #slots + 1, #tabIcons do tabIcons[i]:Hide() end
-    local text = L.Format("Free: %s", "|cffffffff" .. total .. "|r")
+    local text = L.Format("Free: %s", Bright(total))
     self.freeLabel:SetText(text)
     -- Only where it fits between the bag slots and Game Bank (a long
     -- label in another language); the empty slots heading says it too.

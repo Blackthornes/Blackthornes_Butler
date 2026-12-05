@@ -4136,3 +4136,28 @@ entry, the slash commands, `WriteShared` and the Join.
   `env.SettingsFind` (a chip or button by its words) and
   `env.ListControls` (the copy's list controls) in `tools/testenv.lua`.
   `tools/test_settingsscroll.lua` went with the old window.
+
+## Fewer extra lines on six screens (2026-12-04)
+
+The owner approved these from mockups on 2026-12-04 and asked for them built.
+
+- Bags: the foot reads `Free: N`, `Gold:` and `All Characters:` (labels
+  muted, values bright; the free count keeps its warning color). Bag group
+  heads say `Free: N`. The Alt + right-click line is the last line of a
+  bag item's hover (`BagWindow:AddAltHint`), not a line under the bags.
+  `Move to Bank` is in Title Case everywhere it shows.
+- Bank: `Empty Slots` in Title Case; `Free: N` by the bag slots, on the
+  empty group and in bag slot hovers.
+- Right Now: a step's second line keeps one fact (`Worth:`, `Cost:`,
+  `Free:`). Extra words go in the step's `hover` field, shown by `UI:Enter`.
+  The bank step has no second line.
+- Set Up Butler (`UI/QuickSetup.lua`): one-sentence intro, Title Case
+  column names with the old grey lines on their hovers, switches
+  (`Vendors:`, `Mailboxes:`, `The Bank:`, `Slim Bar:`), the Settings line on
+  Later's hover. A column's line shows only "Blackthornes Tradeskills isn't
+  loaded."
+- Keep in Your Bags (`UI/RestockList.lua`): the "This character" note is
+  gone; the section name's hover says "For this character only."
+- Mail picker: `Last Mailed` and `Your Characters`. Rule Order: Title Case
+  headings one size up, no Change the Order heading or help; the help is on
+  Your Order's hover and the buttons sit at the top of the second column.

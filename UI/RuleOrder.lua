@@ -97,10 +97,24 @@ end
 -- Rows
 --------------------------------------------------------------------------------
 
-local function Heading(board, text, x, y, width)
-    local heading = Theme.CreateLabel(board, "tiny", "accent")
-    heading:SetPoint("TOPLEFT", board, "TOPLEFT", x, -y - 4)
+local function Heading(board, text, x, y, width, hover)
+    local heading = Theme.CreateLabel(board, "small", "accent")
+    heading:SetPoint("TOPLEFT", board, "TOPLEFT", x, -y - 3)
     heading:SetText(text)
+    if hover then
+        local hit = CreateFrame("Frame", nil, board)
+        hit:SetPoint("TOPLEFT", board, "TOPLEFT", x, -y)
+        hit:SetSize(math.min(width, Theme.TextWidth("small", text) + 4), 16)
+        hit:EnableMouse(true)
+        hit:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(text, Theme.Unpack("accent"))
+            GameTooltip:AddLine(hover, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        heading.hover = hover
+    end
     local line = board:CreateTexture(nil, "ARTWORK")
     line:SetPoint("TOPLEFT", board, "TOPLEFT", x, -y - 18)
     line:SetSize(width, 1)
@@ -287,9 +301,9 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
     local ui = self
 
     local SLOT = self.SLOT
-    -- Column one: ALWAYS FIRST, then YOUR ORDER. Column two: the buttons
-    -- across from ALWAYS FIRST, then the rest of the order, then LAST.
-    Heading(board, L["ALWAYS FIRST"], 0, 0, columnWidth)
+    -- Column one: Always First, then Your Order. Column two: the buttons
+    -- across from Always First, then the rest of the order, then Last.
+    Heading(board, L["Always First"], 0, 0, columnWidth)
     self.fixed = {}
     for i, id in ipairs(Verdicts.FIRST) do
         local row = MakeRow(board, id, columnWidth, true)
@@ -298,20 +312,14 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
         self.fixed[#self.fixed + 1] = row
     end
     local orderY = HEADING + #Verdicts.FIRST * SLOT + SECTION_GAP
-    Heading(board, L["YOUR ORDER"], 0, orderY, columnWidth)
+    self.orderHeading = Heading(board, L["Your Order"], 0, orderY, columnWidth,
+        L["The first rule that fits an item decides what Butler says."])
     self.top = orderY + HEADING
-
-    Heading(board, L["CHANGE THE ORDER"], self.secondX, 0, columnWidth)
-    local hint = Theme.CreateLabel(board, "tiny", "muted")
-    hint:SetPoint("TOPLEFT", board, "TOPLEFT", self.secondX, -(HEADING + 2))
-    hint:SetWidth(columnWidth)
-    hint:SetWordWrap(true)
-    hint:SetText(L["Drag a rule to move it. The first rule that fits an item decides what Butler says."])
 
     self.defaultButton = Widgets.CreateButton(board, L["Set Default"], function()
         ui:SetDefault()
     end, { width = math.max(96, Theme.TextWidth("small", L["Set Default"]) + 24), height = 22 })
-    self.defaultButton:SetPoint("TOPLEFT", board, "TOPLEFT", self.secondX, -(HEADING + 34))
+    self.defaultButton:SetPoint("TOPLEFT", board, "TOPLEFT", self.secondX, 0)
     self.undoButton = Widgets.CreateButton(board, L["Undo Move"], function()
         ui:Undo()
     end, { width = math.max(96, Theme.TextWidth("small", L["Undo Move"]) + 24), height = 22 })
@@ -326,7 +334,7 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
     self.mark = mark
 
     self.rows = {}
-    local words = { L["ALWAYS FIRST"], L["YOUR ORDER"], L["LAST"], L["Set Default"] }
+    local words = { L["Always First"], L["Your Order"], L["Last"], L["Set Default"] }
     for id, rule in pairs(self.RULES) do words[#words + 1] = rule[1] end
     for _, id in ipairs(Verdicts.DEFAULT_ORDER) do
         self.rows[id] = MakeRow(board, id, columnWidth, false)
@@ -335,7 +343,7 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
     local count = #Verdicts.DEFAULT_ORDER
     local secondCount = math.max(0, count - self.PER_COLUMN)
     local lastY = self.top + secondCount * SLOT + SECTION_GAP
-    Heading(board, L["LAST"], self.secondX, lastY, columnWidth)
+    Heading(board, L["Last"], self.secondX, lastY, columnWidth)
     for i, id in ipairs(Verdicts.LAST) do
         local row = MakeRow(board, id, columnWidth, true)
         row:SetPoint("TOPLEFT", board, "TOPLEFT", self.secondX, -(lastY + HEADING + (i - 1) * SLOT))
