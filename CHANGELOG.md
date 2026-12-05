@@ -4,6 +4,19 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.35.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **One Settings window.** Settings for all five Blackthornes addons open in one window. To open it: 1. Open Butler. 2. Click Settings. All Addons and Butler are in the left column. Butler's pages are Errands, Keep, Order, Bank Alt, Gold and Panels.
+- **Bronze Plate buttons.** Buttons are dark metal plates with gold words. The main button is bronze.
+- **Butler Beside Item Name.** Butler's answer can sit on the first line of an item tooltip, beside the item's name. It starts off. To turn it on: 1. Open Butler. 2. Click Settings. 3. Open the Tooltips page. 4. Switch on Butler Beside Item Name:.
+- **Keep lock.** Items you marked Keep wear a small gold lock on the bags when Marks on Bags is on.
+- **See-through step box.** The grey lines in the step box are light parchment.
+- **Plainer screens.** Bags, Bank, Right Now, Set Up Butler, Keep in Your Bags, the mail picker and Rule Order show fewer extra lines.
+- **What's New and About.** Both windows have a cleaner top, and Show After Updates and Motion are switches.
+- **Fix.** Items mailed to your disenchanter stay under Disenchant there. Butler no longer tells you to mail them on to the bank alt.
+- **Fix.** Long character names no longer cover the professions on Characters That Get Them and Mail Upgrades to Alts.
 ## 1.34.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

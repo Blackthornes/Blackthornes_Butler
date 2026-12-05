@@ -23,6 +23,18 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.35.0
+
+- Settings for all five addons open in one window. To open it: 1. Open Butler. 2. Click Settings.
+- Buttons are dark metal plates with gold words, and the main button is bronze.
+- Butler's answer can sit beside the item's name on a tooltip. To turn it on: 1. Open Butler. 2. Click Settings. 3. Open the Tooltips page. 4. Switch on Butler Beside Item Name:.
+- Items you marked Keep wear a small gold lock on your bags when Marks on Bags is on.
+- Bags, Bank, Right Now, Set Up Butler and Rule Order show fewer extra lines.
+
+Fixes and changes:
+- Items mailed to your disenchanter stay under Disenchant there. Butler no longer tells you to mail them on to the bank alt.
+- Long character names no longer cover the professions on Characters That Get Them and Mail Upgrades to Alts.
+
 ## 1.34.0
 
 - Right-click a job to take a craft off the queue, forget a mail or clear another character's queue. The first click arms a red Confirm and the second does it. It needs the new Tradeskills.
