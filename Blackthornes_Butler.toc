@@ -107,6 +107,7 @@ Logic\Wishlist.lua
 Logic\Travel.lua
 Logic\ClassTraining.lua
 Logic\TomTom.lua
+Logic\Polestar.lua
 Logic\WayArrow.lua
 Logic\GoldGoals.lua
 Logic\BagView.lua
