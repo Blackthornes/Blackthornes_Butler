@@ -27,6 +27,12 @@ local L = ns.L
 local BankWindow = ns.NewModule("BankWindow")
 
 local Theme = ns.Theme
+
+-- A value in the Theme's text color, inside a line drawn in muted.
+local function Bright(value)
+    local r, g, b = Theme.Unpack("text")
+    return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, tostring(value))
+end
 local Widgets = ns.Widgets
 
 local WIDTH = 480
@@ -149,7 +155,7 @@ function BankWindow:Sections(places)
         if #byType[key].places > 0 then sections[#sections + 1] = byType[key] end
     end
     if #empty > 0 then
-        sections[#sections + 1] = { key = "empty", label = L["EMPTY SLOTS"], places = empty, free = #empty }
+        sections[#sections + 1] = { key = "empty", label = L["Empty Slots"], places = empty, free = #empty }
     end
     return sections
 end
@@ -334,7 +340,7 @@ function BankWindow:BuildFoot()
     label:SetText(L["Bag Slots:"])
     self.bagsLabel = label
 
-    local free = Theme.CreateLabel(frame, "normal", "text", "RIGHT")
+    local free = Theme.CreateLabel(frame, "normal", "muted", "RIGHT")
     free:SetPoint("BOTTOMRIGHT", -PADDING, 13)
     self.freeLabel = free
 
@@ -380,7 +386,7 @@ local function TabIcon(index)
         if not shown or (GameTooltip.NumLines and GameTooltip:NumLines() == 0) then
             GameTooltip:SetText(self.name or L["Bank"], 1, 1, 1)
         end
-        GameTooltip:AddLine(L.Format("%d free", self.free or 0), Theme.Unpack("muted"))
+        GameTooltip:AddLine(L.Format("Free: %s", self.free or 0), Theme.Unpack("muted"))
         GameTooltip:Show()
     end)
     icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -463,12 +469,12 @@ function BankWindow:DrawFoot(places)
     end
     self.footEnd = #slots > 0 and x - gap or x
     for i = #slots + 1, #tabIcons do tabIcons[i]:Hide() end
-    local text = L.Format("%d free", total)
+    local text = L.Format("Free: %s", Bright(total))
     self.freeLabel:SetText(text)
     -- Only where it fits between the bag slots and Game Bank (a long
     -- label in another language); the empty slots heading says it too.
     room = WIDTH - 2 * PADDING - swapWidth - 10 - x
-    self.freeLabel:SetShown(room >= Theme.TextWidth("normal", text) + 8)
+    self.freeLabel:SetShown(room >= Theme.TextWidth("normal", L.Format("Free: %s", total)) + 8)
 end
 
 --------------------------------------------------------------------------------
@@ -650,7 +656,7 @@ function BankWindow:Draw()
             heading:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
             heading.nameLabel:SetText(section.label)
             heading.countLabel:SetText(section.free and "" or tostring(#section.places))
-            heading.rightLabel:SetText(section.free and L.Format("%d free", section.free) or "")
+            heading.rightLabel:SetText(section.free and L.Format("Free: %s", section.free) or "")
             heading:Show()
             if section.key == "trade" and wanted > 0 then
                 local take = self:TakeButton()

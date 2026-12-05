@@ -1,7 +1,7 @@
 -- The name picker on the mail To line (built from a mockup, 2026-11-09).
 --
 -- On the game's Send Mail page, a small Pick button sits right of the To
--- box. A click opens a list: LAST MAILED (the last name this account sent
+-- box. A click opens a list: Last Mailed (the last name this account sent
 -- mail to, from any character) and YOUR CHARACTERS (this realm and side,
 -- whole names, the one playing left out). A click on a name puts it in the
 -- To box and closes the list.
@@ -100,7 +100,7 @@ function Picker:Entries()
     local entries = {}
     local last = self:LastMailed()
     if last then
-        entries[#entries + 1] = { heading = L["LAST MAILED"] }
+        entries[#entries + 1] = { heading = L["Last Mailed"] }
         entries[#entries + 1] = { name = last }
     end
     local names = {}
@@ -112,7 +112,7 @@ function Picker:Entries()
     for _, name in ipairs(names) do
         if type(name) == "string" and name ~= "" then
             if not listed then
-                entries[#entries + 1] = { heading = L["YOUR CHARACTERS"] }
+                entries[#entries + 1] = { heading = L["Your Characters"] }
                 listed = true
             end
             entries[#entries + 1] = { name = name }
