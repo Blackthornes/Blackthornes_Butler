@@ -119,6 +119,66 @@ CT:Data().skipped = {}
 CT:Changed()
 plan = CT:Plan()
 
+-- 2d. A skip covers the whole spell (a player asked, the owner said yes,
+-- 2026-12-06): every rank, now and later, for this character only. Old
+-- one-rank records still count, and Bring Back clears them.
+local told = {}
+_G.BlackthornesEquipment = { ClassTraining = {
+    OwnSkips = function() return nil end,
+    KeepSkip = function() end,
+    KeepLineSkip = function(_, guid, id, at) told[#told + 1] = { guid, id, at } end,
+} }
+level = 6
+CT:Changed()
+suite.check("each rank's line is its first rank", CT:LineOf(4) == 1 and CT:LineOf(2) == 1 and CT:LineOf(3) == 3)
+suite.check("skipping the spell works from any rank", CT:SetLineSkipped(2, true))
+suite.check("it is kept under the first rank", CT:Data().skippedLines["Player-1-AAA"][1] > 0)
+suite.check("Equipment's copy is told", told[1] and told[1][1] == "Player-1-AAA" and told[1][2] == 1 and told[1][3] > 0)
+level = 12
+CT:Changed()
+plan = CT:Plan()
+ids = {}
+for _, spell in ipairs(plan.ready) do ids[#ids + 1] = spell.id end
+suite.check("later ranks stay skipped after a level", table.concat(ids, ",") == "3,6", table.concat(ids, ","))
+suite.check("every rank is skipped", CT:IsSkipped(2) and CT:IsSkipped(4))
+local lines = CT:SkippedLines()
+suite.check("the skipped list names the spell once", #lines == 1 and lines[1].id == 1 and lines[1].name == "Frostbolt")
+local menu = CT:ByLine({ { id = 2, entry = ns.CLASS_SPELLS.MAGE[2] }, { id = 4, entry = ns.CLASS_SPELLS.MAGE[4] },
+    { id = 3, entry = ns.CLASS_SPELLS.MAGE[3] } })
+suite.check("a menu lists each spell once", #menu == 2 and menu[1].id == 1 and menu[2].id == 3)
+suite.check("Train All passes it by too", CT:IsSkipped(4))
+_G.UnitGUID = function(unit) return unit == "npc" and "Creature-0-1-2-3-5498-0000" or "Player-1-BBB" end
+CT:Changed()
+suite.check("another character keeps its own list", not CT:IsSkipped(2) and #CT:SkippedLines() == 0)
+_G.UnitGUID = function() return nil end
+CT:Changed()
+suite.check("nothing is kept when the GUID can't be read", CT:SetLineSkipped(3, true) == false
+    and CT:Data().skippedLines["?"] == nil)
+_G.UnitGUID = function(unit)
+    if unit == "npc" then return "Creature-0-1-2-3-5498-0000" end
+    return "Player-1-AAA"
+end
+-- An old one-rank record still skips that rank and shows in the list.
+CT:Data().skipped["Player-1-AAA"] = { [3] = 100 }
+CT:Changed()
+suite.check("an old one-rank skip still counts", CT:IsSkipped(3) and #CT:SkippedLines() == 2)
+CT:SetLineSkipped(3, false)
+CT:SetLineSkipped(4, false)
+plan = CT:Plan()
+ids = {}
+for _, spell in ipairs(plan.ready) do ids[#ids + 1] = spell.id end
+suite.check("Bring Back clears both", table.concat(ids, ",") == "2,3,4,6" and #CT:SkippedLines() == 0, table.concat(ids, ","))
+-- A gap in the data (Holy Light Rank 5) still joins the line by name.
+local gap = { { 20, 1, 1, "Holy Light" }, { 21, 6, 2, "Holy Light", nil, 20 }, { 22, 30, 5, "Holy Light" },
+    { 23, 6, 0, "Other" } }
+local gapLines = CT.LinesOf(gap)
+suite.check("a gap still joins the line", gapLines[22] == 20 and gapLines[21] == 20 and gapLines[23] == 23)
+_G.BlackthornesEquipment = nil
+CT:Data().skipped = {}
+CT:Data().skippedLines = {}
+CT:Changed()
+plan = CT:Plan()
+
 -- 3. At a class trainer. The list hides spells not learnable yet; the
 -- addon shows them to read prices, then hides them again.
 local filterShown = false
