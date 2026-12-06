@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.2
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** The lists on the Bank Alt and Keep pages in Settings stay in place and no longer cover the settings under them.
+- **Fix.** The Mail Rules list fills the width of the Bank Alt page, and its columns no longer run into each other.
+
 ## 1.37.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
