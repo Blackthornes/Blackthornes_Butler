@@ -1535,7 +1535,11 @@ know stays under Keep, "You can learn this" or "You can learn this at %s
 realm and side that can learn it and holds no copy ("%s can learn this
 ..."), unless the stack is bound or the one playing is unknown (`noAlt`).
 `Sisters:LearnerFor` asks once per item, in a pcall; an older Tradeskills
-answers nil and nothing changes:
+answers nil and nothing changes. One copy is kept (`extra.wear = 1`, as a
+ring worn) and the spares are judged on down the rules, so they still
+sell; with Mail Recipes to Who Can Learn Them ticked the alt's copy is
+mailed, also when another character knows the recipe (2026-12-06; before,
+every copy was kept and none mailed). `tools/test_learnrecipes.lua`:
 
 ```lua
 _G.BlackthornesTS.Butler:LearnerFor(itemID, leaveOut) -- { me, to, profession, skill, has, now }, or nil
@@ -4298,3 +4302,9 @@ in all.
   name, `putAway`, `open`); the highest FILE_VERSION's functions run it.
 - Read against Polestar 0.4.3.1. Tested with a fake Polestar in
   `tools/test_polestar.lua` (the same file in all five).
+- On arrival with TomTom's arrow or Polestar up, only the once-a-second
+  driver draws our hidden pill, so `ArrowUI.ARRIVED_GAP` (2.5 s) is how
+  far apart two draws may be and still count as one stay; at 1 s the
+  arrow never put itself away. Polestar picked but not loaded falls back
+  to the old rule in `TomTomLink.IsOn` too, as the Arrow row shows it
+  (both 2026-12-06, `tools/test_arrowaway.lua`).
