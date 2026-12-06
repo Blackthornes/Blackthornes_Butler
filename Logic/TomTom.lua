@@ -41,12 +41,15 @@ end
 function TomTomLink.IsOn()
     if ns.db == nil then return false end
     -- Picked under "Arrow:" (Logic/Polestar.lua); unset keeps this switch,
-    -- and so does Polestar picked but not loaded, as Settings shows it
-    -- (before, our pill showed while Settings said TomTom, 2026-12-06).
+    -- and so does Polestar picked but not installed, as its ArrowBy says.
     local by = ns.db.arrowBy
-    if by == "tomtom" then return true end
-    if by == "ours" then return false end
-    if by == "polestar" and ns.Polestar and ns.Polestar.Installed() then return false end
+    if by == "polestar" then
+        local polestar = ns.Polestar
+        local ok, there = pcall(function() return polestar.Installed() end)
+        if ok and there then return false end
+    elseif by ~= nil then
+        return by == "tomtom"
+    end
     return ns.db.useTomTom ~= false
 end
 
