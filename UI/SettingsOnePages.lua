@@ -96,11 +96,19 @@ local function Flex(kit)
     function flex:Done()
         self.endY = kit.y
         self.frames = {}
+        local held = {}
+        for _, hold in ipairs(self.holders) do held[hold.frame] = hold end
         local children = { kit.content:GetChildren() }
         for _, child in ipairs(children) do
             local ok, point, relative, _, x, y = pcall(child.GetPoint, child, 1)
             if ok and point == "TOPLEFT" and relative == kit.content then
-                self.frames[#self.frames + 1] = { frame = child, x = x or 0, y = -(y or 0) }
+                -- The game hands back offsets a hair off what was set
+                -- (Discord, 2026-12-06: a list then counted its own growth
+                -- and sat under a gap, over the rows below it). A list
+                -- keeps the spot it was held at; the rest are whole pixels.
+                local hold = held[child]
+                local top = hold and hold.top or math.floor(-(y or 0) + 0.5)
+                self.frames[#self.frames + 1] = { frame = child, x = x or 0, y = top }
             end
         end
         for _, row in ipairs(kit.rows) do row.baseTop = row.baseTop or row.top end
@@ -110,7 +118,7 @@ local function Flex(kit)
     local function Below(y)
         local delta = 0
         for _, hold in ipairs(flex.holders) do
-            if hold.top < y then delta = delta + (hold.now - hold.base) end
+            if hold.top < y - 0.5 then delta = delta + (hold.now - hold.base) end
         end
         return delta
     end
@@ -187,9 +195,9 @@ function OnePages.Copy()
 end
 
 --- A frame for an old list, `height` tall to start with.
-local function ListFrame(kit, flex, height)
+local function ListFrame(kit, flex, height, width)
     local list = CreateFrame("Frame", nil, kit.content)
-    list:SetWidth(LIST_WIDTH)
+    list:SetWidth(width or LIST_WIDTH)
     list:SetHeight(height)
     list.fixedHeight = height
     list.rows = {}
@@ -591,7 +599,8 @@ function Page.bankalt(kit)
         SettingsUI.ruleKinds = not SettingsUI.ruleKinds
         SettingsUI:SyncMailRules()
     end, controls.ruleAdd)
-    local ruleList = ListFrame(kit, flex, 40)
+    -- The whole page wide, so long names and FROM have room.
+    local ruleList = ListFrame(kit, flex, 40, math.max(LIST_WIDTH, tonumber(kit.width) or LIST_WIDTH))
     controls.ruleList = ruleList
     SettingsUI.BuildRuleHeader(ruleList)
     controls.ruleCount = QUIET

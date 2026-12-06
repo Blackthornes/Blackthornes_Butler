@@ -640,11 +640,18 @@ end
 -- owner said build it from a mockup, 2026-11-12). Logic/MailRules.lua.
 --------------------------------------------------------------------------------
 
-local RULE_NAME_WIDTH = 132
-local RULE_TO_LEFT = 146
-local RULE_TO_WIDTH = 112
 local RULE_ROW = 22
 local RULE_HEADER = 18
+
+--- The rule list's columns for a list `width` wide: where ITEM OR KIND,
+--- GOES TO and FROM start and how wide each is, so none runs into the next.
+function SettingsUI.RuleColumns(width)
+    width = math.max(COLUMN_WIDTH, tonumber(width) or COLUMN_WIDTH)
+    local room = width - 16 - 12
+    local name = math.floor(room * 0.42)
+    local to = math.floor(room * 0.34)
+    return { nameLeft = 8, name = name, toLeft = 8 + name + 6, to = to, from = room - name - to }
+end
 
 -- The sort a heading picked and whether kinds show, for this session only.
 SettingsUI.ruleSort = nil
@@ -737,9 +744,10 @@ function SettingsUI.BuildRuleHeader(list)
         head:SetScript("OnLeave", function(self) self.label:SetTextColor(Theme.Unpack("heading")) end)
         list.heads[by] = head
     end
-    Heading("item", L["ITEM OR KIND"], 8, RULE_NAME_WIDTH)
-    Heading("to", L["GOES TO"], RULE_TO_LEFT, RULE_TO_WIDTH)
-    Heading("from", L["FROM"], 0, 60, "RIGHT")
+    local columns = SettingsUI.RuleColumns(list:GetWidth())
+    Heading("item", L["ITEM OR KIND"], columns.nameLeft, columns.name)
+    Heading("to", L["GOES TO"], columns.toLeft, columns.to)
+    Heading("from", L["FROM"], 0, columns.from, "RIGHT")
     list.rows = {}
     list.empty = Theme.CreateLabel(list, "small", "dim")
     list.empty:SetPoint("TOPLEFT", 8, -(RULE_HEADER + 4))
@@ -751,8 +759,9 @@ end
 local function RuleRow(list, index)
     local row = list.rows[index]
     if row then return row end
+    local columns = SettingsUI.RuleColumns(list:GetWidth())
     row = CreateFrame("Button", nil, list)
-    row:SetWidth(COLUMN_WIDTH)
+    row:SetWidth(math.max(COLUMN_WIDTH, tonumber(list:GetWidth()) or COLUMN_WIDTH))
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.fill = Theme.Fill(row, "glass")
     row.line = row:CreateTexture(nil, "BORDER")
@@ -767,15 +776,17 @@ local function RuleRow(list, index)
     row.edge:SetColorTexture(Theme.Unpack("accentHi"))
     row.edge:Hide()
     row.name = Theme.CreateLabel(row, "normal", "text")
-    row.name:SetPoint("LEFT", 8, 0)
-    row.name:SetWidth(RULE_NAME_WIDTH)
+    row.name:SetPoint("LEFT", columns.nameLeft, 0)
+    row.name:SetWidth(columns.name)
     row.name:SetWordWrap(true)
     row.to = Theme.CreateLabel(row, "normal", "text")
-    row.to:SetPoint("LEFT", RULE_TO_LEFT, 0)
-    row.to:SetWidth(RULE_TO_WIDTH)
+    row.to:SetPoint("LEFT", columns.toLeft, 0)
+    row.to:SetWidth(columns.to)
     row.to:SetWordWrap(true)
     row.from = Theme.CreateLabel(row, "small", "muted", "RIGHT")
     row.from:SetPoint("RIGHT", -8, 0)
+    row.from:SetWidth(columns.from)
+    row.from:SetWordWrap(true)
     row:SetScript("OnClick", function(self, button)
         local rule = self.rule
         if not rule then return end
@@ -950,7 +961,8 @@ function SettingsUI:SyncMailRules()
         row.notOwn = not ns.MailRules.IsOwn(rule.to)
         row.to:SetTextColor(Theme.Unpack(row.notOwn and "warn" or "text"))
         row.from:SetText(rule.from or "")
-        local height = math.max(TextHeight(row.name, RULE_ROW), TextHeight(row.to, RULE_ROW))
+        local height = math.max(TextHeight(row.name, RULE_ROW), TextHeight(row.to, RULE_ROW),
+            TextHeight(row.from, RULE_ROW))
         row:SetHeight(height)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
