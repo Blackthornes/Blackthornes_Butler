@@ -4,6 +4,16 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Recipes You Can Learn keeps one copy of a recipe and judges the spares by the usual rules.
+- **Fix.** Bring Back clears a spell skipped the old way in one click.
+- **Fix.** A skipped spell that is not due yet has a row to bring it back.
+- **Fix.** The Show the way arrow puts itself away about 3 seconds after you arrive when TomTom or Polestar shows the way.
+- **Fix.** With Polestar picked and not installed, TomTom gets the place.
+
 ## 1.37.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.
