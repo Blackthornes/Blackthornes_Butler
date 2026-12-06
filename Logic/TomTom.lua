@@ -40,8 +40,13 @@ end
 --- The switch: on unless the player unticked it.
 function TomTomLink.IsOn()
     if ns.db == nil then return false end
-    -- Picked under "Arrow:" (Logic/Polestar.lua); unset keeps this switch.
-    if ns.db.arrowBy ~= nil then return ns.db.arrowBy == "tomtom" end
+    -- Picked under "Arrow:" (Logic/Polestar.lua); unset keeps this switch,
+    -- and so does Polestar picked but not loaded, as Settings shows it
+    -- (before, our pill showed while Settings said TomTom, 2026-12-06).
+    local by = ns.db.arrowBy
+    if by == "tomtom" then return true end
+    if by == "ours" then return false end
+    if by == "polestar" and ns.Polestar and ns.Polestar.Installed() then return false end
     return ns.db.useTomTom ~= false
 end
 
