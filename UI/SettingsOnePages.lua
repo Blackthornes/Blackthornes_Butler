@@ -664,9 +664,75 @@ end
 -- Gold
 --------------------------------------------------------------------------------
 
+--------------------------------------------------------------------------------
+-- Skipped Spells (the owner said yes from a mockup, 2026-12-06): under
+-- Training in Jobs, each class spell this character skipped, with Bring
+-- Back. The way back when no Train row shows. Hidden when none.
+--------------------------------------------------------------------------------
+
+local SKIP_ROW = 26
+
+local function SkipRow(list, index)
+    local row = list.rows[index]
+    if row then return row end
+    row = CreateFrame("Frame", nil, list)
+    row:SetSize(LIST_WIDTH, SKIP_ROW)
+    row.fill = row:CreateTexture(nil, "BACKGROUND")
+    row.fill:SetAllPoints()
+    local line = row:CreateTexture(nil, "BORDER")
+    line:SetPoint("BOTTOMLEFT")
+    line:SetPoint("BOTTOMRIGHT")
+    line:SetHeight(1)
+    line:SetColorTexture(Theme.Unpack("border", 0.6))
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(16, 16)
+    row.icon:SetPoint("LEFT", 14, 0)
+    row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    row.name = Theme.CreateLabel(row, "small", "text")
+    row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+    local text = L["Bring Back"]
+    row.back = Widgets.CreateButton(row, text, function()
+        local id = rawget(row, "spellID")
+        if id and ns.ClassTraining then ns.ClassTraining:SetLineSkipped(id, false) end
+        if rawget(list, "Sync") then list.Sync() end
+    end, { width = math.max(70, math.ceil(Theme.TextWidth("small", text) or 0) + 24), height = 20 })
+    row.back:SetPoint("RIGHT", -6, 0)
+    row.name:SetPoint("RIGHT", row.back, "LEFT", -6, 0)
+    list.rows[index] = row
+    return row
+end
+
+--- Draw the Skipped Spells rows; none shown, nothing takes room.
+function OnePages.SyncSkippedSpells(list)
+    local training = ns.ClassTraining
+    local lines = training and training.SkippedLines and training:SkippedLines() or {}
+    local y = 0
+    list.head:SetShown(#lines > 0)
+    if #lines > 0 then y = SKIP_ROW end
+    for index, line in ipairs(lines) do
+        local row = SkipRow(list, index)
+        row.spellID = line.id
+        row.fill:SetColorTexture(Theme.Unpack(index % 2 == 0 and "glass" or "glassAlt"))
+        row.icon:SetTexture(training.Icon(line.entry))
+        row.name:SetText(line.name or "?")
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
+        row:Show()
+        y = y + SKIP_ROW
+    end
+    for index = #lines + 1, #list.rows do list.rows[index]:Hide() end
+    if list.fixedHeight ~= y then
+        list.fixedHeight = y
+        list:SetHeight(math.max(1, y))
+        if rawget(list, "flex") then list.flex:Measure() end
+    end
+end
+
+
 function Page.gold(kit)
     local copy = OnePages.Copy()
     local controls = copy.controls
+    local flex = Flex(kit)
 
     kit:Section(L["Gold Fund"])
     Money(kit, L["Keep at Least:"], L["Characters with more mail gold to ones with less. 0 turns it off."],
@@ -677,6 +743,26 @@ function Page.gold(kit)
         ns.ClassTraining:SetOn(on)
         ns.Funds:Changed()
     end)
+    local skipped = ListFrame(kit, flex, 0)
+    skipped.fixedHeight = 0
+    skipped.flex = flex
+    skipped.head = CreateFrame("Frame", nil, skipped)
+    skipped.head:SetSize(LIST_WIDTH, SKIP_ROW)
+    skipped.head:SetPoint("TOPLEFT")
+    local headFill = skipped.head:CreateTexture(nil, "BACKGROUND")
+    headFill:SetAllPoints()
+    headFill:SetColorTexture(Theme.Unpack("glass"))
+    local headLine = skipped.head:CreateTexture(nil, "BORDER")
+    headLine:SetPoint("BOTTOMLEFT")
+    headLine:SetPoint("BOTTOMRIGHT")
+    headLine:SetHeight(1)
+    headLine:SetColorTexture(Theme.Unpack("border", 0.6))
+    local headText = Theme.CreateLabel(skipped.head, "small", "text")
+    headText:SetPoint("LEFT", 14, 0)
+    headText:SetText(L["Skipped Spells:"])
+    skipped.head:Hide()
+    skipped.Sync = function() OnePages.SyncSkippedSpells(skipped) end
+    controls.skippedSpells = skipped
     kit:Switch(L["Gold Goals:"], L["Class spells, profession training and riding."],
         function() return ns.GoldGoals:IsOn() end, function(on) ns.GoldGoals:SetOn(on) end)
     kit:Switch(L["Cheapest Skill-Up:"], L["Needs Blackthornes Tradeskills."], function() return ns.SkillUp:IsOn() end,
@@ -706,7 +792,10 @@ function Page.gold(kit)
         table.sort(names)
         controls.goldPick:SetNames(names)
         copy:SyncGoldFor()
+        OnePages.SyncSkippedSpells(skipped)
+        flex:Measure()
     end)
+    flex:Done()
 end
 
 --------------------------------------------------------------------------------
