@@ -168,6 +168,35 @@ plan = CT:Plan()
 ids = {}
 for _, spell in ipairs(plan.ready) do ids[#ids + 1] = spell.id end
 suite.check("Bring Back clears both", table.concat(ids, ",") == "2,3,4,6" and #CT:SkippedLines() == 0, table.concat(ids, ","))
+-- One rank skipped the old way, then the whole spell: one Bring Back
+-- clears both. Before, the old rank stayed skipped and the spell stayed
+-- under "Skipped:" until a second Bring Back (found 2026-12-06).
+CT:Data().skipped["Player-1-AAA"] = { [2] = 100 }
+CT:Changed()
+CT:SetLineSkipped(4, true)
+suite.check("the whole spell is skipped over an old one-rank skip", CT:IsSkipped(2) and CT:IsSkipped(4)
+    and #CT:SkippedLines() == 1)
+CT:SetLineSkipped(1, false)
+suite.check("one Bring Back clears the old rank too", not CT:IsSkipped(2) and not CT:IsSkipped(4)
+    and #CT:SkippedLines() == 0, #CT:SkippedLines())
+-- A spell skipped before any rank is due (the row for a later level)
+-- still has one row in the plan's skipped list, and a spell with two
+-- ranks due has one, not two (the same change as Equipment's copy,
+-- 2026-12-06).
+level = 9
+CT:Changed()
+suite.check("Frost Nova comes at the next level", CT:Plan().next[1] and CT:Plan().next[1].id == 3)
+CT:SetLineSkipped(3, true)
+local skippedRows = CT:Plan().skipped
+suite.check("skipped before it is due, it has a row", #skippedRows == 1 and skippedRows[1].id == 3, #skippedRows)
+CT:SetLineSkipped(3, false)
+suite.check("and comes back", CT:Plan().next[1] and CT:Plan().next[1].id == 3 and #CT:Plan().skipped == 0)
+level = 12
+CT:Changed()
+CT:SetLineSkipped(2, true)
+skippedRows = CT:Plan().skipped
+suite.check("a spell with two ranks due is one row", #skippedRows == 1 and skippedRows[1].id == 2, #skippedRows)
+CT:SetLineSkipped(2, false)
 -- A gap in the data (Holy Light Rank 5) still joins the line by name.
 local gap = { { 20, 1, 1, "Holy Light" }, { 21, 6, 2, "Holy Light", nil, 20 }, { 22, 30, 5, "Holy Light" },
     { 23, 6, 0, "Other" } }

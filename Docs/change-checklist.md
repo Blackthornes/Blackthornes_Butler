@@ -209,3 +209,22 @@ Check: The window belongs to the copy of OneSettings.lua that draws it
 Why: Tradeskills' lists grew the page but not the scroll when Butler drew
   the window, so the last rows could not be reached (Discord, 2026-12-05).
   Tests had only one copy loaded.
+
+## An arrow's timer, or which arrow shows the place
+Lines: PutAwayOnArrival|ARRIVED_HOLD|ARRIVED_GAP|arrivedAt|arrowBy|useTomTom
+Check: Act it out three ways: our pill showing, TomTom holding the place,
+  and Polestar holding it. While another arrow holds the place the pill is
+  hidden and only the driver draws, a little over a second apart. Whatever
+  reads `arrowBy` must agree with `PolestarLink.ArrowBy`.
+Why: The arrow never put itself away on arrival with TomTom or Polestar,
+  and the Arrow pick read TomTom while our pill showed (2026-12-06), with
+  every test green.
+
+## A rule that keeps an item for one use
+Lines: STEPS\.[A-Za-z]+\(self, c\)|return "keep"
+Check: Say how many copies the rule needs (`extra.wear`, `extra.count`
+  with `altLevel`, `keepHere`) and test it with four copies in the bags:
+  the spares go on down the rules.
+Why: Recipes You Can Learn kept every copy of a pattern, where one is
+  learned and the rest used to sell (2026-12-06).
+

@@ -998,10 +998,15 @@ end
 -- doesn't know stays, even while the skill is too low. Mail Recipes to
 -- Who Can Learn Them comes first when ticked. An alt counts only when
 -- the recipe could reach it: not bound, and the one playing is known.
+-- One copy is kept; the rest are judged as before (2026-12-06).
 function STEPS.learnRecipes(self, c)
+    -- A copy past the one to learn is judged on down the rules, so spares
+    -- still sell (Verdicts:Groups counts them as it does a ring worn).
+    if c.pastWear then return nil end
     local recipe = Sisters:LearnerFor(c.itemID)
     if not recipe then return nil end
     local reason
+    local unit = Unit(c)
     if recipe.me or self:IsMe(recipe.to) then
         reason = recipe.now and L["You can learn this"]
             or L.Format("You can learn this at %s %d", recipe.profession, recipe.skill)
@@ -1009,9 +1014,14 @@ function STEPS.learnRecipes(self, c)
         if c.noAlt or c.entry.bound then return nil end
         reason = recipe.now and L.Format("%s can learn this", recipe.to)
             or L.Format("%s can learn this at %s %d", recipe.to, recipe.profession, recipe.skill)
+        -- Mail Recipes to Who Can Learn Them ticked: the copy kept for the
+        -- alt goes to the alt, also when another character knows the
+        -- recipe already (before, it was kept here and never mailed).
+        if self:AltRecipesOn() then
+            return "mail", reason, unit, unit ~= nil, { to = recipe.to, count = 1, altLevel = true }
+        end
     end
-    local unit = Unit(c)
-    return "keep", reason, unit, unit ~= nil
+    return "keep", reason, unit, unit ~= nil, { wear = 1 }
 end
 
 function STEPS.altUpgrades(self, c)

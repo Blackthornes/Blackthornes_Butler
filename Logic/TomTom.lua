@@ -40,8 +40,16 @@ end
 --- The switch: on unless the player unticked it.
 function TomTomLink.IsOn()
     if ns.db == nil then return false end
-    -- Picked under "Arrow:" (Logic/Polestar.lua); unset keeps this switch.
-    if ns.db.arrowBy ~= nil then return ns.db.arrowBy == "tomtom" end
+    -- Picked under "Arrow:" (Logic/Polestar.lua); unset keeps this switch,
+    -- and so does Polestar picked but not installed, as its ArrowBy says.
+    local by = ns.db.arrowBy
+    if by == "polestar" then
+        local polestar = ns.Polestar
+        local ok, there = pcall(function() return polestar.Installed() end)
+        if ok and there then return false end
+    elseif by ~= nil then
+        return by == "tomtom"
+    end
     return ns.db.useTomTom ~= false
 end
 

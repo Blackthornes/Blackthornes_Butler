@@ -429,13 +429,16 @@ function CT:SetLineSkipped(id, on)
         end
     end
     if not on then
+        -- Every old one-rank skip in the line, read from the records
+        -- themselves: a rank skipped both ways counts as skipped by line,
+        -- and was left skipped here until a second Bring Back (2026-12-06).
         local list = self:ClassList()
-        local skipped, byLine = self:Skipped()
+        local single = Newest(self, guid, "OwnSkips")
         if list then
             local lineOf = self.LinesOf(list)
             for _, entry in ipairs(list) do
                 local spellID = entry[1]
-                if lineOf[spellID] == root and skipped[spellID] and not byLine[spellID] then
+                if lineOf[spellID] == root and (single[spellID] or 0) > 0 then
                     Tell("KeepSkip", spellID)
                 end
             end
@@ -570,6 +573,7 @@ function CT:Work(player)
     local will = {}
     local knownIn = self.KnownIn(list)
     local skipped, byLine = self:Skipped()
+    local lineOf, listed = self.LinesOf(list), {}
     for _, entry in ipairs(list) do
         local id = entry[1]
         if not notTaught[id] and RaceOK(entry, player.race) then
@@ -578,9 +582,15 @@ function CT:Work(player)
                 will[id] = true
             elseif skipped[id] then
                 -- Out of every list and cost. A one-rank skip lets a later
-                -- rank show; a whole-spell skip lists only the ranks due.
+                -- rank show. A whole-spell skip is one row, its first rank
+                -- not yet known, due or not: with no row for a spell
+                -- skipped from Coming Soon, nothing brought it back.
                 will[id] = true
-                if entry[2] <= player.level or not byLine[id] then
+                local line = byLine[id] and (lineOf[id] or id)
+                if not line then
+                    plan.skipped[#plan.skipped + 1] = Spell(entry, prices)
+                elseif not listed[line] then
+                    listed[line] = true
                     plan.skipped[#plan.skipped + 1] = Spell(entry, prices)
                 end
             elseif entry[2] <= player.level then

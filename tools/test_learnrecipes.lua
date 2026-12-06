@@ -99,5 +99,50 @@ Verdicts:Changed(true)
 row = Row(PATTERN)
 suite.check("an older Tradeskills: still judged", row ~= nil and row.verdict ~= nil)
 
+-- 7. Only one copy is kept; the spares are judged as before (found
+-- 2026-12-06: four copies of a pattern were all kept, where before
+-- 1.36.1 they went to the auction house).
+local function Rows(id)
+    local found = {}
+    for _, group in ipairs(Verdicts:Groups()) do
+        for _, row in ipairs(group.rows or {}) do
+            if row.itemID == id then found[row.verdict] = (found[row.verdict] or 0) + row.count end
+        end
+    end
+    return found
+end
+local function Said(found)
+    local parts = {}
+    for verdict, count in pairs(found) do parts[#parts + 1] = verdict .. " " .. count end
+    table.sort(parts)
+    return table.concat(parts, ", ")
+end
+env.FakeBags({
+    { bag = 0, slot = 1, id = PATTERN, name = "Pattern: Colorful Kilt", quality = 2, price = 500, count = 1 },
+    { bag = 0, slot = 2, id = PATTERN, name = "Pattern: Colorful Kilt", quality = 2, price = 500, count = 1 },
+    { bag = 0, slot = 3, id = PATTERN, name = "Pattern: Colorful Kilt", quality = 2, price = 500, count = 1 },
+    { bag = 0, slot = 4, id = PATTERN, name = "Pattern: Colorful Kilt", quality = 2, price = 500, count = 1 },
+})
+ns.Bags:Scan()
+tsButler.Advise = function() return { auction = 50000 } end
+tsButler.RecipeFor = function() return nil end
+learner = { me = true, profession = "Tailoring", skill = 250, has = 225, now = false }
+tsButler.LearnerFor = function(_, id) if id == PATTERN then return learner end end
+Verdicts:Changed(true)
+local found = Rows(PATTERN)
+suite.check("four copies you can learn later: one kept, three to sell", found.keep == 1 and found.auction == 3, Said(found))
+learner = { to = "Bob Stone", profession = "Tailoring", skill = 250, has = 200, now = false }
+Verdicts:Changed(true)
+found = Rows(PATTERN)
+suite.check("four copies an alt can learn: one kept, three to sell", found.keep == 1 and found.auction == 3, Said(found))
+-- Mail Recipes ticked while another character already knows it
+-- (Tradeskills' RecipeFor answers nil): the copy kept for Bob is mailed
+-- to Bob. Before, all four were kept for him and none was mailed.
+Verdicts:SetAltRecipes(true)
+found = Rows(PATTERN)
+suite.check("Mail Recipes ticked: the copy for the alt is mailed, the rest sell", found.mail == 1 and found.auction == 3
+    and not found.keep, Said(found))
+Verdicts:SetAltRecipes(false)
+
 _G.BlackthornesTS = nil
 suite.done()
