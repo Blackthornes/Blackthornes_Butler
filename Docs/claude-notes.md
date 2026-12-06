@@ -92,6 +92,14 @@ reads them, read only, inside a pcall, with no TOC dependency; a sister
 that is not loaded, raises or answers something other than a table is
 skipped, and a field of the wrong type counts as not given.
 
+Butler keeps each answer until `Verdicts.version` moves, so a sister whose
+answer moves calls `_G.BlackthornesButler.Verdicts:Changed()` (in a
+pcall). Tradeskills does when its craft queue changes (`Queue:Notify`,
+once per burst, since 2026-12-06: the open bag window kept a queued
+craft's materials under Auction until Sort), when the alts' roads move
+and when a craft is ignored. `Verdicts:Changed()` redraws the open bag
+window (`tools/test_bagwindow.lua`, part 10). Keep the name.
+
 ```lua
 _G.BlackthornesTS.Butler:Advise(itemID)
   -- { auction (net copper each after the cut and deposit; nil for greys
