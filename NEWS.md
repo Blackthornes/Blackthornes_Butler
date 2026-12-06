@@ -23,6 +23,15 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.1
+
+Fixes and changes:
+- Recipes You Can Learn keeps one copy of a recipe and judges the spares by the usual rules.
+- Bring Back clears a spell skipped the old way in one click.
+- A skipped spell that is not due yet has a row to bring it back.
+- The Show the way arrow puts itself away about 3 seconds after you arrive when TomTom or Polestar shows the way.
+- With Polestar picked and not installed, TomTom gets the place.
+
 ## 1.37.0
 
 - A right-click on a Train row skips every rank of that spell, now and later. To bring one back: 1. Open Butler. 2. Click Settings. 3. Open the Gold page and find Skipped Spells:. 4. Click Bring Back on the spell.
