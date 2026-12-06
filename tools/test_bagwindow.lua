@@ -525,6 +525,44 @@ do
     EndFrame()
 end
 
+-- 10. A craft queued in Tradeskills regroups the open window, with no bag
+-- change (Discord, 2026-12-06): the Linen Cloth stayed under Auction until
+-- Sort. Tradeskills tells Butler through Verdicts:Changed().
+do
+    local savedTS = rawget(_G, "BlackthornesTS")
+    local need = nil
+    _G.BlackthornesTS = { Butler = {
+        Advise = function(_, item)
+            local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
+            if id == 802 then return { auction = 40, need = need } end
+        end,
+    } }
+    BagWindow:SetOn(true)
+    BagWindow:Show()
+    ns.Verdicts:Forget()
+    BagWindow:Changed(true); EndFrame()
+    local function GroupOf(itemID)
+        for _, section in ipairs(BagView:Sections("todo")) do
+            for _, place in ipairs(section.places) do
+                if place.entry and place.entry.itemID == itemID then return section.verdict end
+            end
+        end
+    end
+    suite.check("the cloth starts under Auction", GroupOf(802) == "auction")
+    local draws, draw = 0, BagWindow.Draw
+    BagWindow.Draw = function(...) draws = draws + 1; return draw(...) end
+    need = 20
+    suite.check("before Butler is told, it keeps its old answer", GroupOf(802) == "auction")
+    ns.Verdicts:Changed(); EndFrame()
+    suite.check("told, the window draws again", draws > 0)
+    suite.check("and the cloth leaves Auction for the craft queue", GroupOf(802) ~= "auction")
+    BagWindow.Draw = draw
+    _G.BlackthornesTS = savedTS
+    ns.Verdicts:Changed(); EndFrame()
+    BagWindow:SetOn(false)
+    EndFrame()
+end
+
 -- Suites share one Lua state: take the game's bag calls away again.
 _G.hooksecurefunc, _G.ToggleAllBags, _G.OpenAllBags, _G.CloseAllBags = nil, nil, nil, nil
 _G.ContainerFrameCombinedBags = nil
