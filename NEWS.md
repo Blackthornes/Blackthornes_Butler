@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.2
+
+Fixes and changes:
+- The lists on the Bank Alt and Keep pages in Settings stay in place and no longer cover the settings under them.
+- The Mail Rules list fills the width of the Bank Alt page, and its columns no longer run into each other.
+
 ## 1.37.1
 
 Fixes and changes:
