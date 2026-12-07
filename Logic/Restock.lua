@@ -473,7 +473,9 @@ local function Spare(entry, itemID)
             keep = math.max(keep, Clean(line.keep))
         end
     end
-    local spare = math.max(0, bags + bank - keep)
+    -- What another character already asked it for is not spare either
+    -- (two characters were each offered the same copies, 2026-12-07).
+    local spare = math.max(0, bags + bank - keep - Restock.Promised(entry, itemID))
     return spare, bags, bank
 end
 
@@ -532,6 +534,62 @@ local function AskValid(ask)
         and Text(ask.toGUID) and (Text(ask.from) or Text(ask.fromName))
 end
 
+--- How many of an item other characters already asked `entry` (a holder
+--- from Sources) to mail them. The character playing's own ask is left
+--- out: asking again replaces it.
+function Restock.Promised(entry, itemID)
+    local me = ns.KeepHere.PlayerGUID()
+    local total = 0
+    for _, ask in ipairs(Asks()) do
+        if AskValid(ask) and ask.itemID == itemID and ask.toGUID ~= me then
+            local from = Text(ask.from)
+            if (from and from == entry.key)
+                or (not from and ns.Errands.SameName(ask.fromName, entry.name)) then
+                total = total + Clean(ask.count)
+            end
+        end
+    end
+    return total
+end
+
+--- The character playing's bank, { [itemID] = count }: the newer of
+--- Butler's own copy (noted at each bank visit) and Tradeskills' record.
+--- Read once a Verdicts.version, since Tradeskills' Holdings reads every
+--- character: too much for each redraw at a mailbox.
+local bankCache, bankVersion
+local function MyBank()
+    local version = ns.Verdicts and ns.Verdicts.version
+    if bankCache and version ~= nil and version == bankVersion then return bankCache end
+    local bank, at = nil, 0
+    local errands = ns.Errands
+    if errands and errands.Holdings then
+        local _, me = errands:Holdings()
+        if type(me) == "table" and type(me.bank) == "table" then
+            bank, at = me.bank, tonumber(me.bankAt) or 0
+        end
+    end
+    local own, ownAt
+    if ns.BagView and ns.BagView.OwnBankCopy then own, ownAt = ns.BagView:OwnBankCopy() end
+    if own and (not bank or (ownAt or 0) >= at or not next(bank)) then bank = own end
+    bankCache, bankVersion = bank or {}, version
+    return bankCache
+end
+
+--- How many of an item the character playing has in its bank.
+function Restock.Banked(itemID)
+    return Clean(MyBank()[itemID])
+end
+
+--- How many of an item the character playing can give away: what it
+--- carries and banks past what it keeps itself (KeepHere:Effective, which
+--- counts its restock lines, Tradeskills' keep, a list's Keep Here and its
+--- share of Keep Across).
+function Restock.Giveable(itemID)
+    local keep = tonumber((ns.KeepHere:Effective(itemID))) or 0
+    if keep > 0 and ns.KeepHere.IsAll(keep) then return 0 end
+    return math.max(0, ns.Bags:Carried(itemID) + Restock.Banked(itemID) - keep)
+end
+
 --- The ask this character made for an item, or nil.
 function Restock:MyAsk(itemID)
     local me = ns.KeepHere.PlayerGUID()
@@ -572,16 +630,26 @@ local function ForMe(ask)
 end
 
 --- What other characters asked the one playing to mail: { ask, to (the
---- name the mail goes to) }.
+--- name the mail goes to), count (what it can give of the ask) }. The
+--- asks share what it holds past its own keep (Restock.Giveable), oldest
+--- first; an ask with nothing left to give waits, with no row and no mail
+--- (two asks took a giver below its keep, 2026-12-07).
 function Restock:AsksHere()
     local list = {}
     local short = {}
     for _, entry in ipairs(ns.KeepAcross and ns.KeepAcross:Characters() or {}) do
         short[entry.key] = entry.short or entry.name
     end
+    local left = {}
     for _, ask in ipairs(Asks()) do
         if AskValid(ask) and ForMe(ask) then
-            list[#list + 1] = { ask = ask, to = short[ask.toGUID] or ask.to }
+            local itemID = ask.itemID
+            if left[itemID] == nil then left[itemID] = Restock.Giveable(itemID) end
+            local count = math.min(Clean(ask.count), left[itemID])
+            if count >= 1 then
+                left[itemID] = left[itemID] - count
+                list[#list + 1] = { ask = ask, to = short[ask.toGUID] or ask.to, count = count }
+            end
         end
     end
     return list
@@ -634,7 +702,7 @@ function Restock:MailPlan()
             byTo[each.to] = plan
             list[#list + 1] = plan
         end
-        plan.items[#plan.items + 1] = { itemID = each.ask.itemID, count = each.ask.count }
+        plan.items[#plan.items + 1] = { itemID = each.ask.itemID, count = each.count }
     end
     return list
 end
@@ -644,10 +712,13 @@ end
 --- character's own crafts already use every carried one of, so the bags
 --- cover none of those asks.
 function Restock:BankWants(spoken)
+    -- Every ask in full: the bank take is cut to what is past the keep
+    -- (Errands:PastKeep), and the bank's copy may be old or missing.
     local wants = {}
-    for _, each in ipairs(self:AsksHere()) do
-        local itemID = each.ask.itemID
-        wants[itemID] = (wants[itemID] or 0) + each.ask.count
+    for _, ask in ipairs(Asks()) do
+        if AskValid(ask) and ForMe(ask) then
+            wants[ask.itemID] = (wants[ask.itemID] or 0) + Clean(ask.count)
+        end
     end
     for itemID, count in pairs(wants) do
         local carried = (spoken and spoken[itemID]) and 0 or ns.Bags:Carried(itemID)
@@ -686,7 +757,7 @@ function Restock:SourcesFor(low)
 end
 
 --- The rows of the RESTOCK group: { low, plan, sources } for each short
---- line (the vendor's plan at a vendor), then { ask, to } for each mail
+--- line (the vendor's plan at a vendor), then { ask, to, count } for each mail
 --- another character asked of this one.
 function Restock:Rows()
     local rows = {}
@@ -700,7 +771,9 @@ function Restock:Rows()
     for _, row in ipairs(rows) do
         if not (row.plan and row.plan.state == "buy") then row.sources = self:SourcesFor(row.low) end
     end
-    for _, each in ipairs(self:AsksHere()) do rows[#rows + 1] = { ask = each.ask, to = each.to } end
+    for _, each in ipairs(self:AsksHere()) do
+        rows[#rows + 1] = { ask = each.ask, to = each.to, count = each.count }
+    end
     return rows
 end
 
@@ -713,7 +786,7 @@ end
 --- 6 Heavy Wool Bandage to Ana" for an ask, else "4 Healing Potion".
 function Restock.RowName(row)
     if row.ask then
-        return L.Format("Mail %d %s to %s", row.ask.count, ItemName(row.ask.itemID), row.to)
+        return L.Format("Mail %d %s to %s", row.count or row.ask.count, ItemName(row.ask.itemID), row.to)
     end
     local low, plan = row.low, row.plan
     if plan and plan.state == "buy" then

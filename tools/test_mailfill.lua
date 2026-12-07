@@ -142,6 +142,29 @@ env.chat = {}
 MailFill.Done(0, 1)
 suite.check("and chat says to free a bag slot", (env.chat[1] or ""):find("Free one bag slot", 1, true) ~= nil, env.chat[1])
 
+-- The bags moved while the mail filled (a bug pass, 2026-12-07): the slot
+-- a stack was planned from holds something else by its turn. That other
+-- item never goes in the mail.
+mail, done = {}, {}
+for slot = 1, fake.numSlots do fake.bags[0][slot] = nil end
+fake.bags[0][1] = { bag = 0, slot = 1, id = 403, name = "Linen Cloth", count = 20 }
+fake.bags[0][2] = { bag = 0, slot = 2, id = 404, name = "Copper Ore", count = 10 }
+local click = _G.ClickSendMailItemButton
+_G.ClickSendMailItemButton = function(slot, clear)
+    click(slot, clear)
+    if not clear and fake.bags[0][2] and fake.bags[0][2].id == 404 then
+        fake.bags[0][2] = { bag = 0, slot = 2, id = 999, name = "Rock", count = 10 }
+    end
+end
+ok = MailFill:Fill("Bob Stone", { { itemID = 403, count = 20 }, { itemID = 404, count = 10 } }, nil,
+    function(attached, left) done = { attached = attached, left = left } end)
+inMail = {}
+for _, item in pairs(mail) do inMail[item.id] = (inMail[item.id] or 0) + (item.count or 1) end
+suite.check("a slot that holds another item by its turn stays out", ok and inMail[999] == nil, inMail[999])
+suite.check("and counts as left over", done.attached == 1 and done.left == 1,
+    tostring(done.attached) .. "/" .. tostring(done.left))
+_G.ClickSendMailItemButton = click
+
 -- Mailing with a controller (a player's report, 2026-12-05): the Send Mail
 -- tab's handler hands the controller's focus over, and run from our code it
 -- broke jump and interact once the mailbox closed. The fake marks the focus

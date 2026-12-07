@@ -235,3 +235,19 @@ Check: Search the code for hovers and lines that name the button by its old
   words, and change them with it, in every language.
 Why: The Train row's button became Take Me There and its hover still said
   Show the way (2026-12-07).
+
+## Items that leave a character
+Files: Logic/Restock\.lua|Logic/Errands\.lua|Logic/MailFill\.lua
+Check: Anything mailed or taken from the bank for another character stops
+  at what the giver holds past `KeepHere:Effective`, less what other asks
+  already promised. Test two characters asking one giver who keeps some.
+Why: Two restock asks each mailed 10 from a giver keeping 30 of 40
+  (2026-12-07).
+
+## A new Always list
+Lines: Choice\(c\) ~= "
+Check: The step gives way to this character's craft queue
+  (`Sisters:Ask("ts", entry)` `need`), as the Always sell, mail and
+  auction lists do.
+Why: Always Bank moved items the craft queue needed, and Take From Bank
+  offered them back (2026-12-07).
