@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.3
+
+Fixes and changes:
+- Buttons that start an arrow say Take Me There.
+- A restock job keeps what is still owed after a short mail.
+- A restock job no longer takes food or drink kept for your level.
+- The Train row hover names Take Me There.
+
 ## 1.37.2
 
 Fixes and changes:
