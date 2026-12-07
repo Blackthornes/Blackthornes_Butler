@@ -460,13 +460,18 @@ function Restock.AuctionPrice(itemID)
 end
 
 --- How many another character can spare: what it carries and banks, less
---- what it keeps itself.
+--- what it keeps itself. Its "Food for my level" or "Water for my level"
+--- line keeps food or drink of that kind too, whatever its level (its own
+--- food was counted as spare, 2026-12-07).
 local function Spare(entry, itemID)
     local bags, bank = entry.bags[itemID] or 0, entry.bank[itemID] or 0
     local keep = ns.KeepHere:CountFor(entry.key, itemID) or 0
     local record = Record(entry.key)
     for _, line in ipairs(record and record.lines or {}) do
-        if line.item == itemID then keep = math.max(keep, Clean(line.keep)) end
+        if type(line) == "table" and (line.item == itemID
+            or (Restock.IsKind(line.item) and Restock.KindOf(itemID) == line.item)) then
+            keep = math.max(keep, Clean(line.keep))
+        end
     end
     local spare = math.max(0, bags + bank - keep)
     return spare, bags, bank
@@ -584,14 +589,20 @@ end
 
 --- Asks mailed to `to` go once what was attached covered them. `ids` is
 --- what the mail carried ({ [itemID] = count or true }), nil to trust it.
+--- A mail that carried fewer than asked leaves the ask for the rest (the
+--- bags held 5 of 20 and the whole ask was dropped, 2026-12-07).
 function Restock:Mailed(to, ids)
     local asks = Asks()
     local changed = false
     for index = #asks, 1, -1 do
         local ask = asks[index]
         if AskValid(ask) and ForMe(ask) and ns.Errands.SameName(ask.to, to) then
-            local went = ids == nil or (ids[ask.itemID] ~= nil and ids[ask.itemID] ~= false)
-            if went then
+            local went = ids == nil or ids[ask.itemID]
+            local owed = type(went) == "number" and Number(ask.count) - went or 0
+            if type(went) == "number" and went > 0 and owed >= 1 then
+                ask.count = math.floor(owed)
+                changed = true
+            elseif went and went ~= 0 then
                 table.remove(asks, index)
                 changed = true
             end
