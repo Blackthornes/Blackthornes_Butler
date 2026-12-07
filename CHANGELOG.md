@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.3
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Take Me There.** Show the Way is now Take Me There on the class trainer row and Right Now.
+- **Fix.** A restock job keeps what is still owed after a short mail, instead of being dropped.
+- **Fix.** A restock job no longer takes food or drink that a "Food for my level" or "Water for my level" line keeps.
+- **Fix.** The Train row hover names Take Me There.
+
 ## 1.37.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
