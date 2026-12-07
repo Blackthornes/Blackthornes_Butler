@@ -1260,6 +1260,7 @@ L["To sell: %s, %s."] = "Para vender: %s, %s."
 L["Fill Mail"] = "Llenar correo"
 L["Got It"] = "Entendido"
 L["Show the Way"] = "Mostrar el camino"
+L["Take Me There"] = "Llévame"
 L["Train All"] = "Aprender todo"
 
 -- Keep Across Characters
