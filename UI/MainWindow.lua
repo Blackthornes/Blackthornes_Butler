@@ -1088,7 +1088,7 @@ function UI.UpdateTrainRow(row, data)
             row.action:SetText(training.buying and L["Training..."] or L["Train All"])
             row.action:Show()
         elseif spot then
-            row.action:SetText(L["Show the Way"])
+            row.action:SetText(L["Take Me There"])
             row.action:Show()
         else
             row.worth:SetText(training.CostText(plan.cost, plan.unknown, count))

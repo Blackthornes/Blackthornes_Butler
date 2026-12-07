@@ -1259,6 +1259,7 @@ L["To sell: %s, %s."] = "要出售：%s，%s。"
 L["Fill Mail"] = "填写邮件"
 L["Got It"] = "知道了"
 L["Show the Way"] = "指路"
+L["Take Me There"] = "带我去"
 L["Train All"] = "全部学习"
 
 -- Keep Across Characters

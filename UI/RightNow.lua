@@ -138,7 +138,7 @@ function RightNow:Steps()
             if atTrainer then
                 action = { label = L["Train All"], run = function() training:TrainAll() end }
             elseif spot then
-                action = { label = L["Show the Way"], run = function() training:ShowTheWay() end }
+                action = { label = L["Take Me There"], run = function() training:ShowTheWay() end }
             end
             Add({ key = "train", lit = atTrainer and true or false,
                 title = count == 1 and L["Train 1 new spell"] or L.Format("Train %d new spells", count),

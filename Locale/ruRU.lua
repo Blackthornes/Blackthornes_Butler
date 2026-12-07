@@ -1217,6 +1217,7 @@ L["To sell: %s, %s."] = "На продажу: %s, %s."
 L["Fill Mail"] = "Заполнить письмо"
 L["Got It"] = "Понятно"
 L["Show the Way"] = "Показать путь"
+L["Take Me There"] = "Веди меня"
 L["Train All"] = "Изучить все"
 
 -- Keep Across Characters
