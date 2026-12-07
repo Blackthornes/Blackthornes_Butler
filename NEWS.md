@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.4
+
+Fixes and changes:
+- A restock job no longer mails away what the giving character keeps.
+- Two characters asking the same character for an item are no longer offered the same copies.
+- Always Bank keeps an item your craft queue needs.
+- Fill Mail checks each bag slot still holds the item before it attaches it.
+
 ## 1.37.3
 
 Fixes and changes:

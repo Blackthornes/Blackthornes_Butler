@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.4
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** A restock job no longer mails away what the giving character keeps.
+- **Fix.** Two characters asking the same character for an item are no longer offered the same copies.
+- **Fix.** Always Bank keeps an item your craft queue needs.
+- **Fix.** Fill Mail checks each bag slot still holds the item before it attaches it.
+
 ## 1.37.3
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
