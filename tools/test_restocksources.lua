@@ -164,8 +164,23 @@ _G.BlackthornesTS.Butler.FromBank = function() return { [SILK] = 4 } end
 suite.check("a craft that wants something else changes nothing for the job",
     ns.Errands:BankWants()[BANDAGE] == 15 and ns.Errands:BankWants()[SILK] == 4, ns.Errands:BankWants()[BANDAGE])
 _G.BlackthornesTS.Butler.FromBank = nil
-Restock:Mailed("Mira Vale", { [BANDAGE] = 20 })
-suite.check("once mailed, the ask goes", #ns.db.restockAsks == 0)
+-- A mail that carried fewer than asked (a bug pass, 2026-12-07): Ana had
+-- 5 in her bags and the rest in the bank. The 5 went and the whole ask
+-- was dropped, so Mira stayed 15 short with no job left.
+Restock:Mailed("Mira Vale", { [BANDAGE] = 5 })
+suite.check("a mail of 5 of the 20 keeps the ask", #ns.db.restockAsks == 1, #ns.db.restockAsks)
+suite.check("for the 15 still owed", ns.db.restockAsks[1] and ns.db.restockAsks[1].count == 15,
+    ns.db.restockAsks[1] and ns.db.restockAsks[1].count)
+Restock:Mailed("Mira Vale", { [SILK] = 3 })
+suite.check("a mail without the item changes nothing", #ns.db.restockAsks == 1 and ns.db.restockAsks[1].count == 15)
+Restock:Mailed("Mira Vale", { [BANDAGE] = 15 })
+suite.check("once the rest is mailed, the ask goes", #ns.db.restockAsks == 0, #ns.db.restockAsks)
+Restock:Ask(BANDAGE, { key = MIRA, name = "Mira Vale" }, 20)
+ns.db.restockAsks[1].from, ns.db.restockAsks[1].fromName = ANA, "Ana Stone"
+ns.db.restockAsks[1].to, ns.db.restockAsks[1].toGUID = "Mira Vale", MIRA
+Restock:Mailed("Mira Vale", nil)
+suite.check("a mail that can't be read is trusted", #ns.db.restockAsks == 0, #ns.db.restockAsks)
+ns.db.restockAsks = {}
 
 -- 3. Back on Mira: an ask she no longer needs goes.
 playing = MIRA
@@ -174,6 +189,43 @@ fake.Put({ bag = 0, slot = 4, id = BANDAGE, name = "Linen Bandage", count = 20, 
 Fresh()
 Restock:Rows()
 suite.check("with enough now, Mira's ask goes", #ns.db.restockAsks == 0, #ns.db.restockAsks)
+
+-- What Ana keeps as "Food for my level" isn't spare either (a bug pass,
+-- 2026-12-07): Mira asked for the jerky by name and Ana's own food was
+-- counted as spare.
+local JERKY = 117
+fake.info[JERKY] = { id = JERKY, name = "Tough Jerky", price = 1, stack = 20, class = 0, subclass = 5 }
+_G.C_Spell = { GetSpellName = function(id) return id == 433 and "Food" or id == 430 and "Drink" or nil end }
+C_Item.GetItemSpell = function(id) if id == JERKY then return "Food", 433 end end
+Restock.Forget()
+local base = Holdings
+holdings = function()
+    local list = base()
+    list[2].bags, list[2].bank = { [JERKY] = 20 }, {}
+    return list
+end
+Restock:Set(JERKY, 20)
+Fresh()
+local jerky = RowFor(JERKY)
+suite.check("Ana can spare jerky with no food line",
+    jerky and env.Plain(Restock.RowReason(jerky)) == "Ana Stone has 20 in their bags.",
+    jerky and env.Plain(Restock.RowReason(jerky)))
+ns.db.restock[ANA] = { name = "Ana Stone", lines = { { item = "food", keep = 20 } } }
+Fresh()
+jerky = RowFor(JERKY)
+suite.check("food Ana keeps for her level isn't spare",
+    jerky and env.Plain(Restock.RowReason(jerky)):find("Ana Stone", 1, true) == nil,
+    jerky and env.Plain(Restock.RowReason(jerky)))
+suite.check("so no Add a Job", jerky and Restock.RowAction(jerky) == nil)
+ns.db.restock[ANA].lines[1].keep = 15
+Fresh()
+jerky = RowFor(JERKY)
+suite.check("past her food number, the rest is spare",
+    jerky and env.Plain(Restock.RowReason(jerky)) == "Ana Stone has 5 in their bags.",
+    jerky and env.Plain(Restock.RowReason(jerky)))
+holdings = base
+_G.C_Spell, C_Item.GetItemSpell = nil, nil
+Restock.Forget()
 
 -- The next suite starts with no Tradeskills.
 _G.BlackthornesTS, _G.BlackthornesTS_API = nil, nil

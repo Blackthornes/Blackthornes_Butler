@@ -228,3 +228,10 @@ Check: Say how many copies the rule needs (`extra.wear`, `extra.count`
 Why: Recipes You Can Learn kept every copy of a pattern, where one is
   learned and the rest used to sell (2026-12-06).
 
+
+## A button gets a new name
+Lines: SetText\(L\["|label = L\["
+Check: Search the code for hovers and lines that name the button by its old
+  words, and change them with it, in every language.
+Why: The Train row's button became Take Me There and its hover still said
+  Show the way (2026-12-07).
