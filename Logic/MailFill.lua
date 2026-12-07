@@ -518,6 +518,12 @@ function MailFill:Fill(to, items, money, onDone)
     end
 
     local function Attach(step)
+        -- The bags moved since the plan (a loot, a sort): whatever sits in
+        -- the slot now is never mailed (2026-12-07).
+        if step.itemID and SlotHolds(step.bag, step.slot) ~= step.itemID then
+            leftOver = leftOver + 1
+            return Next()
+        end
         local slot = FreeSlot()
         if not slot then return Finish() end
         if HasCursor() then ClearCursor() end
