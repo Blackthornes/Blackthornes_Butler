@@ -1712,6 +1712,16 @@ Tradeskills reads) and Tradeskills' `_G.BlackthornesTS.KeepHere:Count(itemID)`,
 inside a pcall, read only; the menu and Settings still show Butler's own.
 If that call changes, change `KeepHere.FromTradeskills` too. Tested in `tools/test_keephere.lua`.
 
+Tradeskills' Keep on Hand counts too (a player set it on a recipe and
+Butler still mailed the items off, 2026-12-08). `KeepHere.FromTradeskills`
+takes the bigger of Tradeskills' `KeepHere:Count(itemID)` and
+`_G.BlackthornesTS.KeepOnHand:Here(itemID)`: the bag copies the Keep on
+Hand number still needs on the character playing, after every copy held
+elsewhere on this realm and side (its own bank and mail too); nil when no
+number is set or Keep on Hand is off. Both are read inside a pcall; an
+older Tradeskills without `Here` changes nothing. Tested in
+`tools/test_keeponhand.lua`.
+
 Take from bank takes kept items for this character's own crafts (the
 owner, 2026-11-29: the keep only stops an item leaving the character; on
 2026-11-28 it held the bank from crafts too, after a player kept 3 Gold
