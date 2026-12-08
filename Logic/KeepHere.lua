@@ -213,6 +213,17 @@ function KeepHere:Effective(itemID)
     return best
 end
 
+--- What the character playing keeps of everything it holds, bags and
+--- bank together, for what leaves it from both (Restock.Giveable,
+--- Errands:PastKeep): Effective, or Tradeskills' KeepOnHand:KeptHere when
+--- that is bigger. Here, which Effective reads, names only the bag copies
+--- after the bank's, so 10 carried and 10 banked of a Keep on Hand of 20
+--- let a restock job mail 10 away (a bug pass, 2026-12-08). 0 for none.
+function KeepHere:OnCharacter(itemID)
+    local keep = tonumber((self:Effective(itemID))) or 0
+    return math.max(keep, AskTradeskills("KeepOnHand", "KeptHere", itemID))
+end
+
 --- How many a character (by GUID) keeps, or nil for none.
 function KeepHere:CountFor(guid, itemID)
     local record = guid and Record(guid)

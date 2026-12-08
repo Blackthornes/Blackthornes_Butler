@@ -1722,6 +1722,15 @@ number is set or Keep on Hand is off. Both are read inside a pcall; an
 older Tradeskills without `Here` changes nothing. Tested in
 `tools/test_keeponhand.lua`.
 
+`Here` names only bag copies, after the character's own bank. What
+leaves from the bags and the bank together (Restock.Giveable,
+Errands:PastKeep) uses `KeepHere:OnCharacter` instead: the bigger of
+Effective and Tradeskills' `KeepOnHand:KeptHere(itemID)` (the keep less
+what the other characters hold; 0 for none), read in a pcall. With 10
+carried, 10 banked and a Keep on Hand of 20, a restock job mailed 10
+away before (a bug pass, 2026-12-08). Tested in
+`tools/test_keeponhandgive.lua`.
+
 Take from bank takes kept items for this character's own crafts (the
 owner, 2026-11-29: the keep only stops an item leaving the character; on
 2026-11-28 it held the bank from crafts too, after a player kept 3 Gold

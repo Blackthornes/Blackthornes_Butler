@@ -810,7 +810,7 @@ end
 --- What the character keeps on itself never comes out of the bank to be
 --- mailed away: each want, read while the bank is open, is cut to what the
 --- bank holds past the keep the bags don't already cover
---- (KeepHere:Effective). Its own crafts are not cut (2026-11-29).
+--- (KeepHere:OnCharacter). Its own crafts are not cut (2026-11-29).
 function Errands:PastKeep(wants)
     if not self.bankOpen or not (ns.KeepHere and next(wants)) then return wants end
     local banked = {}
@@ -823,7 +823,7 @@ function Errands:PastKeep(wants)
         end
     end
     for itemID, count in pairs(wants) do
-        local keep = tonumber((ns.KeepHere:Effective(itemID))) or 0
+        local keep = ns.KeepHere:OnCharacter(itemID)
         if keep > 0 then
             local stillToKeep = math.max(0, keep - Bags:Carried(itemID))
             local spare = math.max(0, (banked[itemID] or 0) - stillToKeep)
