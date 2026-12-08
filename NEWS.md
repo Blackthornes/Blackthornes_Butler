@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.6
+
+Fixes and changes:
+- Restock jobs no longer mail away Keep on Hand copies when some sit in the bank.
+
 ## 1.37.5
 
 Fixes and changes:
