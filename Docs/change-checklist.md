@@ -239,10 +239,13 @@ Why: The Train row's button became Take Me There and its hover still said
 ## Items that leave a character
 Files: Logic/Restock\.lua|Logic/Errands\.lua|Logic/MailFill\.lua
 Check: Anything mailed or taken from the bank for another character stops
-  at what the giver holds past `KeepHere:Effective`, less what other asks
-  already promised. Test two characters asking one giver who keeps some.
+  at what the giver holds past `KeepHere:OnCharacter` (bags and bank
+  together, so Tradeskills' Keep on Hand copies in the bank count), less
+  what other asks already promised. Test two characters asking one giver
+  who keeps some, and a giver whose kept copies sit in the bank.
 Why: Two restock asks each mailed 10 from a giver keeping 30 of 40
-  (2026-12-07).
+  (2026-12-07). A restock job mailed Keep on Hand copies away because
+  `KeepOnHand:Here` counts only the bags (2026-12-08).
 
 ## A new Always list
 Lines: Choice\(c\) ~= "
