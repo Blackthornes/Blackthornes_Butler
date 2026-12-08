@@ -169,14 +169,22 @@ function KeepHere:Count(itemID)
     return nil
 end
 
---- How many Tradeskills keeps on the character playing, or nil.
-function KeepHere.FromTradeskills(itemID)
+local function AskTradeskills(module, method, itemID)
     local ts = _G.BlackthornesTS
-    local keep = type(ts) == "table" and ts.KeepHere
-    if type(keep) ~= "table" or type(keep.Count) ~= "function" then return nil end
-    local ok, count = pcall(keep.Count, keep, itemID)
-    if not ok or type(count) ~= "number" or count ~= count then return nil end
-    count = Clean(count)
+    local where = type(ts) == "table" and ts[module]
+    if type(where) ~= "table" or type(where[method]) ~= "function" then return 0 end
+    local ok, count = pcall(where[method], where, itemID)
+    if not ok or type(count) ~= "number" or count ~= count then return 0 end
+    return Clean(count)
+end
+
+--- How many Tradeskills keeps on the character playing, or nil: its own
+--- Keep on This Character, or the bag copies its Keep on Hand still needs
+--- here (KeepOnHand:Here; a player's kept items were mailed off,
+--- 2026-12-08), the bigger one.
+function KeepHere.FromTradeskills(itemID)
+    local count = math.max(AskTradeskills("KeepHere", "Count", itemID),
+        AskTradeskills("KeepOnHand", "Here", itemID))
     if count > 0 then return count end
     return nil
 end
