@@ -4335,3 +4335,5 @@ in all.
   arrow never put itself away. Polestar picked but not loaded falls back
   to the old rule in `TomTomLink.IsOn` too, as the Arrow row shows it
   (both 2026-12-06, `tools/test_arrowaway.lua`).
+
+No doubled minimap line (the owner, 2026-12-08): while `arrowBy` is "polestar", `UI/TravelTrail.lua` (shared) lays no trail dots (`TravelTrail.PolestarGuides`), since Polestar draws its own minimap line. Another pick brings them back. Tested in `tools/test_travelcorpse.lua`.
