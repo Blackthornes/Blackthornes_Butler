@@ -583,9 +583,9 @@ end
 --- How many of an item the character playing can give away: what it
 --- carries and banks past what it keeps itself (KeepHere:Effective, which
 --- counts its restock lines, Tradeskills' keep, a list's Keep Here and its
---- share of Keep Across).
+--- share of Keep Across; KeepHere:OnCharacter adds Keep on Hand's copies).
 function Restock.Giveable(itemID)
-    local keep = tonumber((ns.KeepHere:Effective(itemID))) or 0
+    local keep = ns.KeepHere:OnCharacter(itemID)
     if keep > 0 and ns.KeepHere.IsAll(keep) then return 0 end
     return math.max(0, ns.Bags:Carried(itemID) + Restock.Banked(itemID) - keep)
 end
