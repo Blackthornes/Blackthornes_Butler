@@ -202,7 +202,9 @@ function BankWindow:Build()
         BankWindow:Changed(true)
     end)
     search:SetPoint("TOPLEFT", 59, -EDGE_PAD - 6)
-    search:SetWidth(math.max(170, Theme.TextWidth("small", L["Search the bank"]) + 40))
+    -- The hint is drawn in the normal size, right of the magnifier.
+    search:SetWidth(math.max(170, Theme.TextWidth("normal", L["Search the bank"])
+        + 26 + Widgets.SEARCH_HINT_RIGHT + 4))
     if ns.SearchWords and ns.SearchWords.AttachTip then ns.SearchWords.AttachTip(search) end
     self.search = search
 

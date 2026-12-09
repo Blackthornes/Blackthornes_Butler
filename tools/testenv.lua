@@ -38,8 +38,22 @@ local function Stub(fields)
     function frame:SetText(value) self._text = tostring(value or "") end
     function frame:SetTextColor(r, g, b) self._color = { r, g, b } end
     function frame:GetText() return self._text end
-    -- About as wide as the game's small font: 6 pixels a character.
-    function frame:GetStringWidth() return #(self._text or "") * 6 end
+    -- About as wide as the game's small font: 6 pixels a character. With
+    -- env.sizedFonts on, the width follows the font size instead: half the
+    -- size a letter, the whole size for a Chinese character.
+    function frame:SetFont(font, size, flags) self._fontSize = size end
+    function frame:GetStringWidth()
+        local text = self._text or ""
+        local size = rawget(self, "_fontSize")
+        if not (env.sizedFonts and size) then return #text * 6 end
+        local width = 0
+        -- One step per character: a lead byte starts one, and a lead byte
+        -- of 0xE2 or more (three bytes) is counted as Chinese.
+        for byte in text:gmatch("[%z\1-\127\194-\244]") do
+            width = width + (byte:byte() >= 0xE2 and size or size / 2)
+        end
+        return width
+    end
 
     function frame:SetScript(script, fn) self._scripts[script] = fn end
     function frame:GetScript(script) return self._scripts[script] end
@@ -68,7 +82,14 @@ local function Stub(fields)
     function frame:GetAttribute(key) return self._attributes[key] end
 
     -- Recorded so a test can check where something was anchored.
-    function frame:SetPoint(...) self._point = { ... } end
+    -- Every anchor is kept by its point too, as the game holds a LEFT and
+    -- a RIGHT at once.
+    function frame:SetPoint(...)
+        self._point = { ... }
+        local anchors = rawget(self, "_anchors") or {}
+        rawset(self, "_anchors", anchors)
+        anchors[(...)] = { ... }
+    end
     function frame:SetAlpha(value) self._alpha = value end
     function frame:GetAlpha() return rawget(self, "_alpha") or 1 end
     -- Children, in the order made or moved in, as the game's GetChildren
