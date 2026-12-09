@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.8
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** The bank window's search hint stays inside its box.
+- **Fix.** With Farmer on, a middle-click on the minimap button brings back Kills & Loot, and the hover says so.
+
 ## 1.37.7
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
