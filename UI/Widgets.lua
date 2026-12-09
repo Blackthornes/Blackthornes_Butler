@@ -1381,6 +1381,9 @@ end
 --
 -- opts.plain leaves out the magnifier and the clear button, for a small box
 -- that is not a search: the room they keep is most of a narrow box.
+--- Room kept right of a search box's hint, inside the box's edge.
+Widgets.SEARCH_HINT_RIGHT = 6
+
 function Widgets.CreateSearchBox(parent, placeholder, onChange, onAccept, opts)
     opts = opts or {}
     local inset = opts.plain and 6 or 26
@@ -1410,9 +1413,15 @@ function Widgets.CreateSearchBox(parent, placeholder, onChange, onAccept, opts)
     box:SetTextColor(Theme.Unpack("text"))
     box:SetMaxLetters(80)
 
+    -- Held inside the box at both ends, so a hint longer than the room
+    -- (a long language, a big text size) is cut short with "..." in the
+    -- box rather than running out past its edge. The x only shows once
+    -- there is text, when the hint is gone, so the hint may use its room.
     local hint = Theme.CreateLabel(holder, "normal", "dim")
     hint:SetPoint("LEFT", inset, 0)
+    hint:SetPoint("RIGHT", -Widgets.SEARCH_HINT_RIGHT, 0)
     hint:SetText(placeholder or "")
+    holder.hint = hint
 
     -- Clears what you typed in one click, and only shows when there is
     -- something to clear.
