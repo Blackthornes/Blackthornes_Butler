@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.8
+
+Fixes and changes:
+- The bank window's search hint stays inside its box.
+- With Farmer on, middle-click the minimap button to bring back Kills & Loot.
+
 ## 1.37.7
 
 Fixes and changes:
