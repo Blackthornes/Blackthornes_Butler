@@ -291,3 +291,12 @@ Why: The glass look added the bar's room to every clamp inset set, but
   the game's GetClampRectInsets answered with the bar in it. Butler reads
   the insets and sets them back, so each visit to Butler moved the one
   window's highest spot one bar further down (2026-12-10).
+
+## A page of the item menu
+Lines: function UI:Show\w*Menu|function UI:ShowMailBox|menu\.\w+ = UI\.MenuRow
+Check: The page hides every row the other pages show (the jobs line's,
+  the item's, the keep page's), and a new row is hidden by every page
+  but its own. Open each other page first, then this one.
+Why: Add Rule in Settings showed the jobs menu's rows over its own box,
+  with Save showing through, after a jobs line was right-clicked
+  (2026-12-10).
