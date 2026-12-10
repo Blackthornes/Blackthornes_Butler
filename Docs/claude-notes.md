@@ -4412,7 +4412,8 @@ undo: it lives on its own branch and PR, not on main, until he says.
   off. Butler's Bags (`UI:PlaceBagsButton`) moves up beside the gems, in
   line with them, as mockup 11's Scan button sits; inside the one window
   the gems are put away, so `ButlerTabs` Bare calls `window:OnBare(bare)`
-  and Bags goes back to the header row.
+  and Bags goes back to the header row. Equipment's tab bar (`Gear:Lay`)
+  stops its tabs `GemRoom` short of the right edge.
 - A hanging tab strip's picked tab (2026-12-10: Your Bags looked
   see-through): the house paints it `header`, a faint tint meant to lie on
   a window, but a hanging tab is out over the world. `Glass.PaintTabs`
@@ -4430,4 +4431,5 @@ undo: it lives on its own branch and PR, not on main, until he says.
   choice is read once; buttons are Bronze Plate; frames on their own keep
   below the bar; the picked hanging tab is solid; `GemRoom` clears all
   three gems. `tools/test_glassbags.lua` checks Bags beside the gems, back
-  in the header inside the one window, and as before without glass.
+  in the header inside the one window, and as before without glass. Equipment's
+  `tools/test_glasssettings.lua` checks its Settings tab.

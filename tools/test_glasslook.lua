@@ -344,8 +344,10 @@ do
     local one = Glass.GEM_X + Glass.GEM / 2
     check("clear of the close gem", math.abs(Glass.GemRoom(frame) - (one + Glass.BESIDE_GAP)) < 1e-6,
         Glass.GemRoom(frame))
-    frame.blackthornesFold = { button = CreateFrame("Button", nil, frame) }
     frame.blackthornesSwap = CreateFrame("Button", nil, frame)
+    check("clear of the swap gem with no fold gem",
+        Glass.GemRoom(frame) >= one + Glass.GEM_GAP + Glass.GEM + 4, Glass.GemRoom(frame))
+    frame.blackthornesFold = { button = CreateFrame("Button", nil, frame) }
     local three = one + 2 * (Glass.GEM_GAP + Glass.GEM)
     check("clear of all three gems", Glass.GemRoom(frame) >= three + 4, Glass.GemRoom(frame))
     check("in line with them", Glass.GEM_Y == Glass.NAME_Y - 5)

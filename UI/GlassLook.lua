@@ -697,8 +697,9 @@ function Glass.RestyleGem(button, beside, kind)
     end
     if beside then
         button:ClearAllPoints()
-        local width = Glass.GEM
+        local width
         pcall(function() width = beside:GetWidth() end)
+        if type(width) ~= "number" then width = Glass.GEM end
         button:SetPoint("CENTER", beside, "CENTER", -(width / 2 + Glass.GEM / 2 + Glass.GEM_GAP), 0)
     end
     return button
@@ -838,9 +839,10 @@ function Glass.GemRoom(frame)
     local room = Glass.GEM_X + Glass.GEM / 2
     local fold = rawget(frame, "blackthornesFold")
     fold = type(fold) == "table" and rawget(fold, "button") or nil
-    -- The fold and swap gems come and go with the trim, never alone.
-    for _, gem in ipairs({ fold, rawget(frame, "blackthornesSwap") }) do
-        if type(gem) == "table" then room = room + Glass.GEM_GAP + Glass.GEM end
+    -- Either gem can be missing, so each is asked by name.
+    if type(fold) == "table" then room = room + Glass.GEM_GAP + Glass.GEM end
+    if type(rawget(frame, "blackthornesSwap")) == "table" then
+        room = room + Glass.GEM_GAP + Glass.GEM
     end
     return room + Glass.BESIDE_GAP
 end
