@@ -23,6 +23,15 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.9
+
+Fixes and changes:
+- With the Blizzard style, the picked tab no longer shows as a dark bar.
+- Gold Goals with All Characters lists only characters on this realm and side.
+- Characters That Get Them in Settings lists every alt on this realm and side.
+- The Butler window keeps its border after you turn off One Window.
+- Trips keep the right spot for where your Hearthstone lands.
+
 ## 1.37.8
 
 Fixes and changes:
