@@ -254,3 +254,12 @@ Check: The step gives way to this character's craft queue
   auction lists do.
 Why: Always Bank moved items the craft queue needed, and Take From Bank
   offered them back (2026-12-07).
+
+## Hiding pieces to show again later
+Lines: bareRim|Bare\(
+Check: Run the hide step twice in a row, then the show step: every piece
+  comes back. A second hide must keep the first list, not a new empty one
+  of pieces it finds hidden already.
+Why: The Butler window laid into the one window twice kept no rim pieces,
+  so it came back on its own without its rim (2026-12-10), with every test
+  green.
