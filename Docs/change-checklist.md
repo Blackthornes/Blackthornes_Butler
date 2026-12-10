@@ -263,3 +263,12 @@ Check: Run the hide step twice in a row, then the show step: every piece
 Why: The Butler window laid into the one window twice kept no rim pieces,
   so it came back on its own without its rim (2026-12-10), with every test
   green.
+
+## A page of the item menu
+Lines: function UI:Show\w*Menu|function UI:ShowMailBox|menu\.\w+ = UI\.MenuRow
+Check: The page hides every row the other pages show (the jobs line's,
+  the item's, the keep page's), and a new row is hidden by every page
+  but its own. Open each other page first, then this one.
+Why: Add Rule in Settings showed the jobs menu's rows over its own box,
+  with Save showing through, after a jobs line was right-clicked
+  (2026-12-10).
