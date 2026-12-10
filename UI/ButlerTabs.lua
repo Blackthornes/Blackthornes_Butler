@@ -364,8 +364,8 @@ local function Bare(window, bare)
     local grip = rawget(window, "sizeGrip")
     if grip and grip.SetShown then grip:SetShown(not bare) end
     if bare then
-        -- Laid in again (as the one window enters, then as the window
-        -- shows): its rim is hidden and kept already, so keep that list.
+        -- Laid in again (a tab shown inside the one window): the rim is
+        -- already put away, and what was kept must not be forgotten.
         if rawget(window, "bareRim") then return end
         local kept = {}
         local ok, regions = pcall(function() return { frame:GetRegions() } end)

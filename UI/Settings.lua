@@ -833,10 +833,8 @@ function SettingsUI.AltsToSend()
     for _, entry in ipairs(holdings) do
         local mine = ns.Errands.Mine and ns.Errands.Mine(entry)
         local name = type(entry.short) == "string" and entry.short or entry.name
-        local sameRealm = not (me and me.realm and entry.realm) or me.realm == entry.realm
-        local sameSide = not (me and me.faction and entry.faction) or me.faction == entry.faction
         if not mine and entry.linked == nil and type(entry.key) == "string" and type(name) == "string"
-            and sameRealm and sameSide then
+            and ns.Everyone.SameSide(entry, me) then
             local skills = {}
             for _, profession in ipairs(type(entry.professions) == "table" and entry.professions or {}) do
                 if type(profession) == "table" and type(profession.name) == "string" then

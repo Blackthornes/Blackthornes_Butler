@@ -423,26 +423,6 @@ function env.Descendants(frame, into)
     return into
 end
 
---- From now on every frame made remembers the textures made on it, shown
---- as the game shows a new texture, with their draw layer: frame:GetRegions()
---- and texture:GetDrawLayer() answer as in the game. Opt in, so the other
---- suites keep the plain stubs.
-function env.KeepRegions()
-    local make = _G.CreateFrame
-    _G.CreateFrame = function(...)
-        local frame = make(...)
-        local regions = {}
-        rawset(frame, "CreateTexture", function(_, _, layer)
-            local texture = Stub({ _shown = true })
-            rawset(texture, "GetDrawLayer", function() return layer or "ARTWORK" end)
-            regions[#regions + 1] = texture
-            return texture
-        end)
-        rawset(frame, "GetRegions", function() return unpack(regions) end)
-        return frame
-    end
-end
-
 --- Click a switch the way the player does.
 function env.Click(control)
     local click = control and control:GetScript("OnClick")

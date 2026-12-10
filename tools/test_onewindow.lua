@@ -14,6 +14,8 @@
 --   9. Up on another addon at a vendor, the one window turns to Butler
 --      when "Vendors" is ticked and the Butler Bar is off, every visit, and
 --      goes back to that addon as the vendor closes.
+--  10. The rim on the Butler window's own frame comes back after the one
+--      window, however many tabs were shown in it.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("onewindow")
@@ -220,6 +222,33 @@ end
 hub.frame:Hide()
 hub.entries.farmer = nil
 _G.GetTime = getTime
+
+-- 10. The rim drawn on the Butler window's own frame (its BORDER bands)
+-- comes back after the one window. A tab shown inside it lays the window
+-- in a second time; that pass must not forget the bands the first one hid.
+local function Band(layer)
+    local band = { layer = layer, shown = true }
+    function band:GetDrawLayer() return self.layer end
+    function band:IsShown() return self.shown end
+    function band:Hide() self.shown = false end
+    function band:Show() self.shown = true end
+    return band
+end
+local rimLeft, rimRight, fill = Band("BORDER"), Band("BORDER"), Band("BACKGROUND")
+local getRegions = rawget(UI.frame, "GetRegions")
+UI.frame.GetRegions = function() return rimLeft, rimRight, fill end
+local onHide = hub.frame:GetScript("OnHide")
+if onHide then onHide(hub.frame) end
+SW.SetOn(true)
+UI:Show("bags")
+suite.check("in the one window the rim bands are out of sight", Tabs:Hosted()
+    and not rimLeft.shown and not rimRight.shown and fill.shown)
+Tabs:Open("all")
+hub.frame:Hide()
+if onHide then onHide(hub.frame) end
+suite.check("out of it, the rim bands come back", not Tabs:Hosted()
+    and rimLeft.shown and rimRight.shown, tostring(rimLeft.shown), tostring(rimRight.shown))
+UI.frame.GetRegions = getRegions
 
 _G.BlackthornesWindow = nil
 suite.done()
