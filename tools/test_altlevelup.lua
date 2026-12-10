@@ -188,5 +188,27 @@ Verdicts:LeaveOut("bob", false)
 suite.check("ticked again, nothing saved", ns.db.altsLeftOut == nil)
 suite.check("and the pattern goes again", MailRow(PATTERN) ~= nil)
 
+-- The realm test is Butler's own (Everyone.SameSide), as in the mail
+-- pickers: a realm Tradeskills couldn't read ("?") is not held against an
+-- alt on your server; another server, the other side or another realm is.
+local holdings = tsButler.Holdings
+tsButler.Holdings = function()
+    return {
+        { key = "Player-6933-A", short = "Me Here", realm = "Thornwood PvE", faction = "Horde", isCurrent = true },
+        { key = "Player-6933-B", short = "Bob Stone", realm = "?", faction = "Horde" },
+        { key = "Player-6933-C", short = "Cal Reed", realm = "thornwood pve", faction = "Horde" },
+        { key = "Player-7001-D", short = "Dee Far", realm = "?", faction = "Horde" },
+        { key = "Player-6933-E", short = "Eve Gold", realm = "?", faction = "Alliance" },
+        { key = "Player-7001-F", short = "Fen Moor", realm = "Ashvale", faction = "Horde" },
+    }
+end
+local names = {}
+for _, alt in ipairs(ns.SettingsUI.AltsToSend()) do names[#names + 1] = alt.name end
+suite.check("Bob with no realm read and Cal written another way are listed, the rest not",
+    table.concat(names, ", ") == "Bob Stone, Cal Reed", table.concat(names, ", "))
+suite.check("the same as the Always mail picker", table.concat(ns.Errands:Characters(), ", ") == "Bob Stone, Cal Reed",
+    table.concat(ns.Errands:Characters(), ", "))
+tsButler.Holdings = holdings
+
 _G.BlackthornesTS = nil
 suite.done()

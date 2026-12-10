@@ -269,6 +269,27 @@ local feed = Widgets.CreateButton(Region(), "Feed", nil, {
 check("the Feed button keeps its secure template", feed.template, "SecureActionButtonTemplate")
 check("and wears the game's red", feed.blizzardFace ~= nil, true)
 
+-- Butler's tabs hang below the window. The game's active tab art is cut to
+-- rise into a window's bottom edge, so on a hanging tab it read as a dark
+-- bar. The tab showing keeps the resting art and is lit instead, as in the
+-- other four addons.
+local strip = Widgets.CreateTabStrip(Region(), {
+    { key = "a", text = "Bags", width = 90 },
+    { key = "b", text = "Errands", width = 90 },
+}, nil, { hanging = true })
+strip:Select("a")
+check("every tab wears the game's tab", strip.tabs[1].blizzardFace.pieces[2].texture, ART.tab)
+check("the tab showing is lit", strip.tabs[1].blizzardPicked ~= nil
+    and strip.tabs[1].blizzardPicked.pieces[2].shown, true)
+check("the others are not", strip.tabs[2].blizzardPicked ~= nil
+    and strip.tabs[2].blizzardPicked.pieces[2].shown, false)
+check("the others the resting art", strip.tabs[2].blizzardFace.pieces[2].texture, ART.tab)
+strip:Select("b")
+check("picking another moves the light", strip.tabs[2].blizzardPicked ~= nil
+    and strip.tabs[2].blizzardPicked.pieces[2].shown
+    and not strip.tabs[1].blizzardPicked.pieces[2].shown, true)
+check("and keeps the game's tab", strip.tabs[2].blizzardFace.pieces[2].texture, ART.tab)
+
 print("")
 print("tick boxes and thumbs")
 
