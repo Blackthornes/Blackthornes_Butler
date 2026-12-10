@@ -363,6 +363,8 @@ local function Bare(window, bare)
     if trim and trim.SetShown then trim:SetShown(not bare) end
     local grip = rawget(window, "sizeGrip")
     if grip and grip.SetShown then grip:SetShown(not bare) end
+    -- What the window lays out round its frame's gems (the Bags button).
+    if type(window.OnBare) == "function" then window:OnBare(bare) end
     if bare then
         -- Laid in again (a tab shown inside the one window): the rim is
         -- already put away, and what was kept must not be forgotten.
