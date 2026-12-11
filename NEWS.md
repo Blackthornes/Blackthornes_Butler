@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.12
+
+Fixes and changes:
+- The mouse wheel no longer scrolls a window that is hidden from view.
+
 ## 1.37.11
 
 Fixes and changes:
