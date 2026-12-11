@@ -331,8 +331,31 @@ function UI:BuildHeader()
     local bags = Widgets.CreateButton(header, word, function()
         if ns.BagWindow then ns.BagWindow:Toggle() end
     end, { width = math.ceil(Theme.TextWidth("small", word)) + 24, height = 22 })
-    bags:SetPoint("RIGHT", header, "RIGHT", -8, -2)
+    self.header = header
     self.bagsButton = bags
+    self:PlaceBagsButton(false)
+end
+
+--- Bags at the header row's right end. In the glass look
+--- (UI/GlassLook.lua) the gems sit inside the window's top right corner,
+--- over that spot, so on a window of its own Bags moves up beside them, in
+--- line with them. Inside the one window (`bare`) the gems are put away.
+function UI:PlaceBagsButton(bare)
+    local bags, header, frame = self.bagsButton, self.header, self.frame
+    if not (bags and header and frame) then return end
+    local Glass = ns.GlassLook
+    local room = (not bare and Glass and Glass.GemRoom) and Glass.GemRoom(frame) or 0
+    bags:ClearAllPoints()
+    if room > 0 then
+        bags:SetPoint("RIGHT", frame, "TOPRIGHT", -room, Glass.GEM_Y)
+    else
+        bags:SetPoint("RIGHT", header, "RIGHT", -8, -2)
+    end
+end
+
+--- Laid into the one window or given back its own place (UI/ButlerTabs.lua).
+function UI:OnBare(bare)
+    self:PlaceBagsButton(bare)
 end
 
 --- Empty a search box and draw the list again (the empty block's Clear

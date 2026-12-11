@@ -264,6 +264,34 @@ Why: The Butler window laid into the one window twice kept no rim pieces,
   so it came back on its own without its rim (2026-12-10), with every test
   green.
 
+## Something in a window's top right corner
+Lines: "TOPRIGHT"|SetRoom\(
+Check: In the glass look the gems sit inside the window's top right
+  corner, not on its rim. A button or tab there starts
+  `Glass.GemRoom(frame)` in from the right edge (in line with the gems at
+  `Glass.GEM_Y` for a button), and goes back where it was when the gems
+  are put away inside the one window.
+Why: The glass gems sat over Butler's Bags button and Equipment's Settings
+  tab (2026-12-10).
+
+## A see-through color out over the world
+Lines: "header"|hanging
+Check: In the glass look `header`, rows and hovers are faint tints made to
+  lie on a window. A piece that hangs outside the window (a hanging tab)
+  needs a solid key such as `window` under any tint.
+Why: The picked hanging tab was painted `header`, and the world showed
+  through Butler's Your Bags tab (2026-12-10).
+
+## A wrapper over a game call
+Lines: \.SetClampRectInsets = |\.Set[A-Z][A-Za-z]+ = function
+Check: Code that wraps a frame's Set call so it changes what the game gets
+  also wraps the matching Get, so the Get answers what the Set was given.
+  Read, changed and set back, the value must stay the same.
+Why: The glass look added the bar's room to every clamp inset set, but
+  the game's GetClampRectInsets answered with the bar in it. Butler reads
+  the insets and sets them back, so each visit to Butler moved the one
+  window's highest spot one bar further down (2026-12-10).
+
 ## A page of the item menu
 Lines: function UI:Show\w*Menu|function UI:ShowMailBox|menu\.\w+ = UI\.MenuRow
 Check: The page hides every row the other pages show (the jobs line's,

@@ -23,6 +23,8 @@ local function Stub(fields)
 
     frame._shown = frame._shown or false
     frame._height = frame._height or 300
+    -- False, not nil, until set: a missing field would answer a function.
+    frame._width = frame._width or false
     frame._text = frame._text or ""
 
     function frame:Show() self._shown = true end
@@ -34,6 +36,7 @@ local function Stub(fields)
     function frame:GetHeight() return self._height end
     function frame:SetWidth(value) self._width = value end
     function frame:GetWidth() return self._width or 500 end
+    function frame:SetSize(width, height) self._width, self._height = width, height end
 
     function frame:SetText(value) self._text = tostring(value or "") end
     function frame:SetTextColor(r, g, b) self._color = { r, g, b } end
