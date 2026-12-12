@@ -142,6 +142,18 @@ Verdicts:SetAltRecipes(true)
 found = Rows(PATTERN)
 suite.check("Mail Recipes ticked: the copy for the alt is mailed, the rest sell", found.mail == 1 and found.auction == 3
     and not found.keep, Said(found))
+-- An alt can learn it now and the one playing later (found 2026-12-12):
+-- the alt's copy is mailed, one is kept to learn here, and the rest sell.
+-- Before, every copy past the alt's was kept: the copy judged again after
+-- the alt's share was never counted against the one to keep.
+tsButler.RecipeFor = function(_, id)
+    if id == PATTERN then return { to = "Bob Stone", profession = "Tailoring", skill = 250, now = true } end
+end
+learner = { me = true, profession = "Tailoring", skill = 250, has = 225, now = false }
+Verdicts:Changed(true)
+found = Rows(PATTERN)
+suite.check("an alt now and you later: one mailed, one kept, two to sell",
+    found.mail == 1 and found.keep == 1 and found.auction == 2, Said(found))
 Verdicts:SetAltRecipes(false)
 
 _G.BlackthornesTS = nil

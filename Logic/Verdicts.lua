@@ -2346,74 +2346,83 @@ function Verdicts:Groups()
     end
     local plans, splits = {}, {}
 
-    -- How many of each item have gone to an alt's upgrade so far: past
-    -- what it wants, a copy gets its own verdict.
+    -- How many of each item have gone to each count so far (copies worn,
+    -- an alt's share), by a key of the count's own.
     local allotted, slotVerdicts = {}, {}
     for _, entry in ipairs(entries) do
         local verdict, reason, unit, extra = self:Judge(entry)
-        -- Kept on this character: only enough stacks for the number; the
-        -- rest are judged past it. A stack holding more is split.
-        local pastKeep
-        if extra and extra.keepHere and ns.KeepHere then
-            local id = entry.itemID
-            local plan = plans[id]
-            if not plan then
-                local kept, split = ns.KeepHere.Plan(byItem[id] or { entry }, extra.keepHere)
-                plan = { kept = kept, split = split }
-                plans[id] = plan
-                if split then
-                    splits[#splits + 1] = { bag = split.entry.bag, slot = split.entry.slot,
-                        itemID = id, count = split.entry.count, extra = split.extra }
+        -- What this copy is past, so far: its alt's share (`noAlt`), the
+        -- number kept here (`pastKeep`), the copies worn (`pastWear`).
+        -- Each time one is found the copy is judged again with all three,
+        -- and the counts below look at the new verdict from the top: a
+        -- copy past an alt's share can land on a rule that keeps a number
+        -- (a recipe to learn here, pet food), and that number must still
+        -- be counted (every spare recipe was kept, 2026-12-12). A verdict
+        -- carries one count at most, so a pass either settles or judges
+        -- again, and three things to be past end it.
+        local noAlt, pastKeep, pastWear
+        for _ = 1, 4 do
+            local again = false
+            -- Kept on this character: only enough stacks for the number; the
+            -- rest are judged past it. A stack holding more is split.
+            if extra and extra.keepHere and ns.KeepHere and not pastKeep then
+                local id = entry.itemID
+                local plan = plans[id]
+                if not plan then
+                    local kept, split = ns.KeepHere.Plan(byItem[id] or { entry }, extra.keepHere)
+                    plan = { kept = kept, split = split }
+                    plans[id] = plan
+                    if split then
+                        splits[#splits + 1] = { bag = split.entry.bag, slot = split.entry.slot,
+                            itemID = id, count = split.entry.count, extra = split.extra }
+                    end
+                end
+                if not plan.kept[entry] then
+                    pastKeep, again = true, true
+                elseif plan.split and plan.split.entry == entry and not ns.KeepHere:CanSplitNow() then
+                    reason = L.Format("Keeping %d on this character. Free one bag slot so Butler can split off the rest.",
+                        extra.keepHere)
+                end
+            -- An upgrade for this character: only the copies it wears are kept,
+            -- counted by link, so two different random suffixes are both kept
+            -- (each is judged on its own).
+            elseif extra and extra.wear and not pastWear then
+                local id = tostring(entry.link or entry.itemID)
+                if (allotted["w" .. id] or 0) >= extra.wear then
+                    pastWear, again = true, true
+                else
+                    allotted["w" .. id] = (allotted["w" .. id] or 0) + (entry.count or 1)
+                end
+            -- Greens broken to level Enchanting: once those before it should give
+            -- enough of the material, a copy gets its own verdict.
+            elseif extra and extra.enchanting and not noAlt then
+                local id = extra.enchanting
+                if (allotted["e" .. id] or 0) >= (extra.short or 0) then
+                    noAlt, again = true, true
+                else
+                    allotted["e" .. id] = (allotted["e" .. id] or 0) + (extra.yield or 1) * (entry.count or 1)
+                end
+            -- An alt's level-up materials or recipe: past what it needs, a
+            -- stack goes on down the rules, so the extra still sells.
+            elseif extra and extra.altLevel and not noAlt then
+                local id = "l" .. tostring(entry.itemID)
+                if (allotted[id] or 0) >= (extra.count or 1) then
+                    noAlt, again = true, true
+                else
+                    allotted[id] = (allotted[id] or 0) + entry.count
+                end
+            -- How many of each item have gone to an alt's upgrade so far:
+            -- past what it wants, a copy gets its own verdict.
+            elseif extra and extra.upgrade and not noAlt then
+                local id = entry.itemID
+                if (allotted[id] or 0) >= (extra.count or 1) then
+                    noAlt, again = true, true
+                else
+                    allotted[id] = (allotted[id] or 0) + entry.count
                 end
             end
-            if not plan.kept[entry] then
-                pastKeep = true
-                verdict, reason, unit, extra = self:Judge(entry, nil, true)
-            elseif plan.split and plan.split.entry == entry and not ns.KeepHere:CanSplitNow() then
-                reason = L.Format("Keeping %d on this character. Free one bag slot so Butler can split off the rest.",
-                    extra.keepHere)
-            end
-        end
-        -- An upgrade for this character: only the copies it wears are kept,
-        -- counted by link, so two different random suffixes are both kept
-        -- (each is judged on its own).
-        local pastWear
-        if extra and extra.wear then
-            local id = tostring(entry.link or entry.itemID)
-            if (allotted["w" .. id] or 0) >= extra.wear then
-                pastWear = true
-                verdict, reason, unit, extra = self:Judge(entry, nil, pastKeep, true)
-            else
-                allotted["w" .. id] = (allotted["w" .. id] or 0) + (entry.count or 1)
-            end
-        end
-        -- Greens broken to level Enchanting: once those before it should give
-        -- enough of the material, a copy gets its own verdict.
-        if extra and extra.enchanting then
-            local id = extra.enchanting
-            if (allotted["e" .. id] or 0) >= (extra.short or 0) then
-                verdict, reason, unit, extra = self:Judge(entry, true, pastKeep, pastWear)
-            else
-                allotted["e" .. id] = (allotted["e" .. id] or 0) + (extra.yield or 1) * (entry.count or 1)
-            end
-        end
-        -- An alt's level-up materials or recipe: past what it needs, a
-        -- stack goes on down the rules, so the extra still sells.
-        if extra and extra.altLevel then
-            local id = "l" .. tostring(entry.itemID)
-            if (allotted[id] or 0) >= (extra.count or 1) then
-                verdict, reason, unit, extra = self:Judge(entry, true, pastKeep, pastWear)
-            else
-                allotted[id] = (allotted[id] or 0) + entry.count
-            end
-        end
-        if extra and extra.upgrade then
-            local id = entry.itemID
-            if (allotted[id] or 0) >= (extra.count or 1) then
-                verdict, reason, unit, extra = self:Judge(entry, true, pastKeep, pastWear)
-            else
-                allotted[id] = (allotted[id] or 0) + entry.count
-            end
+            if not again then break end
+            verdict, reason, unit, extra = self:Judge(entry, noAlt, pastKeep, pastWear)
         end
         slotVerdicts[entry.bag .. ":" .. entry.slot] = { key = entry.key, verdict = verdict }
         -- Kept for a quest: its own group, first (the row is still Keep).
