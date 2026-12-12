@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.13
+
+Fixes and changes:
+- Items mailed to your disenchanter are no longer sent on to your bank character after a login or /reload.
+- A gold top-up is no longer offered twice when you close the mailbox right after Send.
+- Last Mailed in the name picker no longer shows a character from another realm or the other faction.
+- With Mail Recipes to Who Can Learn Them on, spare copies of a recipe are no longer all kept.
+
 ## 1.37.12
 
 Fixes and changes:
