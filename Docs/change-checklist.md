@@ -300,3 +300,36 @@ Check: The page hides every row the other pages show (the jobs line's,
 Why: Add Rule in Settings showed the jobs menu's rows over its own box,
   with Save showing through, after a jobs line was right-clicked
   (2026-12-10).
+
+## A note settled against what the bags hold
+Lines: Bags:Carried|Bags\.slots
+Check: A saved note is changed from the bags only after a finished read
+  (`Bags.stale` and `Bags.scanning` both false). The window draws once
+  before the first read of a login, when the bags look empty.
+Why: Notes of what was mailed to the disenchanter were wiped at the first
+  window open after a login, and the items went on to the bank alt
+  (2026-12-12).
+
+## State forgotten when the mailbox closes
+Lines: MAIL_CLOSED|Left\("mail"\)|sendCall|Funds\.waiting
+Check: A mail already sent (`Errands:SendUnderWay`) keeps its state past
+  the close, until the game says it went or failed. Test Send, then the
+  close, then MAIL_SEND_SUCCESS.
+Why: Closing the mailbox right after Send lost the gold note, and the same
+  gold was offered again (2026-12-12).
+
+## Something saved for the whole account and shown on a character
+Lines: ns\.db\.\w+ = name|namePickerLast
+Check: A name or record saved account wide keeps the realm and side it was
+  written on, and is shown only there (`Everyone.SameSide`).
+Why: The name picker's Last Mailed showed a character from the other side
+  and another realm (2026-12-12).
+
+## A copy judged again in Verdicts:Groups
+Lines: keepHere = |wear = |altLevel = |upgrade = true|enchanting = |self:Judge\(entry,
+Check: A rule that keeps or sends a number of copies is counted for a copy
+  judged again too, whatever sent it there, and the copy carries what it
+  is already past (`noAlt`, `pastKeep`, `pastWear`). Test more copies than
+  every number together.
+Why: Past an alt's copy of a recipe, every spare was kept for the one
+  playing (2026-12-12).

@@ -766,6 +766,16 @@ again first; a stack that does not move means the other side is full, and
 the run stops and says so. Nothing in combat. The bank is read only for a
 click.
 
+A mailbox closed right after Send (2026-12-12): `Errands:Left("mail")`
+forgot the filled mail, so when `MAIL_SEND_SUCCESS` came after the close
+nothing was written down (a gold top-up was offered again; alt upgrades,
+restock asks and disenchant notes were missed the same way). A mail
+already sent (`Errands:SendUnderWay`: the SendMail hook saw Butler's
+subject) is kept past `MAIL_CLOSED`, in `Errands` and in `Funds.waiting`,
+until `Errands:Sent` or `SendFailed`; one only filled is forgotten as
+before. Tested in `tools/test_funds.lua` (6). Not seen in the real game:
+that the client still says `MAIL_SEND_SUCCESS` after the close.
+
 ## The name picker
 
 A player compared mail features, and the owner said build it from a
@@ -789,6 +799,15 @@ The look asks `Picker:HasEntries()`, kept from the last read, not
 bank, mail and auctions), and five times a second it lagged the mailbox
 (2026-11-27). Read again at each `MAIL_SHOW`, when the list opens and
 after a mail goes.
+
+Last Mailed keeps to this realm and side (2026-12-12): the name is saved
+for the whole account, so it showed on every character. `Picker:LastMailed`
+leaves out one of the player's own characters elsewhere
+(`Errands:Elsewhere`), and `Picker:Sent` keeps where the mail went from as
+`namePickerLastFrom` ({ key, realm, faction }, account wide, never rename),
+asked through `Everyone.SameSide` against `Picker.Here()`. A name saved
+before has no place and still shows. `Errands:Elsewhere` now fills its
+names in `AllNames`' own read, so it costs no extra `Holdings()`.
 
 Covers "Postage:" (the owner's screenshot, 2026-12-03: the button sat over
 half the word). The button's right edge sits just right of the game's
@@ -4107,6 +4126,13 @@ and Your Disenchanter skips the character it names.
   copy fewer than `held` takes one off the count. Notes last 30 days
   (`MAILED_KEEP`). No GUID means nothing is read.
 - Tested in `tools/test_senttodisenchant.lua`.
+
+Only a finished read of the bags settles a note (2026-12-12): the window's
+first draw after a login comes before the bags are read (`UI:Show` calls
+`Refresh`, then `Bags:Fresh`), so `Bags:Carried` answered 0, a note with
+`held` 1 fell to 0 and went, and the item was sent on to the bank alt
+again. `Verdicts:SettleSent` does nothing while `Bags.stale` or
+`Bags.scanning`. Tested in `tools/test_senttodisenchant.lua` (7).
 
 ## Butler Beside Item Name (2026-12-04)
 
