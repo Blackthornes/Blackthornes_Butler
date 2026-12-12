@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.13
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Items mailed to your disenchanter are no longer sent on to your bank character after a login or /reload.
+- **Fix.** A gold top-up is no longer offered twice when you close the mailbox right after Send.
+- **Fix.** Last Mailed in the name picker no longer shows a character from another realm or the other faction.
+- **Fix.** With Mail Recipes to Who Can Learn Them on, spare copies of a recipe are no longer all kept.
+
 ## 1.37.12
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
