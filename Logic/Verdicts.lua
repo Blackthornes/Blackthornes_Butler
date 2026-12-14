@@ -2348,7 +2348,7 @@ function Verdicts:Groups()
 
     -- How many of each item have gone to each count so far (copies worn,
     -- an alt's share), by a key of the count's own.
-    local allotted, slotVerdicts = {}, {}
+    local allotted, slotVerdicts, judged = {}, {}, {}
     for _, entry in ipairs(entries) do
         local verdict, reason, unit, extra = self:Judge(entry)
         -- What this copy is past, so far: its alt's share (`noAlt`), the
@@ -2369,7 +2369,14 @@ function Verdicts:Groups()
                 local id = entry.itemID
                 local plan = plans[id]
                 if not plan then
-                    local kept, split = ns.KeepHere.Plan(byItem[id] or { entry }, extra.keepHere)
+                    -- Only stacks not yet given a verdict: one already going
+                    -- to an alt (a rule above the keep) is not kept here, so
+                    -- picking it kept nothing and sold the rest (2026-12-14).
+                    local open = {}
+                    for _, other in ipairs(byItem[id] or { entry }) do
+                        if other == entry or not judged[other] then open[#open + 1] = other end
+                    end
+                    local kept, split = ns.KeepHere.Plan(open, extra.keepHere)
                     plan = { kept = kept, split = split }
                     plans[id] = plan
                     if split then
@@ -2425,10 +2432,18 @@ function Verdicts:Groups()
             verdict, reason, unit, extra = self:Judge(entry, noAlt, pastKeep, pastWear)
         end
         slotVerdicts[entry.bag .. ":" .. entry.slot] = { key = entry.key, verdict = verdict }
+        judged[entry] = true
         -- Kept for a quest: its own group, first (the row is still Keep).
         local groupKey = (verdict == "keep" and extra and extra.quest) and "quest" or verdict
         local group = byVerdict[groupKey]
         local key = groupKey .. "|" .. (entry.bound and "b|" or "") .. tostring(entry.link or entry.itemID)
+        -- A Mail row goes to one character: stacks of one item going to
+        -- two (an alt's share, then the bank alt) are two rows, or Fill
+        -- Mail sent the first name all of it, capped at its share
+        -- (2026-12-14).
+        if verdict == "mail" and extra and type(extra.to) == "string" then
+            key = key .. "|to|" .. extra.to
+        end
         local row = rowsByKey[key]
         if not row then
             row = {

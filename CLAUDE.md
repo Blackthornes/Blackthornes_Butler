@@ -119,6 +119,12 @@ that touches one.
 - **Smooth play first, never at the cost of looks.** Nothing on a timer
   redraws a whole list when one thing moved. Coalesce bag, loot and cast
   events, skip hidden windows, spread big work over frames.
+- **Fold in fresh data at each release.** Butler has no play data, but
+  `Data/ForeverItems.lua` comes from the client tables: when the live build
+  is newer than its `ForeverItems.BUILD`, run
+  `tools/make_forever_items.py <newest build-N folder>` and commit it as
+  "Refresh shipped data", never announced. `tools/test_foreveritems.lua`
+  pins vendor prices the game changed.
 - **Made for Forever** (the owner, 2026-12-02): no badge, tag, note,
   filter or sort sets Forever's content apart as "Forever" or "Forever's
   own". `tools/test_noforeverlabel.lua` guards player text.

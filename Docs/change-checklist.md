@@ -112,6 +112,14 @@ Files: ^Data/
 Check: Data files are written by their tools/ script, never by hand.
 Why: Hand edits were lost at the next fold-in.
 
+## Vendor prices from the client tables
+Files: ^(Data/ForeverItems\.lua|tools/make_forever_items\.py)$
+Check: Read from the newest build-N folder, and ForeverItems.BUILD names
+  that build. When the game changes a price again, pin it in
+  tools/test_foreveritems.lua.
+Why: The table was a month old and kept 2g 50c for Golem Heart after the
+  game made it 50s (2026-12-14).
+
 ## Defaults and settings
 Lines: [Dd]efaults?\s*=|DEFAULTS
 Check: Big new features start off. Never change a setting the player
@@ -333,11 +341,20 @@ Check: A name or record saved account wide keeps the realm and side it was
 Why: The name picker's Last Mailed showed a character from the other side
   and another realm (2026-12-12).
 
-## A copy judged again in Verdicts:Groups
-Lines: keepHere = |wear = |altLevel = |upgrade = true|enchanting = |self:Judge\(entry,
+## Sharing one item's stacks in Verdicts:Groups
+Lines: keepHere = |wear = |altLevel = |upgrade = true|enchanting = |self:Judge\(entry,|KeepHere\.Plan|allotted\[|rowsByKey
 Check: A rule that keeps or sends a number of copies is counted for a copy
-  judged again too, whatever sent it there, and the copy carries what it
-  is already past (`noAlt`, `pastKeep`, `pastWear`). Test more copies than
-  every number together.
-Why: Past an alt's copy of a recipe, every spare was kept for the one
-  playing (2026-12-12).
+  judged again too, and the copy carries what it is already past (`noAlt`,
+  `pastKeep`, `pastWear`). A number kept here holds in every rule order,
+  and each Mail row goes to one character. Add the new case to
+  tools/test_groupshares.lua, with more copies than every number together.
+Why: The counting broke three times: spare recipes (2026-12-06 and
+  2026-12-12), a keep below an alt rule and mixed Mail rows (2026-12-14).
+
+## A box that saves when it lets go of the keyboard
+Lines: HasFocus\(\)|OnEditFocusLost|ClearFocus\(\)
+Check: The box saves to the list, row or item it was filled for, never to
+  whatever is picked when it lets go. A click on a picker or button leaves
+  the keyboard in the box.
+Why: A list's Keep Here number typed for Herbs was saved on Cloth when
+  Cloth was picked before Enter (2026-12-14).

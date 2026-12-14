@@ -2,6 +2,10 @@
 
     python tools/make_forever_items.py <folder with ItemSparse.csv>
 
+The folder is named for the build it came from ("build-71346"); the file
+keeps that number as ForeverItems.BUILD, and tools/test_foreveritems.lua
+fails on a table older than the last price change it knows.
+
 Butler needs two things the client may not have loaded yet: what a vendor
 pays for an item, and which kind of bag a container is (quiver, ammo pouch,
 soul, herb, enchanting, mining or skinning bag). Both are in the client's
@@ -14,6 +18,7 @@ in. Rerun this when Forever's build changes.
 
 import csv
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +55,12 @@ def read(folder):
     return sell, bags
 
 
+def build_of(folder):
+    """The build number in the folder's name ("build-71346"), or 0."""
+    found = re.search(r"(\d{5,})", os.path.basename(os.path.normpath(folder)))
+    return int(found.group(1)) if found else 0
+
+
 def rows(table, per_line):
     keys = sorted(table)
     lines = []
@@ -59,7 +70,7 @@ def rows(table, per_line):
     return "\n".join(lines)
 
 
-def render(sell, bags):
+def render(sell, bags, build):
     return """-- Blackthornes Butler -- Data/ForeverItems.lua
 -- What the Forever client's own game tables say about items, for when the
 -- client has not loaded an item yet. The live game always wins: an item's
@@ -73,6 +84,9 @@ local _, ns = ...
 local ForeverItems = {}
 ns.ForeverItems = ForeverItems
 
+-- The client build these were read from.
+ForeverItems.BUILD = %d
+
 -- What a vendor pays for one, in copper, by item ID (only items it pays for).
 ForeverItems.SELL = {
 %s
@@ -84,17 +98,22 @@ ForeverItems.SELL = {
 ForeverItems.BAGS = {
 %s
 }
-""" % (rows(sell, 8), rows(bags, 6))
+""" % (build, rows(sell, 8), rows(bags, 6))
 
 
 def main(argv):
     if len(argv) != 2:
         print(__doc__)
         return 2
+    build = build_of(argv[1])
+    if not build:
+        print("Name the folder for its build, like build-71346.")
+        return 2
     sell, bags = read(argv[1])
     with open(OUT, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(render(sell, bags))
-    print("Wrote %d sell prices and %d bag families to Data/ForeverItems.lua" % (len(sell), len(bags)))
+        handle.write(render(sell, bags, build))
+    print("Wrote %d sell prices and %d bag families from build %d to Data/ForeverItems.lua"
+          % (len(sell), len(bags), build))
     return 0
 
 

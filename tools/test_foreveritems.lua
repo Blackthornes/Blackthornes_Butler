@@ -95,4 +95,16 @@ end
 bag = ns.Ammo:Bag()
 suite.check("the client's family wins", bag ~= nil and bag.holds == "bullet")
 
+-- 6. A table left behind by a game build. Forever lowered Golem Heart and
+-- Maker's Spark from 2g 50c to 50s in build 71346, and the shipped table
+-- still said 2g 50c a week later: before the item loaded, Butler called it
+-- worth five times what a vendor pays. The table names the build it was read
+-- from, and these prices fail the run if an older table comes back.
+suite.check("the table names its build", type(ns.ForeverItems.BUILD) == "number", ns.ForeverItems.BUILD)
+suite.check("read from build 71346 or newer", (tonumber(ns.ForeverItems.BUILD) or 0) >= 71346, ns.ForeverItems.BUILD)
+suite.check("Golem Heart pays 50s", ns.ForeverItems.SELL[273127] == 5000, ns.ForeverItems.SELL[273127])
+suite.check("Maker's Spark pays 50s", ns.ForeverItems.SELL[273128] == 5000, ns.ForeverItems.SELL[273128])
+Items:Forget()
+suite.check("an unloaded Golem Heart stands in at 50s", Items:SellPrice(273127) == 5000, Items:SellPrice(273127))
+
 suite.done()

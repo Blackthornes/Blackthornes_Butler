@@ -890,6 +890,17 @@ when it gives none. `/bbutler probe` has a "forever tables" line comparing
 the two for each bag. Tested in
 `tools/test_foreveritems.lua`.
 
+The table fell behind (2026-12-14): it was last read in November, and the
+release steps skipped Butler's fold-in because Butler has no play data. So
+after build 71346 lowered Golem Heart and Maker's Spark from 2g 50c to 50s,
+Butler still called an unloaded one worth 2g 50c, the same kind of stale
+vendor price Tradeskills fixed in its PR 1794. The file now keeps the build
+it was read from as `ForeverItems.BUILD` (the tool takes it from the folder
+name, `build-71346`, and refuses a folder without one), and
+`tools/test_foreveritems.lua` fails on a table older than 71346 or on those
+two prices. Refresh it at every release whose live build is newer than
+`BUILD`, as "Refresh shipped data".
+
 An item the game can't load (2026-11-26, found reading the code, not seen
 in game): the game answers `GET_ITEM_INFO_RECEIVED` for an item it does not
 have too, and each answer judged every item again, which asked for the item
@@ -1759,6 +1770,16 @@ what the bags carry, read while the bank is open. Tradeskills'
 `Butler:FromBank` holds nothing back for own crafts and holds the keep for
 a mail job. Tested in `tools/test_errands.lua`.
 
+Stacks already given a verdict are left out of the plan (a bug pass,
+2026-12-14). With Keep on This Character moved below an alt rule, the
+plan was made over every stack and picked the one already going to the
+alt, so nothing was kept and the rest sold; Pets' food to keep did the same
+below Send Level-Up Materials in the usual order. In the same pass, a Mail
+row is keyed by who it goes to as well as the link: stacks of one item for
+Bob and for the bank alt were one row, and Fill Mail sent Bob his share and
+nobody the rest. `tools/test_groupshares.lua` walks the keep rule through
+every place in the order.
+
 ## Keep across characters
 
 A player asked on Discord, the owner said build it from a mockup
@@ -1812,6 +1833,12 @@ approved). `Logic/MailRules.lua`:
   `SettingsUI:SyncMailRules`. Tested in `tools/test_mailrules.lua`. Not
   yet seen in game.
 
+
+The list Keep Here box saves on the list it was filled for
+(`controls.listsKeep.forList`, set by `SettingsUI:SyncLists`), and a new
+pick in the list picker saves a number still being typed first (a bug
+pass, 2026-12-14: a number typed for Herbs went to Cloth when Cloth was
+picked before Enter). Tested in `tools/test_listkeepbox.lua`.
 ## Your Tradeskills lists
 
 The owner said build it (2026-10-19, from a mockup), with Tradeskills'
@@ -1964,6 +1991,12 @@ and tool) and stands down while `_G.BlackthornesButler.Trash` exists, so
 only one shows; keep `ns.Trash` on the global, or change Farmer's
 `Trash.ButlerHasIt` too.
 
+
+`Trash:Merge` stacks only stacks with one verdict (`Verdicts:VerdictOf`;
+a bug pass, 2026-12-14). Keep on This Character splits a kept stack off
+the rest, and with the bags then full the can asked to stack the two again,
+so Butler split once more, up to `KeepHere.SPLITS` times a window opening.
+Tested in `tools/test_trashsplit.lua`.
 ## Swap when full
 
 A player asked on Classic Era, the owner said build it from a mockup and
@@ -3483,6 +3516,12 @@ style, effects, mute, combined buttons, One Window, sister note). It is not
 clicks every Settings control twice and fails if one writes a key that is
 in neither list nor its kept list: a new setting must join the list.
 
+
+The "Arrow:" pick (`arrowBy`) is put back too (2026-12-14, found in the
+Pets bug pass). It shows only with TomTom or Polestar installed, so
+`tools/test_restoredefaults.lua` never clicked it, and after Set Default a
+saved "ours" still won over TomTom. `tools/test_restorearrows.lua` installs
+both and checks every key the Arrows page writes is in `SETTING_KEYS`.
 ## The step box (Your Way There, 2026-11-24)
 
 The owner said build it, from the mockup `Docs/mockups/way-there-step-box.html`
