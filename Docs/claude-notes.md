@@ -890,6 +890,17 @@ when it gives none. `/bbutler probe` has a "forever tables" line comparing
 the two for each bag. Tested in
 `tools/test_foreveritems.lua`.
 
+The table fell behind (2026-12-14): it was last read in November, and the
+release steps skipped Butler's fold-in because Butler has no play data. So
+after build 71346 lowered Golem Heart and Maker's Spark from 2g 50c to 50s,
+Butler still called an unloaded one worth 2g 50c, the same kind of stale
+vendor price Tradeskills fixed in its PR 1794. The file now keeps the build
+it was read from as `ForeverItems.BUILD` (the tool takes it from the folder
+name, `build-71346`, and refuses a folder without one), and
+`tools/test_foreveritems.lua` fails on a table older than 71346 or on those
+two prices. Refresh it at every release whose live build is newer than
+`BUILD`, as "Refresh shipped data".
+
 An item the game can't load (2026-11-26, found reading the code, not seen
 in game): the game answers `GET_ITEM_INFO_RECEIVED` for an item it does not
 have too, and each answer judged every item again, which asked for the item

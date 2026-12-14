@@ -112,6 +112,14 @@ Files: ^Data/
 Check: Data files are written by their tools/ script, never by hand.
 Why: Hand edits were lost at the next fold-in.
 
+## Vendor prices from the client tables
+Files: ^(Data/ForeverItems\.lua|tools/make_forever_items\.py)$
+Check: Read from the newest build-N folder, and ForeverItems.BUILD names
+  that build. When the game changes a price again, pin it in
+  tools/test_foreveritems.lua.
+Why: The table was a month old and kept 2g 50c for Golem Heart after the
+  game made it 50s (2026-12-14).
+
 ## Defaults and settings
 Lines: [Dd]efaults?\s*=|DEFAULTS
 Check: Big new features start off. Never change a setting the player
