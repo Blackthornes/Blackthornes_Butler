@@ -3516,6 +3516,12 @@ style, effects, mute, combined buttons, One Window, sister note). It is not
 clicks every Settings control twice and fails if one writes a key that is
 in neither list nor its kept list: a new setting must join the list.
 
+
+The "Arrow:" pick (`arrowBy`) is put back too (2026-12-14, found in the
+Pets bug pass). It shows only with TomTom or Polestar installed, so
+`tools/test_restoredefaults.lua` never clicked it, and after Set Default a
+saved "ours" still won over TomTom. `tools/test_restorearrows.lua` installs
+both and checks every key the Arrows page writes is in `SETTING_KEYS`.
 ## The step box (Your Way There, 2026-11-24)
 
 The owner said build it, from the mockup `Docs/mockups/way-there-step-box.html`

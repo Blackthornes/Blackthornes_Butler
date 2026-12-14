@@ -84,7 +84,7 @@ end
 --- Tradeskills' older one win again. tools/test_restoredefaults.lua clicks
 --- every control and fails if one writes a key missing here.
 SettingsUI.SETTING_KEYS = {
-    "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowCorpse", "arrowDanger", "arrowRoute", "arrowTeleports", "arrowTrail", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
+    "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowBy", "arrowCorpse", "arrowDanger", "arrowRoute", "arrowTeleports", "arrowTrail", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
     "bagMarks", "bagNewGlow", "bagWindow", "bankAltAuctions", "bankWindow",
     "bankAltFullStacks", "bankAltStore", "bankAltWhen", "buyMany",
     "classTraining", "craftDetails", "craftPays", "disenchantAnyPrice",
