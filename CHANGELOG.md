@@ -4,6 +4,18 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.14
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Vendor prices for items the game hasn't loaded yet match the latest game update, like 50s for Golem Heart.
+- **Fix.** Keep on This Character keeps its number when it sits below an alt rule on the Order page.
+- **Fix.** Items going to an alt and to your bank character get their own Mail rows.
+- **Fix.** A Keep Here number on the Bank Alt page saves on the list you typed it for.
+- **Fix.** The trash can no longer stacks back a stack Butler just split.
+- **Fix.** Set Default puts the "Arrow:" pick back.
+- **Fix.** Faded game windows take no clicks.
+
 ## 1.37.13
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
