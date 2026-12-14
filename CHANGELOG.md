@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.16
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** The game no longer closes on a Mac at login or at the bank when you have a saved gear set.
+
 ## 1.37.15
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
