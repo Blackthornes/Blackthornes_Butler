@@ -1833,6 +1833,12 @@ approved). `Logic/MailRules.lua`:
   `SettingsUI:SyncMailRules`. Tested in `tools/test_mailrules.lua`. Not
   yet seen in game.
 
+
+The list Keep Here box saves on the list it was filled for
+(`controls.listsKeep.forList`, set by `SettingsUI:SyncLists`), and a new
+pick in the list picker saves a number still being typed first (a bug
+pass, 2026-12-14: a number typed for Herbs went to Cloth when Cloth was
+picked before Enter). Tested in `tools/test_listkeepbox.lua`.
 ## Your Tradeskills lists
 
 The owner said build it (2026-10-19, from a mockup), with Tradeskills'

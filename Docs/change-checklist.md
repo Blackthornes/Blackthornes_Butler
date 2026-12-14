@@ -350,3 +350,11 @@ Check: A rule that keeps or sends a number of copies is counted for a copy
   tools/test_groupshares.lua, with more copies than every number together.
 Why: The counting broke three times: spare recipes (2026-12-06 and
   2026-12-12), a keep below an alt rule and mixed Mail rows (2026-12-14).
+
+## A box that saves when it lets go of the keyboard
+Lines: HasFocus\(\)|OnEditFocusLost|ClearFocus\(\)
+Check: The box saves to the list, row or item it was filled for, never to
+  whatever is picked when it lets go. A click on a picker or button leaves
+  the keyboard in the box.
+Why: A list's Keep Here number typed for Herbs was saved on Cloth when
+  Cloth was picked before Enter (2026-12-14).

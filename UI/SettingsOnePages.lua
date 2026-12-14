@@ -570,7 +570,18 @@ function Page.bankalt(kit)
     -- Rules for each of the player's Tradeskills lists.
     kit:Section(L["Your Tradeskills Lists"])
     local listRow = kit:Row("", nil)
-    controls.listsPick = SettingsUI.CharacterPicker(listRow, 0, function() copy:SyncLists() end)
+    local SaveListKeep
+    controls.listsPick = SettingsUI.CharacterPicker(listRow, 0, function()
+        -- A number still being typed belongs to the list it was typed for:
+        -- a click on this picker leaves the keyboard in the box, so it was
+        -- saved on the list picked next (a bug pass, 2026-12-14).
+        local edit = controls.listsKeep and controls.listsKeep.editBox
+        if edit and edit:HasFocus() then
+            SaveListKeep()
+            edit:ClearFocus()
+        end
+        copy:SyncLists()
+    end)
     controls.listsPick:ClearAllPoints()
     controls.listsPick:SetPoint("LEFT", listRow, "LEFT", 14, 0)
     controls.listsPick.least = LIST_WIDTH - 28
@@ -582,12 +593,13 @@ function Page.bankalt(kit)
         ns.ListRules:SetMailTo(picked.id, picker.index > 1 and picker:GetName() or nil)
     end)
     controls.listsMailTo = mailTo
-    local function SaveListKeep()
-        local picked = copy:PickedList()
-        if not picked then return end
+    function SaveListKeep()
+        -- The list the box was filled for (UI/Settings.lua, SyncLists).
+        local id = controls.listsKeep.forList
+        if id == nil then return end
         local count = tonumber(controls.listsKeep.editBox:GetText()) or 0
-        if count == (ns.ListRules:Get(picked.id).keep or 0) then return end
-        ns.ListRules:SetKeep(picked.id, count)
+        if count == (ns.ListRules:Get(id).keep or 0) then return end
+        ns.ListRules:SetKeep(id, count)
     end
     local _, keepBox = Number(kit, L["Keep Here:"], nil, L["of each, on every character"], SaveListKeep)
     controls.listsKeep = keepBox

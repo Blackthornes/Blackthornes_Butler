@@ -1079,6 +1079,7 @@ function SettingsUI:SyncLists()
 
     if not controls.listsKeep.editBox:HasFocus() then
         controls.listsKeep:SetText(rule.keep and tostring(rule.keep) or "")
+        controls.listsKeep.forList = list and list.id
     end
 end
 
