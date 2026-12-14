@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.16
+
+Fixes and changes:
+- The game no longer closes on a Mac at login or at the bank when you have a saved gear set.
+
 ## 1.37.15
 
 Fixes and changes:
