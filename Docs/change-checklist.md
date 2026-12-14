@@ -341,11 +341,12 @@ Check: A name or record saved account wide keeps the realm and side it was
 Why: The name picker's Last Mailed showed a character from the other side
   and another realm (2026-12-12).
 
-## A copy judged again in Verdicts:Groups
-Lines: keepHere = |wear = |altLevel = |upgrade = true|enchanting = |self:Judge\(entry,
+## Sharing one item's stacks in Verdicts:Groups
+Lines: keepHere = |wear = |altLevel = |upgrade = true|enchanting = |self:Judge\(entry,|KeepHere\.Plan|allotted\[|rowsByKey
 Check: A rule that keeps or sends a number of copies is counted for a copy
-  judged again too, whatever sent it there, and the copy carries what it
-  is already past (`noAlt`, `pastKeep`, `pastWear`). Test more copies than
-  every number together.
-Why: Past an alt's copy of a recipe, every spare was kept for the one
-  playing (2026-12-12).
+  judged again too, and the copy carries what it is already past (`noAlt`,
+  `pastKeep`, `pastWear`). A number kept here holds in every rule order,
+  and each Mail row goes to one character. Add the new case to
+  tools/test_groupshares.lua, with more copies than every number together.
+Why: The counting broke three times: spare recipes (2026-12-06 and
+  2026-12-12), a keep below an alt rule and mixed Mail rows (2026-12-14).

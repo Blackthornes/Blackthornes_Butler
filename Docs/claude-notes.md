@@ -1770,6 +1770,16 @@ what the bags carry, read while the bank is open. Tradeskills'
 `Butler:FromBank` holds nothing back for own crafts and holds the keep for
 a mail job. Tested in `tools/test_errands.lua`.
 
+Stacks already given a verdict are left out of the plan (a bug pass,
+2026-12-14). With Keep on This Character moved below an alt rule, the
+plan was made over every stack and picked the one already going to the
+alt, so nothing was kept and the rest sold; Pets' food to keep did the same
+below Send Level-Up Materials in the usual order. In the same pass, a Mail
+row is keyed by who it goes to as well as the link: stacks of one item for
+Bob and for the bank alt were one row, and Fill Mail sent Bob his share and
+nobody the rest. `tools/test_groupshares.lua` walks the keep rule through
+every place in the order.
+
 ## Keep across characters
 
 A player asked on Discord, the owner said build it from a mockup
