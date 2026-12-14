@@ -23,6 +23,17 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.14
+
+Fixes and changes:
+- Vendor prices for items the game hasn't loaded yet match the latest game update, like 50s for Golem Heart.
+- Keep on This Character keeps its number when it sits below an alt rule on the Order page.
+- Items going to an alt and to your bank character get their own Mail rows.
+- A Keep Here number on the Bank Alt page saves on the list you typed it for.
+- The trash can no longer stacks back a stack Butler just split.
+- Set Default puts the "Arrow:" pick back.
+- Faded game windows take no clicks.
+
 ## 1.37.13
 
 Fixes and changes:
