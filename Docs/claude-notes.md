@@ -1991,6 +1991,12 @@ and tool) and stands down while `_G.BlackthornesButler.Trash` exists, so
 only one shows; keep `ns.Trash` on the global, or change Farmer's
 `Trash.ButlerHasIt` too.
 
+
+`Trash:Merge` stacks only stacks with one verdict (`Verdicts:VerdictOf`;
+a bug pass, 2026-12-14). Keep on This Character splits a kept stack off
+the rest, and with the bags then full the can asked to stack the two again,
+so Butler split once more, up to `KeepHere.SPLITS` times a window opening.
+Tested in `tools/test_trashsplit.lua`.
 ## Swap when full
 
 A player asked on Classic Era, the owner said build it from a mockup and
