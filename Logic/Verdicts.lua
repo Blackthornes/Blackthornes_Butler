@@ -1243,54 +1243,41 @@ function Verdicts:InSet(itemID)
     return setItems[itemID]
 end
 
---- Where the game keeps a set's piece: { bags, bag, slot }, or nil when
---- the client won't say. Read through whichever helper this client has.
-local function SetSpot(location)
-    location = tonumber(location)
-    if not location or location < 2 then return nil end
-    local data = rawget(_G, "EquipmentManager_GetLocationData")
-    if type(data) == "function" then
-        local ok, found = pcall(data, location)
-        if ok and type(found) == "table" then
-            return { bags = found.isBags == true, bag = found.bag, slot = found.slot }
-        end
+--- How many of this item the player wears right now.
+local function WornCount(itemID)
+    local worn = 0
+    for slot = 1, 19 do
+        if tonumber((Client("GetInventoryItemID", "player", slot))) == itemID then worn = worn + 1 end
     end
-    local unpack = rawget(_G, "EquipmentManager_UnpackLocation")
-    if type(unpack) ~= "function" then return nil end
-    -- Counted with select, since a worn piece's bag is nil.
-    local function Pack(...) return select("#", ...), { ... } end
-    local ok, n, r = pcall(function() return Pack(unpack(location)) end)
-    if not ok or type(r) ~= "table" or r[3] == nil then return nil end
-    -- Newer clients put a void storage flag before the slot.
-    if n >= 6 then return { bags = r[3] == true, bag = r[6], slot = r[5] } end
-    return { bags = r[3] == true, bag = r[5], slot = r[4] }
+    return worn
 end
 
 --- Is the copy in this bag slot the one a set uses? InSet answers by item,
 --- so a new crafted copy read as the set's while the set's own copy was
 --- worn (a player's Toughened Leather Gloves, 2026-11-27). False only when
---- the client shows every set copy of it somewhere else (worn, the bank,
---- another bag slot); true when one is here or the client won't say.
+--- the player wears as many copies as any one set needs; true otherwise,
+--- so set gear is never sold, mailed or disenchanted by mistake.
+---
+--- Never ask the game where a set's pieces are: on a Mac it closed the whole
+--- game ("ERROR #134: stack overwrite detected", 2026-12-14), and a pcall
+--- can't catch that. tools/test_setnocrash.lua guards it.
 function Verdicts.SetCopyHere(itemID, bag, slot)
-    itemID, bag, slot = tonumber(itemID), tonumber(bag), tonumber(slot)
-    if not itemID or not bag or not slot then return true end
+    itemID = tonumber(itemID)
+    if not itemID then return true end
     local setIDs = Client("C_EquipmentSet.GetEquipmentSetIDs")
     if type(setIDs) ~= "table" then return true end
-    local found = false
+    local needed = 0
     for _, setID in ipairs(setIDs) do
         local ids = Client("C_EquipmentSet.GetItemIDs", setID)
         if type(ids) ~= "table" then return true end
-        local locations = Client("C_EquipmentSet.GetItemLocations", setID)
-        for index, id in pairs(ids) do
-            if tonumber(id) == itemID then
-                found = true
-                local spot = type(locations) == "table" and SetSpot(locations[index])
-                if not spot then return true end
-                if spot.bags and tonumber(spot.bag) == bag and tonumber(spot.slot) == slot then return true end
-            end
+        local count = 0
+        for _, id in pairs(ids) do
+            if tonumber(id) == itemID then count = count + 1 end
         end
+        if count > needed then needed = count end
     end
-    return not found
+    if needed == 0 then return true end
+    return WornCount(itemID) < needed
 end
 
 --- The sets changed: read them again and judge again.
