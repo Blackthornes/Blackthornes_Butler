@@ -4,6 +4,17 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.17
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Swap When Full no longer destroys an item you marked Keep while its pop-up was open.
+- **Fix.** The Bags window does less work when items load and when your gold changes.
+- **Fix.** Moving items to the bank stops when the bank closes.
+- **Fix.** Splitting a stack for the mail checks the stack first.
+- **Fix.** The game's bank takes clicks again after a fight, if Butler's bank window closed during it.
+- **Fix.** Windows with buttons the game guards in a fight wait for the fight to end before they move below Blackthornes UI's bar.
+
 ## 1.37.16
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

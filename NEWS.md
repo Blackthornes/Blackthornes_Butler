@@ -23,6 +23,16 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.17
+
+Fixes and changes:
+- Swap When Full no longer destroys an item you marked Keep while its pop-up was open.
+- The Bags window does less work when items load and when your gold changes.
+- Moving items to the bank stops when the bank closes.
+- Splitting a stack for the mail checks the stack first.
+- The game's bank takes clicks again after a fight, if Butler's bank window closed during it.
+- Windows with buttons the game guards in a fight wait for the fight to end before they move below Blackthornes UI's bar.
+
 ## 1.37.16
 
 Fixes and changes:
