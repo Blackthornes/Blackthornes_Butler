@@ -2525,6 +2525,8 @@ function Verdicts:ForgetItems(ids)
         end
     end
     self.groupCache = nil
+    -- Lists drawn once per Verdicts.version look at this too.
+    self.forgot = (self.forgot or 0) + 1
     if ns.BagView and type(ns.BagView.ForgetItems) == "function" then ns.BagView:ForgetItems(ids) end
     self:Redraw(nil, ids)
 end
