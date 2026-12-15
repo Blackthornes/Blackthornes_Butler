@@ -835,8 +835,11 @@ of the window (with how old each balance is), and `Errands:Recipients`
 gives each its `money`, which Fill mail passes to Tradeskills'
 `FillMail(name, items, money)`: with that character's items, or gold
 alone. The player presses Send. Gold Butler filled and then saw leave the
-purse (`Funds:Filled`, `PLAYER_MONEY`) is kept in `goldSent[full name]`
-(never rename it) and counted toward that character until its own record
+purse (`Funds:Filled`, `PLAYER_MONEY`) is kept in `goldSent[key]`
+(never rename it; the key is the character's GUID from `Holdings()`, so a
+rename keeps it, with `name` on each note; a note kept under the full name
+before 2026-12-15 is read too and moves to the GUID in `Funds:OnItsWay`)
+and counted toward that character until its own record
 shows it took it, or 30 days pass (unclaimed mail goes back), so it is
 never sent twice; a note also goes once that character's mailbox was
 read after the send holding less gold than it (`mailMoney`, `mailAt` from
@@ -4411,6 +4414,15 @@ in all.
   name, `putAway`, `open`); the highest FILE_VERSION's functions run it.
 - Read against Polestar 0.4.3.1. Tested with a fake Polestar in
   `tools/test_polestar.lua` (the same file in all five).
+- Each place gets its own step key (FILE_VERSION 2, 2026-12-15). Polestar
+  knows a step by its goals' verbs and ids: a goto's `location`, else its
+  map. With the map alone, every place in one zone was the same step, so a
+  place reached left the next one there checked off at once (Take Me There
+  showed Polestar's check mark and 100%). `Board.Offer` names each new
+  place (`source.place`: key, `time()`, count) and `Board.Steps` passes it
+  as the goal's `location`. Read against Polestar 0.5.0.2
+  (`Own.stepParts`, `Engine.ReplaceSteps` in Core/Engine.lua). Farmer's own
+  Goals, Grind and Route tabs still key their gotos by map.
 - On arrival with TomTom's arrow or Polestar up, only the once-a-second
   driver draws our hidden pill, so `ArrowUI.ARRIVED_GAP` (2.5 s) is how
   far apart two draws may be and still count as one stay; at 1 s the
@@ -4585,3 +4597,26 @@ that merge in each of the five.
   three gems. `tools/test_glassbags.lua` checks Bags beside the gems, back
   in the header inside the one window, and as before without glass. Equipment's
   `tools/test_glasssettings.lua` checks its Settings tab.
+
+## Saved data let go of (2026-12-15)
+
+The speed and save check found Butler's per-character tables never shrank.
+Nothing is pruned by guess: a character not seen for months may be on
+another realm or just resting. What goes:
+
+- At login, gold notes (`goldSent`, `Funds:TrimSent`) and alt upgrade
+  notes (`upgradeMailed`, `Verdicts:TrimMailed`) past 30 days, which no
+  code reads any more (unclaimed mail went back).
+- On the player's Forget Character on Tradeskills' Characters tab:
+  Tradeskills calls `_G.BlackthornesButler.Jobs:ForgetCharacter(guid)` (in
+  a pcall, `Recipes:TellButlerForgot`), which drops that GUID's
+  `myCharacters`, `bankCopies`, `sentToDisenchant`,
+  `classTrainingData.characters` and `.learned`, and its `goldSent`. Skipped
+  spells and settings kept by name stay. It refuses the character playing,
+  and does nothing while `UnitGUID("player")` won't read. Keep the name and
+  `(self, guid)` shape: Tradeskills calls it.
+- Clear Items lets go of gold notes under the GUID as well as the name.
+
+Without Tradeskills there is no Forget yet; the tables are small.
+Tested in `tools/test_savecleanup.lua`.
+
