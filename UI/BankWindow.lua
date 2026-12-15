@@ -716,12 +716,18 @@ function BankWindow:CoverGame()
     end
 end
 
+--- In a fight a guarded piece can't take the mouse back: it is tried
+--- again once the fight ends (`uncoverWaiting`).
 function BankWindow:UncoverGame()
     if not ns.Veil then return end
+    local waiting = false
     for _, name in ipairs(self.GAME_FRAMES) do
         local frame = rawget(_G, name)
-        if type(frame) == "table" and ns.Veil:Covers(frame) then ns.Veil:Uncover(frame) end
+        if type(frame) == "table" and ns.Veil:Covers(frame) and not ns.Veil:Uncover(frame) then
+            waiting = true
+        end
     end
+    self.uncoverWaiting = waiting
 end
 
 --- First open with no kept spot: just left of Butler Bags, else left of
@@ -836,6 +842,8 @@ function BankWindow:OnEnable()
     ns.RegisterEvent(self, "PLAYER_REGEN_DISABLED", function() BankWindow:UpdateSort() end)
     ns.RegisterEvent(self, "PLAYER_REGEN_ENABLED", function()
         BankWindow:UpdateSort()
+        -- Not while Butler's window is back up over the game's bank.
+        if BankWindow.uncoverWaiting and not BankWindow:IsShown() then BankWindow:UncoverGame() end
         if BankWindow.makeWaiting then
             BankWindow.makeWaiting = false
             BankWindow:Changed()
