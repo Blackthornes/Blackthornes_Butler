@@ -681,6 +681,14 @@ function STEPS.keepHere(self, c)
     if c.pastKeep or not ns.KeepHere then return nil end
     local count, listName, across = ns.KeepHere:Effective(c.itemID)
     if not count then return nil end
+    -- Pets' Food to Keep keeps its own number of this food: a smaller
+    -- number here leaves it to Pets, so the copies past this one are not
+    -- mailed as extra pet food (bug hunt 2026-12-15).
+    if not ns.KeepHere.IsAll(count) then
+        local pets = c.said and c.said.pets or Sisters:Ask("pets", c.entry)
+        local _, _, _, extra = self:KeptPetFood({ pets = pets }, c.entry, false)
+        if extra and extra.keepHere and extra.keepHere >= count then return nil end
+    end
     if across then
         if ns.KeepHere.IsAll(count) then
             return "keep", L["Keeping all for your characters"], nil, true, { keepHere = count }
@@ -1252,11 +1260,41 @@ local function WornCount(itemID)
     return worn
 end
 
---- Is the copy in this bag slot the one a set uses? InSet answers by item,
---- so a new crafted copy read as the set's while the set's own copy was
---- worn (a player's Toughened Leather Gloves, 2026-11-27). False only when
---- the player wears as many copies as any one set needs; true otherwise,
---- so set gear is never sold, mailed or disenchanted by mistake.
+--- Where each set item sits in the bags, in bag and slot order:
+--- [itemID] = { "bag:slot", ... }. Read again whenever the bags may have
+--- moved since the last read, kept while they hold still.
+local copyPlaces, copyPlacesVersion
+
+local function SetCopyPlaces(itemID)
+    local Bags = ns.Bags
+    if not Bags then return {} end
+    if Bags.stale or Bags.scanning or copyPlacesVersion ~= Bags.version or not copyPlaces then
+        copyPlaces = {}
+        for _, bag in ipairs(Bags.BagIDs()) do
+            local slots = tonumber((ns.Items.Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag))) or 0
+            for slot = 1, slots do
+                local entry = Bags.ReadSlot(bag, slot)
+                local id = entry and tonumber(entry.itemID)
+                if id and Verdicts:InSet(id) then
+                    copyPlaces[id] = copyPlaces[id] or {}
+                    local list = copyPlaces[id]
+                    list[#list + 1] = bag .. ":" .. slot
+                end
+            end
+        end
+        copyPlacesVersion = (not Bags.stale and not Bags.scanning) and Bags.version or nil
+    end
+    return copyPlaces[itemID] or {}
+end
+
+--- Is the copy in this bag slot one a set uses? InSet answers by item, so
+--- a new crafted copy read as the set's while the set's own copy was worn
+--- (a player's Toughened Leather Gloves, 2026-11-27). Butler keeps copies,
+--- worn and carried, up to the sets' total: each set that uses the item
+--- counts its own copies (the owner, 2026-12-15; two sets with their own
+--- copy of one weapon lost the one in the bags). Only copies past that
+--- total can go, the last ones in bag order. With no bag slot to rank,
+--- a copy under the total is kept.
 ---
 --- Never ask the game where a set's pieces are: on a Mac it closed the whole
 --- game ("ERROR #134: stack overwrite detected", 2026-12-14), and a pcall
@@ -1270,19 +1308,24 @@ function Verdicts.SetCopyHere(itemID, bag, slot)
     for _, setID in ipairs(setIDs) do
         local ids = Client("C_EquipmentSet.GetItemIDs", setID)
         if type(ids) ~= "table" then return true end
-        local count = 0
         for _, id in pairs(ids) do
-            if tonumber(id) == itemID then count = count + 1 end
+            if tonumber(id) == itemID then needed = needed + 1 end
         end
-        if count > needed then needed = count end
     end
     if needed == 0 then return true end
-    return WornCount(itemID) < needed
+    local room = needed - WornCount(itemID)
+    if room <= 0 then return false end
+    if bag == nil or slot == nil then return true end
+    local place = bag .. ":" .. slot
+    for rank, here in ipairs(SetCopyPlaces(itemID)) do
+        if here == place then return rank <= room end
+    end
+    return true
 end
 
 --- The sets changed: read them again and judge again.
 function Verdicts:SetsChanged()
-    setItems = nil
+    setItems, copyPlaces = nil, nil
     self:Changed()
 end
 

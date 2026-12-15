@@ -86,5 +86,18 @@ suite.check("the player's own keep wins", Count("Haunch of Meat", "keep") == 6
     and Count("Haunch of Meat", "mail") == 0, Count("Haunch of Meat", "mail"))
 ns.KeepHere:Set(2287, 0)
 
+-- A smaller number of the player's own still leaves Pets' number kept
+-- (bug hunt 2026-12-15: Keep on This Character 5 mailed 15 of 20 jerky
+-- while Pets kept 14).
+local petsKept = Count("Tough Jerky", "keep")
+ns.KeepHere:Set(117, 5)
+suite.check("a small keep here still keeps Pets' 14", Count("Tough Jerky", "keep") >= 14
+    and Count("Tough Jerky", "keep") == petsKept, Count("Tough Jerky", "keep"))
+-- A bigger number of the player's own keeps more.
+ns.KeepHere:Set(117, 18)
+suite.check("a bigger keep here keeps at least that", Count("Tough Jerky", "keep") >= 18,
+    Count("Tough Jerky", "keep"))
+ns.KeepHere:Set(117, 0)
+
 _G.BlackthornesPets = nil
 suite.done()

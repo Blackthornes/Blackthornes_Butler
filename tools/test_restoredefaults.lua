@@ -213,4 +213,19 @@ suite.check("chat says it once after the reload", #said == 1
     and said[1] == "Every Butler setting is back to how it started.", table.concat(said, " | "))
 suite.check("and forgets it said so", ns.db.settingsRestored == nil)
 
+-- Settings this test's clicks never reach (bug hunt 2026-12-15): Tooltip
+-- Lines: Shift on the All Addons Tooltips page, Sell Below and Keep at
+-- Least (money boxes). Set Default puts them back too.
+local pick = env.SettingsControl(ns, "all", "tooltips", "Tooltip Lines:")
+suite.check("the Tooltip Lines pick is found", pick ~= nil)
+if pick then pick.choose(ns.TooltipShift.SHIFT) end
+suite.check("Shift is saved", type(ns.db.tooltipShift) == "table" and next(ns.db.tooltipShift) ~= nil)
+ns.Verdicts:SetSellBelow(500)
+ns.Funds:SetMinimum(100000)
+SettingsUI:RestoreDefaults()
+local shift = type(ns.db.tooltipShift) == "table" and ns.db.tooltipShift or {}
+suite.check("Tooltip Lines is back on Always", next(shift) == nil)
+suite.check("Sell Below is off again", ns.db.sellBelow == nil, tostring(ns.db.sellBelow))
+suite.check("Keep at Least is off again", ns.db.goldMinimum == nil, tostring(ns.db.goldMinimum))
+
 suite.done()

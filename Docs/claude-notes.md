@@ -21,6 +21,12 @@ sister can sell, mail or break it (`Verdicts:InSet`, step 0;
 sets; read again on `EQUIPMENT_SETS_CHANGED` and each time the window
 opens). Matched by item ID, so a spare copy of a set piece is kept too.
 Tested in `tools/test_digestbugs.lua`.
+Since 2026-11-27 a spare is judged like any item (`Verdicts.SetCopyHere`).
+Copies worn and carried are kept up to the sets' total, each set counting
+its own (the owner's rule, 2026-12-15, after two sets with their own copy
+of one weapon lost the bag copy); the last ones in bag order past that
+can go. Never ask the game where set pieces are (a Mac crash, 2026-12-14).
+Tested in `tools/test_setcopy.lua`.
 
 Phase 1 is built and seen in game (2026-10-10): Butler on its own.
 `Logic/Bags.lua` reads the bags only while the window is up or a vendor is
@@ -1617,6 +1623,9 @@ it, judged `pastKeep`, are Mail to the bank alt ("Extra pet food. Pets
 keeps N."). With no bank alt it all stays, as before. Nothing is sold or
 deleted for it, and the player's own keep (first in the order) wins.
 Nothing new is saved in Butler. Tested in `tools/test_petfoodkeep.lua`.
+A player's own keep smaller than Pets' `keep` steps aside for Pets
+(`STEPS.keepHere`), so the copies past it are not mailed as extra pet
+food (bug hunt 2026-12-15); a bigger one still wins.
 
 ## What Farmer calls here
 
@@ -3525,6 +3534,10 @@ Pets bug pass). It shows only with TomTom or Polestar installed, so
 `tools/test_restoredefaults.lua` never clicked it, and after Set Default a
 saved "ours" still won over TomTom. `tools/test_restorearrows.lua` installs
 both and checks every key the Arrows page writes is in `SETTING_KEYS`.
+
+Tooltip Lines (`tooltipShift`), Sell Below (`sellBelow`) and Keep at Least
+(`goldMinimum`) are put back too (bug hunt 2026-12-15): the test's clicks
+never reached them. One character's own amount (`goldMinimumFor`) stays.
 ## The step box (Your Way There, 2026-11-24)
 
 The owner said build it, from the mockup `Docs/mockups/way-there-step-box.html`
