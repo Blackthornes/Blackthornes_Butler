@@ -82,17 +82,21 @@ end
 --- purpose. Keep Kept Items Out of Crafts is one of those (shared with
 --- Tradeskills, the newest winning): clearing Butler's own on and when let
 --- Tradeskills' older one win again. tools/test_restoredefaults.lua clicks
---- every control and fails if one writes a key missing here.
+--- every control and fails if one writes a key missing here. Tooltip Lines
+--- (`tooltipShift`, on the ALL ADDONS Tooltips page but Butler's own key, as
+--- in Farmer, Equipment and Pets), Sell Below and Keep at Least are put back
+--- too (bug hunt 2026-12-15); one character's own gold amount
+--- (`goldMinimumFor`) stays.
 SettingsUI.SETTING_KEYS = {
     "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowBy", "arrowCorpse", "arrowDanger", "arrowRoute", "arrowTeleports", "arrowTrail", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
     "bagMarks", "bagNewGlow", "bagWindow", "bankAltAuctions", "bankWindow",
     "bankAltFullStacks", "bankAltStore", "bankAltWhen", "buyMany",
     "classTraining", "craftDetails", "craftPays", "disenchantAnyPrice",
-    "disenchantGreens", "fillNext", "freeSpace", "goldGoals", "jobsAtLogin",
+    "disenchantGreens", "fillNext", "freeSpace", "goldGoals", "goldMinimum", "jobsAtLogin",
     "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "learn",
     "mailContents", "mailRunsOut", "namePicker", "openAtBank",
     "openAtMailbox", "openAtVendor", "placeBar", "questBuy", "questItems", "rightNow",
-    "settingsDescriptions", "skillUpLine", "swapWhenFull", "trashCan",
+    "sellBelow", "settingsDescriptions", "skillUpLine", "swapWhenFull", "tooltipShift", "trashCan",
     "useTomTom", "vendorPrice", "verdictTip", "verdictTop", "voice", "wayArrowSize",
     "whoHas", "windowScale",
 }
