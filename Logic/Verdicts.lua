@@ -681,6 +681,14 @@ function STEPS.keepHere(self, c)
     if c.pastKeep or not ns.KeepHere then return nil end
     local count, listName, across = ns.KeepHere:Effective(c.itemID)
     if not count then return nil end
+    -- Pets' Food to Keep keeps its own number of this food: a smaller
+    -- number here leaves it to Pets, so the copies past this one are not
+    -- mailed as extra pet food (bug hunt 2026-12-15).
+    if not ns.KeepHere.IsAll(count) then
+        local pets = c.said and c.said.pets or Sisters:Ask("pets", c.entry)
+        local _, _, _, extra = self:KeptPetFood({ pets = pets }, c.entry, false)
+        if extra and extra.keepHere and extra.keepHere >= count then return nil end
+    end
     if across then
         if ns.KeepHere.IsAll(count) then
             return "keep", L["Keeping all for your characters"], nil, true, { keepHere = count }
