@@ -276,6 +276,31 @@ do
     BankWindow:Close()
 end
 
+-- Leaving the banker in a fight: a guarded piece of the game's bank can't
+-- take the mouse back then, so it does once the fight ends (speed check,
+-- 2026-12-15: it stayed deaf to clicks until the next visit).
+do
+    local guarded = { mouse = true }
+    guarded.IsProtected = function() return true end
+    guarded.IsMouseEnabled = function(self) return self.mouse end
+    guarded.EnableMouse = function(self, on)
+        if _G.InCombatLockdown and _G.InCombatLockdown() then error("blocked in a fight") end
+        self.mouse = on
+    end
+    _G.BankFrame.GetChildren = function() return guarded end
+    Errands.bankOpen = true
+    BankWindow:BankOpened()
+    suite.check("the guarded piece goes deaf at the banker", guarded.mouse == false)
+    _G.InCombatLockdown = function() return true end
+    Errands:Left("bank")
+    suite.check("in the fight it waits", guarded.mouse == false)
+    _G.InCombatLockdown = nil
+    env.Fire("PLAYER_REGEN_ENABLED")
+    suite.check("after the fight the game's bank takes clicks again", guarded.mouse == true)
+    suite.check("and is no longer veiled", not ns.Veil:Covers(_G.BankFrame))
+    _G.BankFrame.GetChildren = nil
+end
+
 -- In a fight it does not open.
 Errands.bankOpen = true
 _G.InCombatLockdown = function() return true end

@@ -376,6 +376,15 @@ function SearchWords:ForgetItems()
     facts, worths, upgrades, keptFor = {}, {}, {}, nil
 end
 
+--- These items just loaded ([itemID] = true): read their worth and
+--- whether they are upgrades again.
+function SearchWords:ForgetWorth(ids)
+    for itemID in pairs(ids) do
+        worths[itemID] = nil
+        upgrades[itemID] = nil
+    end
+end
+
 local function KeptVersion()
     local version = ns.Verdicts and ns.Verdicts.version or 0
     if keptFor ~= version then worths, upgrades, keptFor = {}, {}, version end
