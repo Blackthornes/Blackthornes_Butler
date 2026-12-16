@@ -10,6 +10,12 @@
 --   2. Inside the one window the gems are put away: Bags goes back to the
 --      header row's right end. Out again, back beside the gems.
 --   3. Without Blackthornes UI, Bags is where it always was.
+--   4. The Bags window's Sort button (the owner, 2026-12-16): in glass its
+--      right end ran over the fold gem. It sits left of the gems, in line
+--      with them, in all six languages. (The fake game counts bytes for
+--      a word's width, so the gap to the search box is checked in the
+--      drawn pictures, not here.)
+--   5. Without Blackthornes UI, Sort is where it always was.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("glassbags")
@@ -20,7 +26,7 @@ local saved = {}
 for _, name in ipairs(NAMES) do saved[name] = rawget(_G, name) end
 
 --- Load Butler with Blackthornes UI loaded or missing.
-local function Load(bui)
+local function Load(bui, locale)
     _G.UnitName = function() return "Tester" end
     _G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
     _G.IsAddOnLoaded = nil
@@ -31,7 +37,7 @@ local function Load(bui)
         GetAddOnEnableState = function(name) return bui and name == "Blackthornes_UI" and 2 or 0 end,
         IsAddOnLoadable = function(name) return bui and name == "Blackthornes_UI" end,
     }
-    local ns = env.Load()
+    local ns = env.Load(locale)
     ns.db.oneWindow = false
     return ns
 end
@@ -93,6 +99,38 @@ relative, point, x, y = Spot(UI)
 check("Bags is at the header row's end, as always", relative == UI.header and point == "RIGHT"
     and x == -8 and y == -2, tostring(point) .. " " .. tostring(x))
 UI:Hide()
+
+-- 4. The Bags window's Sort, in glass, in every language.
+for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
+    ns = Load(true, locale)
+    _G.C_Container = _G.C_Container or {}
+    local BagWindow, G = ns.BagWindow, ns.GlassLook
+    BagWindow:Show()
+    local bags = BagWindow.frame
+    local sort = BagWindow.sortButton
+    check(locale .. ": the Bags window wears glass with a fold gem", bags.titan and rawget(bags.titan, "glass") == true
+        and rawget(bags, "blackthornesFold") ~= nil)
+    -- The fold gem's left edge, in from the window's right edge.
+    local gemsLeft = G.GEM_X + G.GEM / 2 + G.GEM_GAP + G.GEM
+    -- Either anchor point is the button's right end.
+    local anchor = sort._anchors and (sort._anchors.RIGHT or sort._anchors.TOPRIGHT)
+    local sx = anchor and anchor[2] == bags and anchor[4]
+    check(locale .. ": Sort's right end is clear of the fold gem", type(sx) == "number" and -sx >= gemsLeft + 4, sx)
+    local mid = sort._anchors.RIGHT
+    local sy = mid and mid[5]
+    check(locale .. ": in line with the gems", mid and mid[3] == "TOPRIGHT" and sy == G.GEM_Y, sy)
+    check(locale .. ": inside the window's top edge", type(sy) == "number" and sy + sort:GetHeight() / 2 < 0, sy)
+    BagWindow:Hide()
+end
+
+-- 5. Without Blackthornes UI, Sort keeps its spot under the rim's gems.
+ns = Load(false)
+ns.BagWindow:Show()
+local plain = ns.BagWindow.sortButton._anchors.TOPRIGHT
+check("no glass: Sort is where it always was", plain and plain[2] == ns.BagWindow.frame
+    and plain[4] == -32 and plain[5] == -17 and ns.BagWindow.sortButton._anchors.RIGHT == nil,
+    plain and plain[4])
+ns.BagWindow:Hide()
 
 for _, name in ipairs(NAMES) do _G[name] = saved[name] end
 suite.done()
