@@ -4,20 +4,20 @@
      on or off. The quick marks keys (UI/QuickMarks.lua) mark the bag item
      under the mouse; none has a key until the player gives it one. -->
 <Bindings>
-    <Binding name="BLACKTHORNESBUTLER_TOGGLE" header="BLACKTHORNESBUTLER" category="ADDONS">
+    <Binding name="BLACKTHORNESBUTLER_TOGGLE" category="BINDING_CATEGORY_BLACKTHORNESBUTLER">
         if BlackthornesButler and BlackthornesButler.UI then BlackthornesButler.UI:Toggle() end
     </Binding>
-    <Binding name="CLICK BlackthornesButlerBagsKey:LeftButton" category="ADDONS"/>
-    <Binding name="BLACKTHORNESBUTLER_MARKSELL" category="ADDONS">
+    <Binding name="CLICK BlackthornesButlerBagsKey:LeftButton" category="BINDING_CATEGORY_BLACKTHORNESBUTLER"/>
+    <Binding name="BLACKTHORNESBUTLER_MARKSELL" category="BINDING_CATEGORY_BLACKTHORNESBUTLER">
         if BlackthornesButler and BlackthornesButler.QuickMarks then BlackthornesButler.QuickMarks:Key("sell") end
     </Binding>
-    <Binding name="BLACKTHORNESBUTLER_MARKKEEP" category="ADDONS">
+    <Binding name="BLACKTHORNESBUTLER_MARKKEEP" category="BINDING_CATEGORY_BLACKTHORNESBUTLER">
         if BlackthornesButler and BlackthornesButler.QuickMarks then BlackthornesButler.QuickMarks:Key("keep") end
     </Binding>
-    <Binding name="BLACKTHORNESBUTLER_KEEPNOW" category="ADDONS">
+    <Binding name="BLACKTHORNESBUTLER_KEEPNOW" category="BINDING_CATEGORY_BLACKTHORNESBUTLER">
         if BlackthornesButler and BlackthornesButler.QuickMarks then BlackthornesButler.QuickMarks:Key("now") end
     </Binding>
-    <Binding name="BLACKTHORNESBUTLER_QUICKBAR" runOnUp="true" category="ADDONS">
+    <Binding name="BLACKTHORNESBUTLER_QUICKBAR" runOnUp="true" category="BINDING_CATEGORY_BLACKTHORNESBUTLER">
         if BlackthornesButler and BlackthornesButler.QuickMarks then BlackthornesButler.QuickMarks:BarKey(keystate) end
     </Binding>
 </Bindings>

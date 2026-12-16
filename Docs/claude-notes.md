@@ -4633,3 +4633,16 @@ another realm or just resting. What goes:
 Without Tradeskills there is no Forget yet; the tables are small.
 Tested in `tools/test_savecleanup.lua`.
 
+
+## Key Bindings sections (2026-12-16)
+
+The game's Key Bindings page (a retail engine) makes one titled section per
+binding `category`, titled with `_G[category]`, and draws a `header="..."`
+line as a blank spacer, never as words. So with every addon on
+`category="ADDONS"`, five rows read "Open or close the window" with no name
+over them (a player's report). Each Blackthornes addon's Bindings.xml now puts
+every key in `category="BINDING_CATEGORY_BLACKTHORNESBUTLER"`, with no `header`, and the
+Lua sets `_G.BINDING_CATEGORY_BLACKTHORNESBUTLER` to the addon's name beside
+`BINDING_HEADER_BLACKTHORNESBUTLER` (kept). A new key takes the same category.
+`tools/test_keysections.lua` builds the page as the client does and checks
+it. The same in all five addons; Blackthornes UI has no keys.
