@@ -23,6 +23,20 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.38.0
+
+- With Blackthornes UI, buttons, switches and gems take its new look.
+
+Fixes and changes:
+- In the Bags window with Blackthornes UI, Sort no longer covers the minimize button.
+- With Polestar picked under Arrow:, Take Me There no longer opens a place already checked off.
+- Class training waits for the level the trainer teaches each rank at.
+- Each equipment set keeps its own copy of an item the sets share. Only extras can be sold.
+- A Keep on This Character number below what Pets keeps for pet food no longer mails the food away.
+- Set Default puts back Tooltip Lines, Sell Below and Keep at Least.
+- Gold on its way to an alt stays counted after the alt is renamed. Gold notes go after 30 days.
+- Forget Character in Tradeskills also clears Butler's notes for that character.
+
 ## 1.37.17
 
 Fixes and changes:

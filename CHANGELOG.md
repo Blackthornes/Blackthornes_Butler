@@ -4,6 +4,20 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.38.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **Blackthornes UI look:** With Blackthornes UI, buttons, switches and gems take its new look.
+- **Fix.** In the Bags window with Blackthornes UI, Sort no longer covers the minimize button.
+- **Fix.** With Polestar picked under Arrow:, Take Me There no longer opens a place already checked off.
+- **Fix.** Class training waits for the level the trainer teaches each rank at.
+- **Fix.** Each equipment set keeps its own copy of an item the sets share. Only extras can be sold.
+- **Fix.** A Keep on This Character number below what Pets keeps for pet food no longer mails the food away.
+- **Fix.** Set Default puts back Tooltip Lines, Sell Below and Keep at Least.
+- **Fix.** Gold on its way to an alt stays counted after the alt is renamed. Gold notes go after 30 days.
+- **Fix.** Forget Character in Tradeskills also clears Butler's notes for that character.
+
 ## 1.37.17
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
