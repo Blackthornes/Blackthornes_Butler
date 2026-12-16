@@ -1,8 +1,6 @@
 -- Blackthornes Butler -- Logic/Jobs.lua
 -- Jobs on other characters: a step list across the player's characters
--- for Tradeskills' craft queue (the owner asked 2026-10-11: "if you need
--- to log on another character to do a step ... such as now you need to go
--- craft Medium Leather on another then send back").
+-- for Tradeskills' craft queue (the owner asked 2026-10-11).
 --
 -- Addons can't pick a character: they don't run on the character list. So
 -- Butler does the rest. The window's first group, Jobs, lists what the
@@ -160,8 +158,7 @@ end
 
 --- What a character's crafts still need to get, as up to two steps:
 --- "buy" for materials a vendor sells, "gather" for the rest (the auction
---- house or out in the world; the owner, 2026-10-13: "missing materials
---- too that need to be purchased or gathered"). Left out: what another
+--- house or out in the world; the owner, 2026-10-13). Left out: what another
 --- character holds (`from`, a mail step brings it), what a queued craft
 --- makes (`made`), and what is already waiting in the mailbox.
 function Jobs.GetSteps(steps, made)
@@ -197,8 +194,7 @@ function Jobs.GetSteps(steps, made)
     return found
 end
 
---- A character's steps in the order to do them (the owner, 2026-10-13:
---- "collecting all vendor materials and subcrafts should go to the top"):
+--- A character's steps in the order to do them (the owner, 2026-10-13):
 --- a mailbox visit first, then buying vendor materials, then buying or
 --- gathering the other materials (`made`: item IDs any queued craft
 --- makes, on any character's line, which are not got), then the crafts
@@ -1264,8 +1260,7 @@ end
 --- The Log out button: the game's own /logout, run by the player's click
 --- on a secure button as a macro would (addon code may not log out by
 --- itself). It sits on the row of the character to switch to, where a
---- craft's Craft button sits (the owner asked 2026-10-11: "the log out
---- button should be next to the step that needs the logout").
+--- craft's Craft button sits (the owner asked 2026-10-11).
 function Jobs:CreateLogout()
     if self.button then return self.button end
     local button = ns.Widgets.CreateButton(UIParent, L["Log out"], nil, {

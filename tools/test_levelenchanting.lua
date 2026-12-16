@@ -1,7 +1,4 @@
--- Levelling Enchanting with your own greens (the owner asked 2026-10-13:
--- "If a non-crafted green can DE into materials needed to guarantee an
--- increase in your enchanting skill Butler should recommend disenchanting
--- it").
+-- Levelling Enchanting with your own greens (the owner asked 2026-10-13).
 --
 -- What must hold:
 --   1. A green Tradeskills names `forEnchanting` for goes under Disenchant,

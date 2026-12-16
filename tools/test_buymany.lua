@@ -1,5 +1,4 @@
--- Buying any amount of a vendor item at once (the owner asked 2026-10-14:
--- "the ability to purchase 200 of a vendor item at once").
+-- Buying any amount of a vendor item at once (the owner asked 2026-10-14).
 --
 -- What must hold:
 --   1. Shift-click on a vendor's item opens the Buy more box; a plain

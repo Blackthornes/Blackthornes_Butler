@@ -1,6 +1,5 @@
 -- Blackthornes Butler -- Logic/BuyMany.lua
--- Buying any amount of a vendor item at once (the owner asked 2026-10-14:
--- "the ability to purchase 200 of a vendor item at once").
+-- Buying any amount of a vendor item at once (the owner asked 2026-10-14).
 --
 -- The game lets a player buy at most one stack a click. Shift-click an
 -- item at a vendor and Butler's Buy more box (UI/BuyMany.lua) asks how

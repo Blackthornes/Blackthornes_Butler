@@ -1,6 +1,4 @@
--- Disenchant greens here (the owner asked 2026-10-14: "auto recommending DE
--- of greens on the character set as the disenchanter. This would disregard
--- the value of greens. Again an option they must turn on").
+-- Disenchant greens here (the owner asked 2026-10-14).
 --
 -- What must hold:
 --   1. Off until ticked: greens keep their usual verdict.

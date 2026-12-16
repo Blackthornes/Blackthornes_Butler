@@ -1,6 +1,5 @@
 -- Filling a hunter's quiver or ammo pouch at a vendor (the owner asked
--- 2026-10-11: "with the best ammo you can use, for the weapon type you're
--- using and pouch type you have on").
+-- 2026-10-11).
 --
 -- What must hold:
 --   1. Only a hunter, only at a vendor that sells ammo for the weapon on.

@@ -1,5 +1,4 @@
--- Holding an upgrade back from a character (the owner asked 2026-10-12:
--- "an action that lets me choose not to mail to someone as an upgrade").
+-- Holding an upgrade back from a character (the owner asked 2026-10-12).
 --
 -- What must hold:
 --   1. Right-click on a Mail upgrade row offers both ways, named in full.

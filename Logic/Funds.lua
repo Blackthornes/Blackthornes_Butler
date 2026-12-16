@@ -1,7 +1,5 @@
 -- Blackthornes Butler -- Logic/Funds.lua
--- A gold fund for every character (the owner asked 2026-10-11: "a minimum
--- gold fund for your characters and others with excess have the ability to
--- send gold to your alts to keep their minimum fund balance").
+-- A gold fund for every character (the owner asked 2026-10-11).
 --
 -- The player sets how much every character should keep ("Keep at least",
 -- BlackthornesButlerDB.goldMinimum, copper, nil when off) and, if they

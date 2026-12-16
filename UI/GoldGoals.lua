@@ -1,6 +1,6 @@
 -- Blackthornes Butler -- UI/GoldGoals.lua
 -- The purse at the bottom of the Butler window (the owner said build it,
--- 2026-10-13, "the purse section goes at the bottom of Butler"): GOLD
+-- 2026-10-13): GOLD
 -- GOALS with the purse, a segment per goal lit as it is met, and a row per
 -- goal with a glowing bar of the purse against its price
 -- (Logic/GoldGoals.lua). In All characters the same place lists every

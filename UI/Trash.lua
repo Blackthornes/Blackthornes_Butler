@@ -1,7 +1,6 @@
 -- Blackthornes Butler -- UI/Trash.lua
 -- A small gold can on the item worth the least, while the bags are full
--- (the owner asked 2026-10-13: "a small can icon for the lowest value
--- item", for a player who wants to throw something away).
+-- (the owner asked 2026-10-13, for a player who wants to throw something away).
 --
 -- What it picks: only what Butler would sell, auction or disenchant anyway,
 -- with a price, in a bag that takes anything (a herb in the herb bag frees
@@ -17,8 +16,7 @@
 -- fit in one slot, the can sits on the smaller one and says to stack them,
 -- whatever the item is. A click joins them; nothing has to go.
 --
--- A red glow lies round the picked slot too (the owner, 2026-10-19: "a red
--- glowing outline around the item in the bag"), so it is easy to spot. It
+-- A red glow lies round the picked slot too (the owner, 2026-10-19), so it is easy to spot. It
 -- is its own frame beside the can, shown and hidden with it, and pulses
 -- slowly; Media/Trash/PickGlow.tga comes from the same tool as the can.
 --

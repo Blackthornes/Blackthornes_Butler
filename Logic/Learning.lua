@@ -1,6 +1,6 @@
 -- Blackthornes Butler -- Logic/Learning.lua
 -- Butler learns from what the player does anyway (the owner asked
--- 2026-10-11: the addons should work "almost like it's magic"), so a
+-- 2026-10-11), so a
 -- choice never has to be made twice from the right-click menu:
 --
 --   * Bought back after Butler's Sell button sold it: kept from then on

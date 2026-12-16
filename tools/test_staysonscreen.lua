@@ -1,6 +1,5 @@
 -- Butler keeps its size when a list in Settings grows long (the owner,
--- 2026-11-18: "Butler still stretches the window off the bottom of the
--- screen when it has a long list of items").
+-- 2026-11-18).
 --
 -- Every Butler tab shares one size (UI/ButlerTabs.lua). Settings used to
 -- ask for the height of its fullest page, capped only at the screen less
