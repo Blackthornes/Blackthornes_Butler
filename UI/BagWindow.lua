@@ -840,8 +840,7 @@ function BagWindow:SizeScroll()
 end
 
 --- Free slots, this character's gold and the gold on every character along
---- the foot; Sort at the
---- top right, on the tabs' row, clear of the close gem.
+--- the foot. Sort is placed by PlaceSort.
 function BagWindow:BuildFoot()
     local frame = self.frame
     -- Each as Label: Value, the labels dim and the values bright.
@@ -861,9 +860,26 @@ function BagWindow:BuildFoot()
     local sort = Widgets.CreateButton(frame, L["Sort"], function() BagWindow:Sort() end,
         { height = 22 })
     sort:SetWidth(math.max(70, Theme.TextWidth("small", L["Sort"]) + 28))
-    sort:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -EDGE_PAD - 6)
     self.sortButton = sort
+    self:PlaceSort()
     sort:SetShown(BagWindow.CanSort())
+end
+
+--- Sort at the top right. In the glass look (UI/GlassLook.lua) the close
+--- and fold gems sit inside the window's top right corner, over that spot,
+--- so Sort moves left of them, in line with them, as the Butler window's
+--- Bags button does.
+function BagWindow:PlaceSort()
+    local sort, frame = self.sortButton, self.frame
+    if not (sort and frame) then return end
+    local Glass = ns.GlassLook
+    local room = (Glass and Glass.GemRoom) and Glass.GemRoom(frame) or 0
+    sort:ClearAllPoints()
+    if room > 0 then
+        sort:SetPoint("RIGHT", frame, "TOPRIGHT", -room, Glass.GEM_Y)
+    else
+        sort:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -EDGE_PAD - 6)
+    end
 end
 
 -- How to choose for one item from here: the last line of a bag item's
