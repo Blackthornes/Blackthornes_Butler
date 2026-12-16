@@ -1,5 +1,4 @@
--- Jobs on other characters (the owner asked 2026-10-11: "craft Medium
--- Leather on another then send back"). Tradeskills works out each
+-- Jobs on other characters (the owner asked 2026-10-11). Tradeskills works out each
 -- character's steps for its craft queue; Butler shows them.
 --
 -- What must hold:
@@ -215,8 +214,7 @@ Jobs:UpdateOpenProfession()
 suite.check("an older Tradeskills shows no Open", not open:IsShown())
 UI.list.rows = formRows
 
--- 5. Log out, on the next character's row (the owner asked 2026-10-11:
--- "the log out button should be next to the step that needs the logout").
+-- 5. Log out, on the next character's row (the owner asked 2026-10-11).
 local realRows = UI.list.rows
 local function Row(data, shown)
     return { data = data, IsShown = function() return shown ~= false end,
@@ -522,9 +520,7 @@ title, detail = Words.StepText(MIA.steps[2])
 suite.check("for crafts, it says to take it out first", detail:find("before you craft", 1, true) ~= nil, detail)
 suite.check("an empty pickup is left out", #Jobs.Clean({ { name = "Z", steps = { { kind = "pickup", items = {} } } } }) == 0)
 
--- Materials to get and parts first (the owner, 2026-10-13: "collecting all
--- vendor materials and subcrafts should go to the top", "missing materials
--- too that need to be purchased or gathered").
+-- Materials to get and parts first (the owner, 2026-10-13).
 local PARTS = { name = "Ana Blackthorne", isCurrent = true, steps = {
     { kind = "mail", to = "Cy Wither", items = { { itemID = 2318, count = 5 } } },
     { kind = "craft", recipeID = 21, itemID = 9001, name = "Final Belt", count = 1, forNames = {},

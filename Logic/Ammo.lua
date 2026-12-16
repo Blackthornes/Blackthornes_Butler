@@ -1,8 +1,6 @@
 -- Blackthornes Butler -- Logic/Ammo.lua
 -- Filling a hunter's quiver or ammo pouch at a vendor (the owner asked
--- 2026-10-11: "butler should request filling your ammo pouch on a hunter at
--- a vendor that can do it, with the best ammo you can use, for the weapon
--- type you're using and pouch type you have on").
+-- 2026-10-11).
 --
 -- At a vendor that sells ammo for the bow, crossbow or gun the hunter has
 -- on, the Butler window shows an Ammo row first: the best ammo that vendor

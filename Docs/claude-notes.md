@@ -41,8 +41,7 @@ There is no Test Selling row (the owner, 2026-10-23): untested, the
 first click's sale is followed by one from addon code
 (`Selling:QuietTest`), kept in `sellTest` with `quiet`, which says whether
 later clicks sell up to 12; `/bbutler selltest` is typed only.
-Every button sits by the line it acts on (the owner, 2026-10-12: "the
-buttons in Butler should go by the action that they need take"): Sell on
+Every button sits by the line it acts on (the owner, 2026-10-12): Sell on
 the Sell group's heading, Disenchant on Disenchant's, Move to bank on
 Bank's, Take from bank on the Jobs heading, Fill mail on each character's
 mail line, Log out on the next character's line, Craft and Fill on their
@@ -858,8 +857,7 @@ worked out only while the window draws it, again only when the purse
 ## Filling the quiver
 
 The owner asked (2026-10-11) for Butler to offer to fill a hunter's ammo
-pouch at a vendor that can, "with the best ammo you can use, for the
-weapon type you're using and pouch type you have on". `Logic/Ammo.lua`:
+pouch at a vendor that can, with the best ammo the character can use. `Logic/Ammo.lua`:
 on a hunter (`UnitClass`), the weapon in the ranged slot (or main hand) is
 a bow or crossbow (arrows) or gun (bullets), and the ammo bag is the bag
 whose family holds arrows (quiver, 1) or bullets (ammo pouch, 2). At a
@@ -920,8 +918,7 @@ Tested in `tools/test_itemload.lua`.
 
 ## Learning from the player
 
-The owner's goal (2026-10-11): the addons should work "almost like it's
-magic", learning from what the player does. `Logic/Learning.lua` watches
+The owner's goal (2026-10-11): the addons should do the work for the player, learning from what the player does. `Logic/Learning.lua` watches
 three things the player does anyway, through post-hooks on single calls
 (`hooksecurefunc` on `BuybackItem`, `C_Container.UseContainerItem` and
 `SendMail`; no frame is touched) and one event each:
@@ -950,8 +947,7 @@ shows them and `reset confirm` forgets them. Tested in
 ## Jobs on other characters
 
 The owner asked (2026-10-11) for a button per step that swaps to the
-character who has to do it ("go craft Medium Leather on another, then
-send back"). Addons don't run on the character list, so they can't pick a
+character who has to do it. Addons don't run on the character list, so they can't pick a
 character; the owner said yes to a step list with a Log out button
 instead. `Logic/Jobs.lua` reads Tradeskills' `Butler:Jobs()` (one entry
 per character this one can mail, never another account's: `name` in full,
@@ -968,8 +964,7 @@ Fill mail at a mailbox, as before.
 The **Log out** button (`BlackthornesButlerLogout`) is a secure button
 running the game's own `/logout` as a macro (addon code may not log out by
 itself). It sits on the next character's row ("First:" or "Next:"), where
-a craft's Craft button sits (the owner asked 2026-10-11: "the log out
-button should be next to the step that needs the logout"), anchored to
+a craft's Craft button sits (the owner asked 2026-10-11), anchored to
 that row inside the window (`UI:Dock`, `Jobs:UpdateLogout`, `Jobs.NextRow`, called
 from the list's `onRefresh` so it follows a scroll, and from
 `UI:FootRoom`). It shows only while that row is on screen, and hides in
@@ -1058,9 +1053,7 @@ owed mail to clear. `Jobs.Clean` keeps both and `Jobs.ClearFor` offers
 those two rows only with them. An older Tradeskills gives neither, so the
 two rows stay away until it is updated.
 
-Mail waiting (the owner, 2026-10-13: "if a character needs to visit the
-mail for something sent to it, butler should move that up the priority
-list"): Tradeskills' `Jobs()` gives a `{ kind = "pickup", items, forCraft
+Mail waiting (the owner, 2026-10-13): Tradeskills' `Jobs()` gives a `{ kind = "pickup", items, forCraft
 }` step for materials a character's crafts count on that sit in its
 mailbox or are on their way, and for anything mailed to it not yet seen
 arrive (its `Queue:InMailFor`, `QueueMail:InFlightItems`). `Jobs.Clean`
@@ -1082,9 +1075,7 @@ carries (`step.forSteps`), and the row reads "6 Wool Cloth, so NAME can
 make 2 Bolt of Woolen Cloth.", with how Fill mail works moved to the
 tooltip (`StepText`'s third return). Tested in `tools/test_jobs.lua`.
 
-Materials and parts first (the owner, 2026-10-13: "collecting all vendor
-materials and subcrafts should go to the top of the list", then "missing
-materials too that need to be purchased or gathered"): `Jobs.Order` lays
+Materials and parts first (the owner, 2026-10-13): `Jobs.Order` lays
 out each character's steps as the mailbox visit, then what the crafts
 still need to get (`Jobs.GetSteps`, added up over the crafts): "Buy from
 a vendor" (`kind = "buy"`, missing materials marked `vendor`; Tradeskills'
@@ -1427,8 +1418,7 @@ size keeps the arrow where it was. No hover. Tested in
 
 ## Gold goals
 
-The owner said build it (2026-10-13, from a mockup; "the purse section
-goes at the bottom of Butler"). `Logic/GoldGoals.lua` works out three
+The owner said build it (2026-10-13). `Logic/GoldGoals.lua` works out three
 goals, filled from one purse in order: class spells (`ClassTraining`'s
 ready spells, else the next level's), profession training (the next rank
 once the skill reaches it, from `GoldGoals.RANKS`, Classic's usual
@@ -1439,7 +1429,7 @@ it meant, its `recipes` list names each on the goal's hover, up to
 `LearnNext:ShowTheWayFor(recipeID)`, inside a pcall, so its arrow,
 "Guide Me:", TomTom and seen spots lead to the trainer;
 `GG.RecipeList`, `GG:ShowTheWay`, `GoalsUI:Click`) and riding (`GoldGoals.RIDING`). Each profession is
-its own goal (the owner, 2026-10-23: "each should have their own";
+its own goal (the owner, 2026-10-23;
 `ProfessionGoals`): its rank to train now and its own recipes share a row,
 "Expert Tailoring and 9 recipes", recipes alone read "9 Tailoring
 recipes", and one with only a later rank keeps a dim row; the ones to pay
@@ -1902,8 +1892,7 @@ rows move by an OnUpdate only while one is moving. Tested in
 
 ## Butler on tooltips
 
-A player asked; the owner said yes (2026-10-13): "add Butler as the last
-line on the tooltip and only if Butler is loaded". `UI/VerdictTip.lua`
+A player asked; the owner said yes (2026-10-13): Butler as the last tooltip line, only when Butler is loaded. `UI/VerdictTip.lua`
 adds one line to the tooltip of an item in the bags of the character
 playing: "Butler: Sell" (or "Butler: Mail to FULL NAME"), with what one is
 worth (the verdict's `unit`) on the right. Last line: its post call (or
@@ -2305,8 +2294,7 @@ sisters before inventing a convention:
 
 ## The tabs
 
-The owner said build it (2026-10-27, from a mockup): "Last tab on bottom
-right will always be settings", in every addon. The Butler window has
+The owner said build it (2026-10-27, from a mockup): Settings is always the last tab, in every addon. The Butler window has
 hanging tabs (`UI/ButlerTabs.lua`, Pets' `UI/PetsTabs.lua` trimmed): Your
 Bags, All Characters, then Settings flush right (`right = true` on a tab
 in `Widgets.CreateTabStrip`, laid out again by `strip:SetRoom` when the
@@ -3033,8 +3021,7 @@ same.
 
 ## The owner's standing rules (all the addons)
 
-- **Every list is dark glass** (the owner, 2026-10-12: "keep this as the
-  standard across all Blackthornes addons", after Farmer's Kills & Loot
+- **Every list is dark glass** (the owner, 2026-10-12, after Farmer's Kills & Loot
   panel was given the look of Tradeskills' queue). Rows or lines take
   `glass` and `glassAlt` in turn, by place, with a 1 px `border` line
   (alpha 0.6) under each; under the mouse `glassHover` and a gold edge,
@@ -3043,7 +3030,7 @@ same.
   list, a panel's lines or cards. A gradient fades through
   `Theme.LightGradient` or is hidden, never with SetAlpha alone (it stayed
   lit on Forever). This rule is in every addon's notes; keep them the same.
-- **"Always check that it's clear to post."** Anything that goes public (a
+- **Check that it's clear to post.** Anything that goes public (a
   release, a CurseForge page, a post) is checked for private or unexpected
   content first, and nothing is published or uploaded without the owner's
   go-ahead. He tags releases himself.
@@ -3075,14 +3062,12 @@ same.
   adds saved variables, a WTF folder, `keys.txt` or a `.env` file. It is
   the same in every repo (the owner asked 2026-10-10); a fix to it belongs
   in all of them.
-- **Never shorten a character's last name** (the owner, 2026-10-11:
-  "they must be included in WoW Forever"). Forever names are first and
+- **Never shorten a character's last name** (the owner, 2026-10-11). Forever names are first and
   last together, so every place a character is named (menus, buttons,
   chat lines, lists, the mail's To line) shows the whole name, made to fit
   by growing or wrapping, never "Bob B." or the first name alone.
   Tradeskills' `Recipes:GetShortCharacterName` returns the full name.
-- **Forever is not retail for classes either.** The owner: "keep in mind this is
-  WoW: Forever." Hunters have classic-style talent trees, held on Forever in
+- **Forever is not retail for classes either.** The owner: Forever is its own game. Hunters have classic-style talent trees, held on Forever in
   one trait tree per class (see Equipment's findings). Never assume a retail
   or classic pet API exists (happiness, loyalty, the stable, demon summons):
   check with `/bpet probe` and record what it finds in
@@ -3114,10 +3099,7 @@ same.
 
 ## No title plate across a window's top
 
-The owner (2026-12-02, on the Zone Board): "I don't like the title bar
-... that diamond shaped title. I'm not even sure that is needed. The kills
-and loot panel doesn't have it and looks better. ... it just makes the
-windows look bigger with no real value", and the same for every window
+The owner (2026-12-02, on the Zone Board): the diamond title plate was not needed; the Kills & Loot panel looks better without one, and the same for every window
 with that bar. He picked "Take it off everywhere". `Titanforged:Dress`
 (`UI/Titanforged.lua`) no longer draws the pointed plate: `title` is now
 plain gold words in the top left corner, as Kills & Loot names itself,
@@ -4481,8 +4463,7 @@ that merge in each of the five.
   toward the glass body's middle with a raised alpha (`Tint`), so house code
   that paints a key's red, green and blue solid gets a dark grey, never
   solid white.
-- Buttons are Bronze Plate in glass (the owner, 2026-12-10: "I don't like
-  that bright gold button look"; follow the Bronze Plate pattern): a solid
+- Buttons are Bronze Plate in glass (the owner, 2026-12-10; follow the Bronze Plate pattern): a solid
   face, lighter at the top, smoked glass for plain buttons and bronze for
   the main one and for anything painted "on" through `PaintPlate` (a
   switch, a picked chip), lit under the mouse, a step darker held

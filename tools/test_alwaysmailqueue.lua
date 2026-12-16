@@ -1,8 +1,5 @@
 -- Always mail keeps back what this character's own queued crafts need (the
--- owner, 2026-10-14: "if a material is needed for a queued craft on a
--- character, butler should not recommend mailing it even if the mail to
--- setting is set for that material. Anything above what is needed can be
--- mailed").
+-- owner, 2026-10-14).
 --
 -- What must hold:
 --   1. With the queue needing all of it, an Always mail item is kept.

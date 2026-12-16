@@ -1,5 +1,4 @@
--- Item names show their rarity colour (the owner: "Item names should show
--- their rarity color always"). A Jobs line read "Craft 2 Truefaith Gloves"
+-- Item names show their rarity colour (the owner). A Jobs line read "Craft 2 Truefaith Gloves"
 -- in plain white for a green.
 --
 -- What must hold:

@@ -1,8 +1,5 @@
 -- Greens go to auction when they sell for more, unless the player says to
--- break them (the owner, 2026-10-17: "Butler should recommend auctioning a
--- green that sells on the AH for more than its DE value, unless that item
--- can be DE'd for a skill up in Enchanting. The player can make the
--- decision to change it to always DE").
+-- break them (the owner, 2026-10-17).
 --
 -- What must hold:
 --   1. A green that sells for more than it breaks into goes to Auction.

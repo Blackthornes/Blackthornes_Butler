@@ -1,5 +1,4 @@
--- The Butler window's tabs (the owner, 2026-10-27: "Last tab on bottom
--- right will always be settings").
+-- The Butler window's tabs (the owner, 2026-10-27).
 --
 -- What must hold:
 --   1. The tabs are Your Bags, All Characters and Settings, Settings last

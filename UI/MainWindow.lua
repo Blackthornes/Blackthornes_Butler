@@ -203,7 +203,7 @@ function UI:Build()
     self:BuildChips(well)
 
     -- Gold goals sit at the bottom, under the list (UI/GoldGoals.lua; the
-    -- owner, 2026-10-13: "the purse section goes at the bottom").
+    -- owner, 2026-10-13).
     if ns.GoldGoalsUI then
         local goals = ns.GoldGoalsUI:Build(frame)
         goals:SetPoint("BOTTOMLEFT", PADDING, FOOT)

@@ -1,6 +1,4 @@
--- Tradeskills' disenchanter (the owner asked 2026-10-11: "butler should
--- follow the mail disenchantable ... setting from Tradeskills for your DE
--- character when suggesting mails").
+-- Tradeskills' disenchanter (the owner asked 2026-10-11).
 --
 -- What must hold:
 --   1. Gear Tradeskills names its `disenchanter` for goes under Mail to

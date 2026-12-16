@@ -1,7 +1,6 @@
 -- Blackthornes Butler -- UI/ButlerTabs.lua
 -- The Butler window's tabs, hanging below it: Your Bags, All Characters
--- and, last on the right, Settings (the owner, 2026-10-27: "Last tab on
--- bottom right will always be settings", from a mockup he said build).
+-- and, last on the right, Settings (the owner, 2026-10-27, from a mockup he said build).
 -- Pets' UI/PetsTabs.lua, brought over and trimmed.
 --
 -- Your Bags and All Characters are the two views of one window

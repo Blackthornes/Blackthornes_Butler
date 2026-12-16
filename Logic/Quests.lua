@@ -1,7 +1,6 @@
 -- Blackthornes Butler -- Logic/Quests.lua
 -- Items for your quests (a player asked, the owner said build it,
--- 2026-10-14: "Gooey Spider Legs, Murloc Eyes, whatever. If I have a quest
--- for it, it'd be great to easily buy it from the AH").
+-- 2026-10-14).
 --
 -- Reads the open quests' "collect N" objectives and works out, for each
 -- item, how many the quests still want. Two things follow:
