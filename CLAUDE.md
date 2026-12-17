@@ -1,8 +1,9 @@
 # Notes for Claude
 
-Read this before working in this repo. It is one of five Blackthornes addons
-(Farmer, Tradeskills, Equipment, Pets, Butler), each in its own repo. What one
-needs to know about another lives in the repos, in this file and in theirs.
+Read this before working in this repo. It is one of six Blackthornes addons
+(Farmer, Tradeskills, Equipment, Pets, Butler and Blackthornes UI), each in
+its own repo. What one needs to know about another lives in the repos, in
+this file and in theirs.
 Keep them current: when a change here leans on something new in another
 addon, or a standing rule from the owner applies to all of them, add it to
 each file.
@@ -56,7 +57,9 @@ that touches one.
   every call between addons, never a name. A GUID the client won't read
   means write nothing and offer nothing for an alt. Old records stay
   readable; nothing is deleted. Ask `Errands:IsMe(name)` right before any
-  errand that targets a character, and refuse the one playing. Tested in
+  errand that targets a character, and refuse the one playing. Names and
+  realm names change, and on Forever the same realm can show a different
+  name to each account. Tested in
   `tools/test_notme.lua`.
 - **Bronze Plate buttons** (the owner, 2026-12-04): every button is a dark
   metal face in a 1 px edge with gold words; the main one is bronze. Drawn
@@ -130,7 +133,8 @@ that touches one.
   filter or sort sets Forever's content apart as "Forever" or "Forever's
   own". `tools/test_noforeverlabel.lua` guards player text.
 - **The client is WoW: Forever** (`## Interface: 16001`, a retail engine,
-  classic classes). Read client values inside a pcall; register events
+  classic classes). Read client values inside a pcall (instances hand out secret values
+  that raise an error when touched); register events
   through `ns.RegisterEvent`. Never assume an API exists: check with the
   probe and note it in `docs/FOREVER_API_FINDINGS.md`.
 
@@ -173,7 +177,7 @@ in all six addons' CLAUDE.md; keep them the same.
 ## Rules every job follows
 
 These hold for every job in every addon, so a brief need not repeat them
-(the owner, 2026-12-06). Keep this section the same in all five files.
+(the owner, 2026-12-06). Keep this section the same in all six files.
 
 - **These repos are public.** Code, notes, commits and PR titles, bodies
   and comments never name the owner, a player or a data site. Write "the
@@ -207,30 +211,22 @@ These hold for every job in every addon, so a brief need not repeat them
 
 ## Big files (read these in pieces)
 
-Reading a huge file whole runs the session out of room. Sizes are
-from 2026-11-16 and only grow. Find more with `find . -name '*.lua' | xargs wc -lc | sort -n`.
+Reading a huge file whole runs the session out of room.
 
-- Never read a file below whole. Use `grep -n` to find the spot, then read
-  about 150 lines at a time (Read with `offset` and `limit`).
+- Check a file's size first: `wc -lc <file>`, or
+  `find . -name '*.lua' | xargs wc -lc | sort -n` for all of them.
+- Never read a file over about 800 lines or 30 KB whole. Use `grep -n`
+  to find the spot, then read about 150 lines at a time (Read with
+  `offset` and `limit`).
 - Never read data tables or locale files whole. Grep them for one key.
-- CLAUDE.md is big too. Grep it for a heading, then read that part only.
+  Some lines run past 1000 characters: cut the output (`| cut -c1-200`).
+- CLAUDE.md and the notes in `Docs/` are big too. Grep a heading, then
+  read that part only.
 - Generated files (`Data/`) are written by their `tools/` script. Never edit
   them by hand, and never open them to see what they hold.
+- The old map of big files and their sizes is under "Big files map" in
+  `Docs/claude-notes.md`.
 
-Data tables (generated, grep only): `Data/ForeverItems.lua` 1467 lines, 159 KB; `Data/ClassSpells.lua` 1538 lines, 87 KB.
-
-Locale (grep one key, never read): `Locale/ruRU` 1151 lines, 112 KB; `frFR`, `deDE`, `esES`, `zhCN` are each about 1197 lines, 84 to 89 KB.
-
-Code:
-- `UI/MainWindow.lua` 2918 lines, 120 KB: the Butler window and its groups.
-- `UI/Widgets.lua` 2082 lines, 77 KB: shared widgets.
-- `Logic/Verdicts.lua` 2134 lines, 92 KB: the rules that decide each item.
-- `Logic/Jobs.lua` 1512 lines, 62 KB: jobs on other characters.
-- `UI/Settings.lua` about 1370 lines: saved keys, Set Default, the lists the one Settings window draws, slash commands. `UI/SettingsOnePages.lua`: Butler's pages in the one Settings window.
-- `UI/BagWindow.lua` 1654 lines, 62 KB: the Bags window.
-- `Logic/ClassTraining.lua` 1041 lines, 42 KB: class training.
-- `Logic/Errands.lua` 914 lines, 38 KB: mailbox and bank errands.
-
-Over 800 lines, same rule: `UI/WhatsNew.lua`, `UI/SharedWindow.lua`, `UI/SettingsOnePages.lua`, `Logic/Travel.lua`.
-
-The same file lives in several addons: `Logic/Polestar.lua` (FILE_VERSION 2, the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (FILE_VERSION 4, see "One Settings window (2026-12-04)" in Docs/claude-notes.md), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (FILE_VERSION 9, see "The glass look with Blackthornes UI (2026-12-10)" in Docs/claude-notes.md). A fix to one belongs in all.
+The same file lives in several addons: `Logic/Polestar.lua` (the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (see "One Settings window (2026-12-04)" in Docs/claude-notes.md), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (see "The glass look with Blackthornes UI (2026-12-10)" in Docs/claude-notes.md). Where one has a FILE_VERSION, read it in the file itself; the number
+changes too often to keep here.
+A fix to one belongs in all.
