@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.39.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Marks on Bags:** Butler's marks also show in bag windows from other addons that let addons add a corner mark. Look for "Butler Marks" in that window's corner settings to move it or turn it off.
+
 ## 1.38.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

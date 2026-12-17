@@ -23,6 +23,10 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.39.0
+
+- Butler's marks now show in other bag windows that let addons add a corner mark. You can move them or turn them off in that window's corner settings.
+
 ## 1.38.2
 
 Fixes and changes:
