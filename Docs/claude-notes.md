@@ -2096,6 +2096,10 @@ Bags:" under BAGS on the General page, and `/bbutler bags [on|off]`
   `BagWindow:ButtonFor`, only on Your bags, 2026-10-20: the window had
   drawn only a thin red edge, full bags or not); `Bags:Wanted` reads the
   bags while it shows; `Verdicts:Redraw` redraws it.
+- Equipment reads `BagWindow:ButtonFor(bag, slot)` too, read only in a
+  pcall, to light the square of the item on its Put It On strip gold
+  while the strip shows (2026-12-17; its own frame laid over the square).
+  Keep the name and shape; if it changes, change Equipment's notes too.
 - **Empty slots always show** (the owner, 2026-11-01; the Empty Slots
   tick box from 2026-10-20 is gone): under What To Do and Item Type an
   EMPTY SLOTS group comes last (`BagView:WithEmpty`), and One Grid keeps
