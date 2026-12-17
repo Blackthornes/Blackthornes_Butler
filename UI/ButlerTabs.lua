@@ -30,6 +30,47 @@ ButlerTabs.REACH = 32
 ButlerTabs.WIDTH = 620
 ButlerTabs.HEIGHT = 500
 
+-- The glass look (UI/GlassLook.lua) puts the tabs along the window's top
+-- as words, past the small emblem and the window's name, and the windows
+-- start their contents below that band. Docked in the one window the band
+-- stays and the tabs start at its left, as Pets' do.
+ButlerTabs.TOP_Y = -2
+ButlerTabs.TOP_BAND = 30
+ButlerTabs.DOCKED_X = 10
+
+--- True when the tabs run along the window's top (the glass look).
+function ButlerTabs.OnTop()
+    local Glass = ns.GlassLook
+    return Glass ~= nil and type(Glass.On) == "function" and Glass.On() == true
+end
+
+--- How far down a window's own contents start below where they always
+--- have: the band the tabs use in glass, else nothing.
+function ButlerTabs.Band()
+    return ButlerTabs.OnTop() and ButlerTabs.TOP_BAND or 0
+end
+
+--- What a window adds to its Titanforged:Dress options: in glass its name
+--- in gold beside the small emblem. The house frame and the game's style
+--- read neither.
+function ButlerTabs.DressOptions(opts, name)
+    if ButlerTabs.OnTop() then
+        opts.title = name or opts.title
+        opts.nameBeside = true
+    end
+    return opts
+end
+
+--- How far in from the left the top tabs start: past the emblem and the
+--- window's name.
+function ButlerTabs.Clear(name)
+    local Glass, Theme = ns.GlassLook, ns.Theme
+    local ok, width = pcall(Theme.TextWidth, "normal", name or L["Butler"])
+    width = ok and tonumber(width) or 40
+    local start = (Glass and Glass.EMBLEM_X or 24) + (Glass and Glass.EMBLEM or 26) / 2 + 8
+    return math.ceil(start + width * 1.1 + 18)
+end
+
 --- The tabs, in order. Settings is always last, flush right.
 function ButlerTabs.Tabs()
     return {
@@ -88,6 +129,19 @@ function ButlerTabs:Attach(window)
     if not (frame and Widgets and Widgets.CreateTabStrip) then return nil end
     local ok, width = pcall(frame.GetWidth, frame)
     if not (ok and type(width) == "number" and width > 0) then width = ButlerTabs.WIDTH end
+    if ButlerTabs.OnTop() then
+        -- Glass: words along the top, Settings last in the row, clear of
+        -- the Bags button and the gems.
+        local strip = Widgets.CreateTabStrip(frame, ButlerTabs.Tabs(), function(picked)
+            ButlerTabs:Open(picked)
+        end, { width = ButlerTabs.TopRoom(window) })
+        strip.onTop = true
+        window.tabStrip = strip
+        ButlerTabs.PlaceStrip(window)
+        self:Light(window)
+        self:Fit(window)
+        return strip
+    end
     local strip = Widgets.CreateTabStrip(frame, ButlerTabs.Tabs(), function(picked)
         ButlerTabs:Open(picked)
     end, { width = width - 2 * ButlerTabs.INSET, hanging = true })
@@ -103,6 +157,31 @@ function ButlerTabs:Attach(window)
     end
     self:Fit(window)
     return strip
+end
+
+--- How wide the top tabs may run: from past the name to the Bags button
+--- and the gems.
+function ButlerTabs.TopRoom(window, docked)
+    local frame = FrameOf(window)
+    local ok, width = pcall(frame.GetWidth, frame)
+    if not (ok and type(width) == "number" and width > 0) then width = ButlerTabs.WIDTH end
+    local Glass = ns.GlassLook
+    local gems = (not docked and Glass and type(Glass.GemRoom) == "function") and Glass.GemRoom(frame) or 0
+    local right = type(window.TopRightRoom) == "function" and window:TopRightRoom() or 0
+    local left = docked and ButlerTabs.DOCKED_X or ButlerTabs.Clear()
+    return math.max(200, width - left - gems - right - 8)
+end
+
+--- The top tabs in their place: past the name on a window of its own, at
+--- the band's left inside the one window, which names itself.
+function ButlerTabs.PlaceStrip(window)
+    local frame, strip = FrameOf(window), window and rawget(window, "tabStrip")
+    if not (frame and strip and rawget(strip, "onTop")) then return end
+    local docked = ButlerTabs.area ~= nil and frame:GetParent() == ButlerTabs.area
+    strip:ClearAllPoints()
+    strip:SetPoint("TOPLEFT", frame, "TOPLEFT", docked and ButlerTabs.DOCKED_X or ButlerTabs.Clear(),
+        ButlerTabs.TOP_Y)
+    if strip.SetRoom then strip:SetRoom(ButlerTabs.TopRoom(window, docked)) end
 end
 
 --- Light the tab a window shows on its own strip.
@@ -136,6 +215,8 @@ function ButlerTabs:Size()
         if need[2] and need[2] > height then height = need[2] end
     end
     height = math.min(height, ButlerTabs.MostHeight())
+    -- The glass band along the top is added, so the list keeps its rows.
+    height = height + ButlerTabs.Band()
     return math.ceil(width), math.ceil(height)
 end
 
@@ -166,7 +247,11 @@ function ButlerTabs:Fit(window)
         frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
     end
     local strip = rawget(window, "tabStrip")
-    if strip and strip.SetRoom and okW and oldW ~= width then strip:SetRoom(width - 2 * ButlerTabs.INSET) end
+    if strip and rawget(strip, "onTop") then
+        ButlerTabs.PlaceStrip(window)
+    elseif strip and strip.SetRoom and okW and oldW ~= width then
+        strip:SetRoom(width - 2 * ButlerTabs.INSET)
+    end
     if type(window.OnTabSize) == "function" then window:OnTabSize(width, height) end
 end
 
@@ -396,6 +481,10 @@ function ButlerTabs:LayIn(window)
     frame:SetScale(1)
     Bare(window, true)
     local strip = rawget(window, "tabStrip")
+    if strip and rawget(strip, "onTop") then
+        ButlerTabs.PlaceStrip(window)
+        strip = nil
+    end
     if strip then
         -- Hung from the one window's own bottom edge, not the area's.
         local one = area:GetParent()
@@ -424,7 +513,9 @@ function ButlerTabs:LayOut(window)
     frame:SetParent(UIParent)
     Bare(window, false)
     local strip = rawget(window, "tabStrip")
-    if strip then
+    if strip and rawget(strip, "onTop") then
+        ButlerTabs.PlaceStrip(window)
+    elseif strip then
         strip:ClearAllPoints()
         strip:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", ButlerTabs.INSET, 0)
     end

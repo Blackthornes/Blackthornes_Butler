@@ -103,10 +103,21 @@ local function Keep(line)
     if kept then kept[#kept + 1] = Plain(line) end
 end
 
+--- Money in chat reads as coloured letters, never glass coin pictures
+--- (Items.CoinWords).
+local function ChatLine(line)
+    local Items = ns.Items
+    if Items and type(Items.CoinWords) == "function" then
+        local ok, words = pcall(Items.CoinWords, line)
+        if ok and type(words) == "string" then return words end
+    end
+    return line
+end
+
 function ns.Print(...)
     local frame = DEFAULT_CHAT_FRAME
     if frame then
-        local line = PREFIX .. Join(...)
+        local line = ChatLine(PREFIX .. Join(...))
         frame:AddMessage(line)
         Keep(line)
     end
@@ -116,7 +127,7 @@ end
 function ns.PrintRaw(...)
     local frame = DEFAULT_CHAT_FRAME
     if frame then
-        local line = Join(...)
+        local line = ChatLine(Join(...))
         frame:AddMessage(line)
         Keep(line)
     end
