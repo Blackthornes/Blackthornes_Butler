@@ -123,11 +123,12 @@ function ArrowUI.GlassBody(frame, ...)
     end
     local ok, body = pcall(Glass.Body, frame, { alpha = 0.92, midAlpha = 0.9 })
     if not ok or type(body) ~= "table" then return nil end
+    -- Kept on the frame first, so the shadow follows its cut corners.
+    frame.glassBody = body
     if type(Glass.Shadow) == "function" then
         local okShadow, shadow = pcall(Glass.Shadow, frame, 6.5, 5.7)
         if okShadow then body.shadow = shadow end
     end
-    frame.glassBody = body
     return body
 end
 
