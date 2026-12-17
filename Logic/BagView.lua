@@ -63,6 +63,33 @@ BagView.TYPE_WORDS = {
     other = L["OTHER"],
     sell = L["Sell"]:upper(),
 }
+-- The same headings in Title Case, for the glass look.
+BagView.TYPE_WORDS_GLASS = {
+    quest = L["Quest"],
+    armor = L["Armor"],
+    weapons = L["Weapons"],
+    trade = L["Trade Goods"],
+    food = L["Food and Drink"],
+    other = L["Other"],
+    sell = L["Sell"],
+}
+
+local function Glass()
+    return ns.ButlerGlass ~= nil and ns.ButlerGlass.On()
+end
+
+--- An Item Type heading: capitals, or Title Case in the glass look.
+function BagView.TypeWord(key)
+    if Glass() then return BagView.TYPE_WORDS_GLASS[key] end
+    return BagView.TYPE_WORDS[key]
+end
+
+--- A heading's words: capitals, or as written in the glass look.
+function BagView.HeadWords(text)
+    text = text or ""
+    if Glass() then return text end
+    return text:upper()
+end
 
 -- Moves whenever what the window shows could change.
 BagView.version = 0
@@ -432,7 +459,7 @@ function BagView.BagSections()
         if not section then
             local name, icon, invSlot = BagView.BagInfo(place.bag)
             section = {
-                key = "bag:" .. place.bag, bag = place.bag, label = name:upper(),
+                key = "bag:" .. place.bag, bag = place.bag, label = BagView.HeadWords(name),
                 icon = icon, invSlot = invSlot, places = {}, free = 0,
             }
             byBag[place.bag] = section
@@ -462,7 +489,7 @@ function BagView:Sections(groupBy)
     if groupBy == "type" then
         local byType = {}
         for _, key in ipairs(self.TYPE_ORDER) do
-            byType[key] = { key = key, label = self.TYPE_WORDS[key], places = {} }
+            byType[key] = { key = key, label = BagView.TypeWord(key), places = {} }
         end
         local entries = {}
         for _, entry in pairs(ns.Bags.slots) do entries[#entries + 1] = entry end
@@ -492,7 +519,7 @@ function BagView:Sections(groupBy)
         if #places > 0 then
             sections[#sections + 1] = {
                 key = group.verdict, verdict = group.verdict,
-                label = (group.label or ""):upper(), places = places,
+                label = BagView.HeadWords(group.label), places = places,
                 worth = (group.worth or 0) > 0 and group.worth or nil,
             }
         end

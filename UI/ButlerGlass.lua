@@ -221,6 +221,13 @@ function ButlerGlass.InnerGrip(grip, frame)
     return true
 end
 
+--- What a window's foot keeps clear at its right for the grip inside the
+--- corner: 0 outside glass.
+ButlerGlass.FOOT_ROOM = 14
+function ButlerGlass.FootRoom()
+    return ButlerGlass.On() and ButlerGlass.FOOT_ROOM or 0
+end
+
 --------------------------------------------------------------------------------
 -- Pieces out in the world
 --------------------------------------------------------------------------------

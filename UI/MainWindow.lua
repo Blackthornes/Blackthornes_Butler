@@ -101,6 +101,10 @@ end
 function UI:Build()
     if self.frame then return self.frame end
 
+    -- In glass the size grip sits inside the corner: the foot's buttons
+    -- and the version keep clear of it.
+    UI.SELL_INSET_X = PADDING + (ns.ButlerGlass and ns.ButlerGlass.FootRoom() or 0)
+
     local frame = CreateFrame("Frame", "BlackthornesButlerWindow", UIParent)
     frame:SetSize(WIDTH, HEIGHT)
     frame:SetScale(self:GetWindowScale())
@@ -247,7 +251,7 @@ function UI:Build()
     -- so a player can see at a glance which one they run. The Sell button
     -- takes its place at a vendor.
     local version = Theme.CreateLabel(frame, "tiny", "dim", "RIGHT")
-    version:SetPoint("BOTTOMRIGHT", -PADDING, 14)
+    version:SetPoint("BOTTOMRIGHT", -UI.SELL_INSET_X, 14)
     version:SetText(ns.VersionLabel())
     self.versionLabel = version
 
@@ -3533,6 +3537,8 @@ function UI:BuildSizeGrip()
     local grip = Theme.CreatePanel(frame, "panel", "borderLit")
     grip:SetSize(GRIP_SIZE, GRIP_SIZE)
     grip:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -6, -below)
+    -- In glass, inside the window's corner (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.InnerGrip(grip, frame) end
     grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 20)
     grip:EnableMouse(true)
     if Theme.TopSheen then Theme.TopSheen(grip) end

@@ -1720,3 +1720,13 @@ L["Try Glass"] = "试试玻璃"
 L["Keep My Look"] = "保留我的外观"
 L["This reloads your screen."] = "这会重新载入界面。"
 L["%s:"] = "%s："
+
+-- Item Type headings in Title Case and the step line, in the glass look (2026-12-17)
+L["Armor"] = "护甲"
+L["Weapons"] = "武器"
+L["Trade Goods"] = "商品"
+L["Food and Drink"] = "食物和饮料"
+L["Other"] = "其他"
+L["about 1 minute"] = "大约 1 分钟"
+L["about %d minutes"] = "大约 %d 分钟"
+L["%s, %s"] = "%s，%s"
