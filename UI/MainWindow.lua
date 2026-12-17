@@ -65,6 +65,29 @@ local GRIP_SIZE = 20
 
 -- The game's item quality colours (Items.QualityRGB), Common white for an
 -- item not read yet.
+-- In glass, how far in the search starts: no portrait to clear.
+UI.GLASS_LEAD = 6
+
+--- The glass band along the window's top (UI/ButlerTabs.lua), or 0.
+function UI.Band()
+    return ns.ButlerTabs and ns.ButlerTabs.Band() or 0
+end
+
+--- How far the window's pieces reach out below it: the hanging tabs, none
+--- in glass.
+local function TabReach()
+    local Tabs = ns.ButlerTabs
+    if not Tabs or Tabs.OnTop() then return 0 end
+    return Tabs.REACH or 0
+end
+
+--- The room the top tabs leave at the right for the Bags button.
+function UI:TopRightRoom()
+    local bags = self.bagsButton
+    local ok, width = pcall(function() return bags:GetWidth() end)
+    return (ok and type(width) == "number" and width or 50) + 8
+end
+
 local function QualityColor(quality)
     local r, g, b = Items.QualityRGB(quality or 1)
     if not r then return 1, 1, 1 end
@@ -77,6 +100,10 @@ end
 
 function UI:Build()
     if self.frame then return self.frame end
+
+    -- In glass the size grip sits inside the corner: the foot's buttons
+    -- and the version keep clear of it.
+    UI.SELL_INSET_X = PADDING + (ns.ButlerGlass and ns.ButlerGlass.FootRoom() or 0)
 
     local frame = CreateFrame("Frame", "BlackthornesButlerWindow", UIParent)
     frame:SetSize(WIDTH, HEIGHT)
@@ -93,11 +120,14 @@ function UI:Build()
     -- The house frame (UI/Titanforged.lua): a gold rim with corner gems, the
     -- satchel in a round portrait, the name on a plate and a red close gem.
     if ns.Titanforged then
-        local trim = ns.Titanforged:Dress(frame, {
+        local opts = {
             title = "Blackthornes Butler",
             portrait = true,
             close = function() UI:Hide() end,
-        })
+        }
+        -- In glass, "Butler" in gold beside the small emblem.
+        if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler"]) end
+        local trim = ns.Titanforged:Dress(frame, opts)
         self.trim = trim
 
         -- Kept on the screen whole: the portrait and plate reach out past
@@ -175,7 +205,7 @@ function UI:Build()
 
     -- The list's well, sunk into the window like Pets' and Equipment's.
     local well = Theme.CreatePanel(frame, "panel", "border")
-    well:SetPoint("TOPLEFT", PADDING, -(HEADER + 10))
+    well:SetPoint("TOPLEFT", PADDING, -(HEADER + 10 + UI.Band()))
     well:SetPoint("BOTTOMRIGHT", -PADDING, FOOT)
     if Theme.Recess then Theme.Recess(well) end
     self.well = well
@@ -221,7 +251,7 @@ function UI:Build()
     -- so a player can see at a glance which one they run. The Sell button
     -- takes its place at a vendor.
     local version = Theme.CreateLabel(frame, "tiny", "dim", "RIGHT")
-    version:SetPoint("BOTTOMRIGHT", -PADDING, 14)
+    version:SetPoint("BOTTOMRIGHT", -UI.SELL_INSET_X, 14)
     version:SetText(ns.VersionLabel())
     self.versionLabel = version
 
@@ -287,8 +317,11 @@ function UI:BuildHeader()
     local frame = self.frame
 
     local header = CreateFrame("Frame", nil, frame)
-    header:SetPoint("TOPLEFT", EDGE_PAD, -EDGE_PAD)
-    header:SetPoint("TOPRIGHT", -EDGE_PAD, -EDGE_PAD)
+    -- In glass the name and the tabs have the top row, and this row sits
+    -- under it.
+    local band = UI.Band()
+    header:SetPoint("TOPLEFT", EDGE_PAD, -EDGE_PAD - band)
+    header:SetPoint("TOPRIGHT", -EDGE_PAD, -EDGE_PAD - band)
     header:SetHeight(HEADER - EDGE_PAD)
 
     -- A gold rule under it, bright at the left and fading out to the right.
@@ -300,14 +333,15 @@ function UI:BuildHeader()
 
     -- Past the portrait, which reaches 48 pixels into the window.
     local subtitle = Theme.CreateLabel(header, "small", "muted")
-    subtitle:SetPoint("LEFT", header, "LEFT", 48, -4)
+    local lead = band > 0 and UI.GLASS_LEAD or 48
+    subtitle:SetPoint("LEFT", header, "LEFT", lead, -4)
     self.subtitle = subtitle
 
     -- All characters' search, in the subtitle's place.
     local search = Widgets.CreateSearchBox(header, L["Search all characters"], function()
         UI:Refresh()
     end)
-    search:SetPoint("LEFT", header, "LEFT", 48, -2)
+    search:SetPoint("LEFT", header, "LEFT", lead, -2)
     search:SetWidth(260)
     search:Hide()
     ns.SearchWords.AttachTip(search)
@@ -318,7 +352,7 @@ function UI:BuildHeader()
     local bagSearch = Widgets.CreateSearchBox(header, L["Search your bags"], function()
         UI:Refresh()
     end)
-    bagSearch:SetPoint("LEFT", header, "LEFT", 48, -2)
+    bagSearch:SetPoint("LEFT", header, "LEFT", lead, -2)
     bagSearch:SetWidth(260)
     bagSearch:SetShown(self.view ~= "all")
     ns.SearchWords.AttachTip(bagSearch)
@@ -872,6 +906,7 @@ function UI.DrawRow(row, data)
     local dot = rawget(row, "dot")
     if dot then dot:Hide() end
     UI.SettleRow(row, data)
+    if ns.ButlerGlass then ns.ButlerGlass.PlainRow(row.fold, row.name) end
     row.worth:SetTextColor(Theme.Unpack("text"))
     row.reason:SetTextColor(Theme.Unpack("muted"))
     if row.action then row.action:Hide() end
@@ -898,8 +933,11 @@ function UI.DrawRow(row, data)
         row.icon:Hide()
         row.fold:Show()
         row.fold:SetText(data.folded and "+" or "-")
+        -- In glass a gold chevron, and the name in Title Case one size up.
+        local Look = ns.ButlerGlass
+        if Look then Look.Chevron(row.fold, data.folded, row.top); Look.HeadingSize(row.name) end
         row.name:SetTextColor(Theme.Unpack("accent"))
-        row.name:SetText(group.label:upper())
+        row.name:SetText(Look and Look.HeadWords(group.label) or group.label:upper())
         UI.MarkHeading(row, group.verdict)
         row.reason:SetText(group.noCount and ""
             or (Plural(group.count, group.one or L["item"], group.many or L["items"]) .. UI.SoldText(group)))
@@ -2905,8 +2943,7 @@ function UI:ScreenRoom()
         local screen = UIParent:GetHeight() * UIParent:GetEffectiveScale()
         local scale = frame:GetEffectiveScale()
         if not (screen and scale and scale > 0) then return nil end
-        local reach = ns.ButlerTabs and ns.ButlerTabs.REACH or 0
-        return screen / scale - SCREEN_MARGIN - reach
+        return screen / scale - SCREEN_MARGIN - TabReach() - UI.Band()
     end)
     if ok and type(room) == "number" and room > 0 then return room end
     return nil
@@ -2937,8 +2974,7 @@ function UI:PlaceGoals()
     if ns.ButlerTabs then ns.ButlerTabs:Need("bags", nil, windowHeight) else frame:SetHeight(windowHeight) end
     local hosted = ns.ButlerTabs and ns.ButlerTabs.area and frame:GetParent() == ns.ButlerTabs.area
     if type(left) == "number" and type(top) == "number" and frame:IsShown() and not hosted then
-        local reach = ns.ButlerTabs and ns.ButlerTabs.REACH or 0
-        local floor = windowHeight + reach + 6
+        local floor = windowHeight + UI.Band() + TabReach() + 6
         if top < floor then top = floor end
         frame:ClearAllPoints(); frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top); self:SavePosition()
     end
@@ -3504,6 +3540,8 @@ function UI:BuildSizeGrip()
     grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 20)
     grip:EnableMouse(true)
     if Theme.TopSheen then Theme.TopSheen(grip) end
+    -- In glass, inside the window's corner (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.InnerGrip(grip, frame) end
     self.sizeGrip = grip
 
     -- Six gold dots in a stair down to the bottom right corner, the shape

@@ -135,7 +135,7 @@ function BankWindow:Sections(places)
     local BagView = ns.BagView
     local byType, filled, empty = {}, {}, {}
     for _, key in ipairs(BagView.TYPE_ORDER) do
-        byType[key] = { key = key, label = BagView.TYPE_WORDS[key], places = {} }
+        byType[key] = { key = key, label = BagView.TypeWord(key), places = {} }
     end
     for _, place in ipairs(places) do
         if place.entry then filled[#filled + 1] = place else empty[#empty + 1] = place end
@@ -178,11 +178,14 @@ function BankWindow:Build()
     Theme.Fill(frame, "window")
 
     if ns.Titanforged then
-        local trim = ns.Titanforged:Dress(frame, {
+        local opts = {
             title = L["Bank"],
             portrait = true,
             close = function() BankWindow:Close() end,
-        })
+        }
+        -- In glass, "Butler Bank" in gold beside the small emblem.
+        if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler Bank"]) end
+        local trim = ns.Titanforged:Dress(frame, opts)
         self.trim = trim
         local left, right, top, bottom = ns.Titanforged.Reach(trim)
         if frame.SetClampRectInsets then frame:SetClampRectInsets(-left, right, top, -bottom) end
@@ -197,11 +200,17 @@ function BankWindow:Build()
         BankWindow:UncoverGame()
     end)
     self.frame = frame
+    -- In glass the name has a top row; the search, Sort and Group By sit
+    -- under it and the window grows by it.
+    local top = ns.ButlerTabs and ns.ButlerTabs.Band() or 0
+    local lead = top > 0 and PADDING or 59
+    if top > 0 then frame:SetHeight(HEIGHT + top) end
+    self.glassTop = top
 
     local search = Widgets.CreateSearchBox(frame, L["Search the bank"], function()
         BankWindow:Changed(true)
     end)
-    search:SetPoint("TOPLEFT", 59, -EDGE_PAD - 6)
+    search:SetPoint("TOPLEFT", lead, -EDGE_PAD - 6 - top)
     -- The hint is drawn in the normal size, right of the magnifier.
     search:SetWidth(math.max(170, Theme.TextWidth("normal", L["Search the bank"])
         + 26 + Widgets.SEARCH_HINT_RIGHT + 4))
@@ -213,7 +222,7 @@ function BankWindow:Build()
     -- arrows never move under the mouse when the view changes.
     local sort = Widgets.CreateButton(frame, L["Sort"], function() BankWindow:Sort() end, { height = 22 })
     sort:SetWidth(math.max(70, Theme.TextWidth("small", L["Sort"]) + 28))
-    sort:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_RIGHT, -EDGE_PAD - 6)
+    sort:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_RIGHT, -EDGE_PAD - 6 - top)
     sort:Hide()
     self.sortButton = sort
 
@@ -229,7 +238,7 @@ function BankWindow:Build()
     })
     Widgets.FitStepper(group, words)
     local sortWidth = tonumber(sort:GetWidth()) or 70
-    group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_RIGHT - sortWidth - 6, -EDGE_PAD - 6)
+    group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_RIGHT - sortWidth - 6, -EDGE_PAD - 6 - top)
     self.groupStepper = group
     local groupLabel = Theme.CreateLabel(frame, "small", "muted", "RIGHT")
     groupLabel:SetPoint("RIGHT", group, "LEFT", -6, 0)
@@ -237,11 +246,11 @@ function BankWindow:Build()
     -- The search box gives up room so it never runs under Group By.
     local groupLeft = WIDTH - CLOSE_RIGHT - sortWidth - 6 - (tonumber(group:GetWidth()) or 100)
         - 6 - Theme.TextWidth("small", L["Group By:"]) - 10
-    search:SetWidth(math.max(BankWindow.LEAST_SEARCH, math.min(tonumber(search:GetWidth()) or 170, groupLeft - 59)))
+    search:SetWidth(math.max(BankWindow.LEAST_SEARCH, math.min(tonumber(search:GetWidth()) or 170, groupLeft - lead)))
 
     local rule = frame:CreateTexture(nil, "ARTWORK")
-    rule:SetPoint("TOPLEFT", EDGE_PAD, -44)
-    rule:SetPoint("TOPRIGHT", -EDGE_PAD, -44)
+    rule:SetPoint("TOPLEFT", EDGE_PAD, -44 - top)
+    rule:SetPoint("TOPRIGHT", -EDGE_PAD, -44 - top)
     rule:SetHeight(1)
     Theme.SetGradientAlpha(rule, "HORIZONTAL", "accent", 0.6, 0.05)
 
@@ -283,7 +292,7 @@ end
 function BankWindow:BuildWell()
     local frame = self.frame
     local well = Theme.CreatePanel(frame, "panel", "border")
-    well:SetPoint("TOPLEFT", PADDING, -WELL_TOP - 6)
+    well:SetPoint("TOPLEFT", PADDING, -WELL_TOP - 6 - (self.glassTop or 0))
     well:SetPoint("BOTTOMRIGHT", -PADDING, FOOT)
     if Theme.Recess then Theme.Recess(well) end
     self.well = well
@@ -518,6 +527,8 @@ local function MakeButton(bag, slot)
     ns.BagWindow.Dress(button)
     if not BankWindow.templateOK then ns.BagWindow.OwnIcon(button) end
     ns.BagWindow.QuietTemplateGlow(button)
+    -- In glass, the square's 1 px edge inside it (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, nil) end
     button:HookScript("OnShow", ns.BagWindow.QuietTemplateGlow)
     button:HookScript("OnClick", function(self, which) BankWindow:AltClick(self, which) end)
     button:Hide()
@@ -539,6 +550,8 @@ end
 --- How a square looks: the item, its count and colour, its mark, item
 --- level, and whether the search leaves it dim.
 function BankWindow:Paint(button, entry, search)
+    -- In glass, the square's edge in the item's rarity color (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, entry and entry.quality) end
     local icon = entry and entry.icon or nil
     local count = entry and entry.count or 0
     if self.templateOK then
@@ -593,6 +606,7 @@ local function Heading(index)
     line:SetHeight(1)
     line:SetColorTexture(Theme.Unpack("border", 0.6))
     local name = Theme.CreateLabel(heading, "small", "accent", "LEFT")
+    if ns.ButlerGlass then ns.ButlerGlass.HeadingSize(name) end
     name:SetPoint("LEFT", 6, 0)
     heading.nameLabel = name
     local count = Theme.CreateLabel(heading, "small", "muted", "LEFT")

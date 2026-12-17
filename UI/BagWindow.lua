@@ -468,6 +468,11 @@ function BagWindow:SetScale(value)
     end
 end
 
+--- The window's height at scale 1: the glass top row counts.
+function BagWindow:Height()
+    return HEIGHT + (self.glassTop or 0)
+end
+
 --- The house size grip below the bottom right corner (as the Butler
 --- window's): drag for size, right-click for normal. Only the scale moves.
 function BagWindow:BuildSizeGrip()
@@ -484,6 +489,8 @@ function BagWindow:BuildSizeGrip()
     grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 20)
     grip:EnableMouse(true)
     if Theme.TopSheen then Theme.TopSheen(grip) end
+    -- In glass, inside the window's corner (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.InnerGrip(grip, frame) end
     self.sizeGrip = grip
 
     local dots = {}
@@ -513,7 +520,7 @@ function BagWindow:BuildSizeGrip()
         cx, cy = cx / uiScale, cy / uiScale
         local width = cx - self.grabX - self.anchorLeft
         local height = self.anchorTop - (cy + self.grabY)
-        local scale = BagWindow.ClampScale((width / WIDTH + height / HEIGHT) / 2)
+        local scale = BagWindow.ClampScale((width / WIDTH + height / BagWindow:Height()) / 2)
         if math.abs(scale - (frame:GetScale() or 1)) < 0.005 then return end
         frame:SetScale(scale)
         frame:ClearAllPoints()
@@ -549,7 +556,7 @@ function BagWindow:BuildSizeGrip()
         end
         self.anchorLeft, self.anchorTop = left * scale, top * scale
         self.grabX = cx / uiScale - (self.anchorLeft + WIDTH * scale)
-        self.grabY = (self.anchorTop - HEIGHT * scale) - cy / uiScale
+        self.grabY = (self.anchorTop - BagWindow:Height() * scale) - cy / uiScale
         frame:ClearAllPoints()
         frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
         self.sizing = true
@@ -593,11 +600,14 @@ function BagWindow:Build()
     Theme.Fill(frame, "window")
 
     if ns.Titanforged then
-        local trim = ns.Titanforged:Dress(frame, {
+        local opts = {
             title = L["Bags"],
             portrait = true,
             close = function() BagWindow:Hide() end,
-        })
+        }
+        -- In glass, "Butler Bags" in gold beside the small emblem.
+        if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler Bags"]) end
+        local trim = ns.Titanforged:Dress(frame, opts)
         self.trim = trim
         local left, right, top, bottom = ns.Titanforged.Reach(trim)
         if frame.SetClampRectInsets then frame:SetClampRectInsets(-left, right, top, -bottom) end
@@ -631,6 +641,10 @@ function BagWindow:Build()
     end
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "BlackthornesButlerBags") end
     self.frame = frame
+    -- In glass the name and the tabs have a top row, and the window grows
+    -- by it (the tabs no longer hang below).
+    self.glassTop = ns.ButlerTabs and ns.ButlerTabs.Band() or 0
+    if self.glassTop > 0 then frame:SetHeight(HEIGHT + self.glassTop) end
 
     self:BuildHeader()
     self:BuildWell()
@@ -650,14 +664,29 @@ BagWindow.SEARCH_WIDTH = 260
 
 function BagWindow:BuildHeader()
     local frame = self.frame
+    local top = self.glassTop or 0
     local tabs = {}
     for _, key in ipairs(TABS) do tabs[#tabs + 1] = { key = key, text = TAB_WORDS[key] } end
-    local strip = Widgets.CreateTabStrip(frame, tabs, function(picked)
-        if picked ~= BagWindow.tab then BagWindow:SetTab(picked) end
-    end, { width = WIDTH - 2 * BagWindow.TAB_INSET, hanging = true })
-    strip:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", BagWindow.TAB_INSET, 0)
-    self.tabStrip = strip
-    if self.trim and ns.Titanforged and ns.Titanforged.Reach and frame.SetClampRectInsets then
+    if top > 0 then
+        -- Glass: Bags, Bank and Everyone as words in the top row, past the
+        -- name and clear of the gems.
+        local Glass, Tabs = ns.GlassLook, ns.ButlerTabs
+        local left = Tabs.Clear(L["Butler Bags"])
+        local gems = Glass and Glass.GemRoom and Glass.GemRoom(frame) or 0
+        local strip = Widgets.CreateTabStrip(frame, tabs, function(picked)
+            if picked ~= BagWindow.tab then BagWindow:SetTab(picked) end
+        end, { width = math.max(160, WIDTH - left - gems - BagWindow.SortRoom() - 8) })
+        strip:SetPoint("TOPLEFT", frame, "TOPLEFT", left, Tabs.TOP_Y)
+        strip.onTop = true
+        self.tabStrip = strip
+    else
+        local strip = Widgets.CreateTabStrip(frame, tabs, function(picked)
+            if picked ~= BagWindow.tab then BagWindow:SetTab(picked) end
+        end, { width = WIDTH - 2 * BagWindow.TAB_INSET, hanging = true })
+        strip:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", BagWindow.TAB_INSET, 0)
+        self.tabStrip = strip
+    end
+    if top == 0 and self.trim and ns.Titanforged and ns.Titanforged.Reach and frame.SetClampRectInsets then
         local left, right, top, bottom = ns.Titanforged.Reach(self.trim)
         frame:SetClampRectInsets(-left, right, top, -math.max(bottom or 0, BagWindow.TAB_REACH))
     end
@@ -668,7 +697,7 @@ function BagWindow:BuildHeader()
     local search = Widgets.CreateSearchBox(frame, placeholder, function()
         BagWindow:Changed(true)
     end)
-    search:SetPoint("TOPLEFT", 59, -EDGE_PAD - 6)
+    search:SetPoint("TOPLEFT", top > 0 and PADDING or 59, -EDGE_PAD - 6 - top)
     search:SetWidth(math.max(BagWindow.SEARCH_WIDTH, Theme.TextWidth("small", placeholder) + 40))
     ns.SearchWords.AttachTip(search)
     self.search = search
@@ -682,7 +711,7 @@ function BagWindow:BuildHeader()
         onChange = function(v) ns.BagView:SetGroupBy(ns.BagView.GROUPS[v]) end,
     })
     Widgets.FitStepper(group, words)
-    group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -52)
+    group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -52 - top)
     self.groupStepper = group
 
     local groupLabel = Theme.CreateLabel(frame, "small", "muted", "RIGHT")
@@ -691,8 +720,8 @@ function BagWindow:BuildHeader()
     self.groupLabel = groupLabel
 
     local rule = frame:CreateTexture(nil, "ARTWORK")
-    rule:SetPoint("TOPLEFT", EDGE_PAD, -44)
-    rule:SetPoint("TOPRIGHT", -EDGE_PAD, -44)
+    rule:SetPoint("TOPLEFT", EDGE_PAD, -44 - top)
+    rule:SetPoint("TOPRIGHT", -EDGE_PAD, -44 - top)
     rule:SetHeight(1)
     Theme.SetGradientAlpha(rule, "HORIZONTAL", "accent", 0.6, 0.05)
 
@@ -706,6 +735,8 @@ function BagWindow:BuildHeader()
             BagWindow:PaintChips()
             BagWindow:Changed(true)
         end)
+        -- In glass a filter button is Bronze Plate (UI/ButlerGlass.lua).
+        if ns.ButlerGlass then ns.ButlerGlass.Chip(chip) end
         self.chips[key] = chip
         row[#row + 1] = chip
     end
@@ -720,10 +751,10 @@ function BagWindow:BuildHeader()
         labelLeft - BagWindow.CHIP_GAP, WIDTH - PADDING)
     for i, chip in ipairs(row) do
         chip:SetPoint("TOPLEFT", frame, "TOPLEFT", places[i].x,
-            -52 - (places[i].row - 1) * BagWindow.CHIP_ROW)
+            -52 - top - (places[i].row - 1) * BagWindow.CHIP_ROW)
     end
     self.chipRows = rows
-    self.wellTop = WELL_TOP + (rows - 1) * BagWindow.CHIP_ROW
+    self.wellTop = WELL_TOP + top + (rows - 1) * BagWindow.CHIP_ROW
 
     self:PaintTabs()
     self:PaintChips()
@@ -864,6 +895,11 @@ function BagWindow:BuildFoot()
     self.sortButton = sort
     self:PlaceSort()
     sort:SetShown(BagWindow.CanSort())
+end
+
+--- What Sort takes beside the gems in the glass top row.
+function BagWindow.SortRoom()
+    return math.max(70, math.ceil(Theme.TextWidth("small", L["Sort"])) + 28) + 8
 end
 
 --- Sort at the top right. In the glass look (UI/GlassLook.lua) the close
@@ -1342,6 +1378,8 @@ function BagWindow:Paint(button, entry, search)
     QuietTemplateGlow(button)
     local new = entry and ns.BagView:NewGlowOn() and ns.BagView:IsNew(entry)
     button.bfrGlow:SetShown(new and true or false)
+    -- In glass, the square's 1 px edge inside it (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, entry and entry.quality) end
     self.newShown[button] = new and true or nil
 
 
@@ -1402,6 +1440,7 @@ local function PaintPlain(button, item)
     -- The edge in the item's rarity colour, as the game's own squares have.
     button.bfrBack:SetColorTexture(r, g, b, 0.9)
     button.bfrGlass:SetColorTexture(r * 0.18, g * 0.18, b * 0.18, 0.9)
+    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, item.quality) end
     button.bfrMark:Hide()
     button.bfrLevel:SetText("")
     button.bfrGlow:Hide()
@@ -1442,6 +1481,8 @@ local function Heading(index)
     heading.icon = icon
 
     local name = Theme.CreateLabel(heading, "small", "accent", "LEFT")
+    -- In glass a heading is one size up, its words in Title Case.
+    if ns.ButlerGlass then ns.ButlerGlass.HeadingSize(name) end
     name:SetPoint("LEFT", 6, 0)
     heading.nameLabel = name
     heading:SetScript("OnEnter", function(self)

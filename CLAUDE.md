@@ -231,6 +231,6 @@ Reading a huge file whole runs the session out of room.
 - The old map of big files and their sizes is under "Big files map" in
   `Docs/claude-notes.md`.
 
-The same file lives in several addons: `Logic/Polestar.lua` (the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (see "One Settings window (2026-12-04)" in Docs/claude-notes.md), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (see "The glass look with Blackthornes UI (2026-12-10)" in Docs/claude-notes.md). Where one has a FILE_VERSION, read it in the file itself; the number
+The same file lives in several addons: `Logic/Polestar.lua` (the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (see "One Settings window (2026-12-04)" in Docs/claude-notes.md), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (see "The glass look with Blackthornes UI (2026-12-10)" and "Glass as the default look (2026-12-17)" in Docs/claude-notes.md), `UI/SharedChoices.lua`, `UI/TravelCard.lua`. Where one has a FILE_VERSION, read it in the file itself; the number
 changes too often to keep here.
 A fix to one belongs in all.

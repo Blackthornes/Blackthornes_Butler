@@ -103,10 +103,21 @@ local function Keep(line)
     if kept then kept[#kept + 1] = Plain(line) end
 end
 
+--- Money in chat reads as coloured letters, never glass coin pictures
+--- (Items.CoinWords).
+local function ChatLine(line)
+    local Items = ns.Items
+    if Items and type(Items.CoinWords) == "function" then
+        local ok, words = pcall(Items.CoinWords, line)
+        if ok and type(words) == "string" then return words end
+    end
+    return line
+end
+
 function ns.Print(...)
     local frame = DEFAULT_CHAT_FRAME
     if frame then
-        local line = PREFIX .. Join(...)
+        local line = ChatLine(PREFIX .. Join(...))
         frame:AddMessage(line)
         Keep(line)
     end
@@ -116,7 +127,7 @@ end
 function ns.PrintRaw(...)
     local frame = DEFAULT_CHAT_FRAME
     if frame then
-        local line = Join(...)
+        local line = ChatLine(Join(...))
         frame:AddMessage(line)
         Keep(line)
     end
@@ -306,7 +317,7 @@ local DEFAULTS = {
     -- Window style: "titanforged" (the house look) or "blizzard" (the
     -- game's own frames, buttons and tick boxes, asked 2026-10-10). Read at
     -- login, so a change waits for /reload. See UI/BlizzardLook.lua.
-    windowStyle = "titanforged",
+    windowStyle = "glass",
 
     -- The Butler window comes up by itself at a vendor, and goes when the
     -- vendor closes.

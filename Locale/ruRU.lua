@@ -1668,3 +1668,23 @@ L["Skips every rank, now and later."] = "Пропускает все ранги,
 L["Right-click to skip a spell."] = "Правый щелчок: пропустить заклинание."
 L["Skipped Spells:"] = "Пропущенные заклинания:"
 L["Butler Marks"] = "Метки Butler"
+
+-- The glass look as a Window Style, and its one-time card (2026-12-17)
+L["Glass"] = "Стекло"
+L["Gold Frame"] = "Золотая рамка"
+L["A New Look"] = "Новый вид"
+L["Blackthornes windows have a new glass look. We kept the look you picked."] = "У окон Blackthornes новый стеклянный вид. Мы оставили выбранный тобой вид."
+L["Try Glass"] = "Попробовать стекло"
+L["Keep My Look"] = "Оставить мой вид"
+L["This reloads your screen."] = "Это перезагрузит экран."
+L["%s:"] = "%s:"
+
+-- Item Type headings in Title Case and the step line, in the glass look (2026-12-17)
+L["Armor"] = "Броня"
+L["Weapons"] = "Оружие"
+L["Trade Goods"] = "Хозяйственные товары"
+L["Food and Drink"] = "Еда и напитки"
+L["Other"] = "Прочее"
+L["about 1 minute"] = "около 1 минуты"
+L["about %d minutes"] = "около %d мин."
+L["%s, %s"] = "%s, %s"

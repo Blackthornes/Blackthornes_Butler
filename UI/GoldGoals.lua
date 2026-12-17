@@ -23,6 +23,14 @@ local HEAD = 22
 local SEGMENTS = 12
 local GOAL_ROW = 40
 local CHARACTER_ROW = 30
+
+-- What glass adds to a goal row and to the panel's foot.
+GoalsUI.GLASS_EXTRA = 4
+
+--- True while the glass look is drawn (UI/ButlerGlass.lua).
+function GoalsUI.Glass()
+    return ns.ButlerGlass ~= nil and ns.ButlerGlass.On()
+end
 -- The goals scroll once they would make the window taller than the screen.
 -- A number, or nil (a frame can answer nothing).
 local function Num(v)
@@ -380,9 +388,20 @@ function GoalsUI:Draw(view, maxHeight)
         end
         self.head.purse:SetText(purse)
         GoalsUI.SetSegments(self.segments, result.goals)
-        height = GOAL_ROW
+        -- In glass a goal row is a few units taller, so the line under its
+        -- bar keeps clear of the row's bottom edge.
+        height = GOAL_ROW + (GoalsUI.Glass() and GoalsUI.GLASS_EXTRA or 0)
     end
     self.head.fold:SetText(folded and "+" or "-")
+    -- In glass the heading is Title Case one size up, with a chevron for
+    -- the fold.
+    local glass = GoalsUI.Glass()
+    if glass then
+        local Look = ns.ButlerGlass
+        Look.Chevron(self.head.fold, folded, self.head)
+        Look.HeadingSize(self.head.title)
+        self.head.title:SetText(L["Gold Goals"])
+    end
 
     local count = folded and 0 or #rows
     for index, row in ipairs(self.rows) do
@@ -408,8 +427,9 @@ function GoalsUI:Draw(view, maxHeight)
     -- never less than one, and the rest scroll.
     local full = count * height
     local shown = full
-    if maxHeight and TOP + full + 6 > maxHeight then
-        shown = math.min(full, math.max(height, maxHeight - TOP - 6))
+    local foot = 6 + (glass and GoalsUI.GLASS_EXTRA or 0)
+    if maxHeight and TOP + full + foot > maxHeight then
+        shown = math.min(full, math.max(height, maxHeight - TOP - foot))
     end
     self.contentHeight, self.viewHeight = full, shown
     local width = self.panel:GetWidth()
@@ -417,7 +437,9 @@ function GoalsUI:Draw(view, maxHeight)
     if width > 0 then self.content:SetWidth(width) end
     self.content:SetHeight(math.max(1, full))
     self:SizeScroll()
-    local total = TOP + shown + 6
+    -- In glass a few more units at the foot, so the last line's lower
+    -- letters are not cut off.
+    local total = TOP + shown + foot
     self.panel:SetHeight(total)
     self.panel:Show()
     return total
