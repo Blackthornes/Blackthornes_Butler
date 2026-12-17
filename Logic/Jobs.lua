@@ -473,6 +473,21 @@ function Jobs:ForgetCharacter(guid)
         Drop(training.characters)
         Drop(training.learned)
     end
+    -- Its gold goals note (All Characters listed it after the forget) and
+    -- the restock asks it made or was asked (a holder kept mailing a
+    -- character that is gone; nothing else ever lets an ask go).
+    local goals = db.goldGoalsData
+    if type(goals) == "table" then Drop(goals.characters) end
+    local asks = db.restockAsks
+    if type(asks) == "table" then
+        for index = #asks, 1, -1 do
+            local ask = asks[index]
+            if type(ask) == "table" and (ask.toGUID == guid or ask.from == guid) then
+                table.remove(asks, index)
+            end
+        end
+    end
+    if ns.GoldGoals and ns.GoldGoals.Changed then pcall(ns.GoldGoals.Changed, ns.GoldGoals) end
     if ns.Funds and ns.Funds.ForgetSent then ns.Funds:ForgetSent(guid) end
     if ns.ClassTraining and ns.ClassTraining.Changed then ns.ClassTraining:Changed() end
     if ns.Funds and ns.Funds.Changed then ns.Funds:Changed() end
