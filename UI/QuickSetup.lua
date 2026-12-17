@@ -32,6 +32,14 @@ local PAD = 18
 local GAP = 10
 local TOP = 34          -- under the title plate
 local INTRO = 26
+-- In glass the window's name, "Set Up Butler", says what the line under it
+-- said, so the line goes and a gold line sits under the top row, as in the
+-- other windows, with RULE_ROOM of space before the columns.
+local RULE_ROOM = 12
+local function IntroRoom()
+    if ns.ButlerGlass and ns.ButlerGlass.On() then return RULE_ROOM end
+    return INTRO
+end
 local LINE = 22         -- one line of ticks
 local CONTROL_Y = -28   -- where a column's drop-down or switches start
 
@@ -115,7 +123,7 @@ local function Column(parent, index, heading, hover)
     local width = (QuickSetup.WIDTH - PAD * 2 - GAP * 2) / 3
     local column = CreateFrame("Frame", nil, parent)
     column:SetWidth(width)
-    column:SetPoint("TOPLEFT", PAD + (index - 1) * (width + GAP), -(TOP + INTRO))
+    column:SetPoint("TOPLEFT", PAD + (index - 1) * (width + GAP), -(TOP + IntroRoom()))
 
     column.heading = Theme.CreateLabel(column, "normal", "heading")
     column.heading:SetPoint("TOPLEFT", 0, 0)
@@ -194,11 +202,13 @@ function QuickSetup:Build()
     frame:Hide()
     Theme.Fill(frame, "window")
     if ns.Titanforged then
-        self.trim = ns.Titanforged:Dress(frame, {
+        local opts = {
             title = L["Set Up Butler"],
             portrait = true,
             close = function() QuickSetup:Later() end,
-        })
+        }
+        if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts) end
+        self.trim = ns.Titanforged:Dress(frame, opts)
     else
         Theme.Border(frame, "borderLit")
     end
@@ -212,6 +222,15 @@ function QuickSetup:Build()
     intro:SetJustifyH("LEFT")
     intro:SetWordWrap(true)
     intro:SetText(L["Three quick choices and Butler is ready."])
+    if ns.ButlerGlass and ns.ButlerGlass.On() then
+        intro:Hide()
+        local rule = frame:CreateTexture(nil, "ARTWORK")
+        rule:SetPoint("TOPLEFT", PAD, -(TOP + 1))
+        rule:SetPoint("TOPRIGHT", -PAD, -(TOP + 1))
+        rule:SetHeight(1)
+        Theme.SetGradientAlpha(rule, "HORIZONTAL", "accent", 0.6, 0.05)
+        self.rule = rule
+    end
     self.intro = intro
 
     local bank = Column(frame, 1, L["Bank Alt"],
@@ -251,7 +270,7 @@ function QuickSetup:Build()
     self.laterHover = L["Change them any time in Settings."]
     self.laterButton = later
 
-    frame:SetHeight(TOP + INTRO + columnHeight + 24 + PAD + 14)
+    frame:SetHeight(TOP + IntroRoom() + columnHeight + 24 + PAD + 14)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
 
     self.frame = frame
