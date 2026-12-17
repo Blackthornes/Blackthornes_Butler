@@ -187,7 +187,7 @@ function ButlerGlass.Chip(chip)
         local key = on and "bronzeEdge" or (hover and "plateEdgeLit" or "plateEdge")
         for _, edge in ipairs(edges) do edge:SetColorTexture(Color(key)) end
         if type(label) == "table" then
-            if on then label:SetTextColor(1, 0.945, 0.8) else label:SetTextColor(Color("accent")) end
+            if on then label:SetTextColor(Color("accentHi")) else label:SetTextColor(Color("accent")) end
         end
     end
     chip.glassPaint = Paint

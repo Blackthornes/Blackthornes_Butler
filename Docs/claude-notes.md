@@ -4659,3 +4659,16 @@ the count moved since `Left`. `UI/SharedWindow.lua` FILE_VERSION 20, the
 same in all five; section 19 of `tools/test_sharedwindow.lua`. In
 Tradeskills, `UI:OpenWithShop` also leaves the one window alone when it is
 already up (`tools/test_stayclosed.lua`).
+
+## Glass as the default look (2026-12-17)
+
+The owner approved the mockups and the new words. Shared files copied as they are from Tradeskills' main: `UI/GlassLook.lua` FILE_VERSION 12, `UI/OneSettings.lua` FILE_VERSION 6, `UI/SharedChoices.lua` (a `glass` look kind) and `Media/Glass` (cut corner art and coins included). Never change them here alone.
+
+- **Window Style** is Glass (`"glass"`, the default for a new save), Gold Frame (`"titanforged"`) or Game (`"blizzard"`). A saved pick is never changed. Every old save sees the shared one-time card once (Try Glass / Keep My Look); new players start in Glass. Colors shows only with Gold Frame (the shared file).
+- **Butler's own parts** live in `UI/ButlerGlass.lua` (after `UI/GlassLook.lua` in the TOC; every function does nothing outside glass) and `UI/ButlerTabs.lua`:
+  - The Butler, Bags and Bank windows name themselves in gold beside the small emblem (`ButlerTabs.DressOptions`, the shared `nameBeside`). The tabs run along the top row past the name (`ButlerTabs.Clear`, `TOP_Y`), Settings last, clear of the Bags button (`UI:TopRightRoom`) and the gems (`Glass.GemRoom`). The window grows by `ButlerTabs.TOP_BAND` (`ButlerTabs.Band()`); the Bags window's `BagWindow:Height()` counts it for the grip. Docked in the one window the tabs sit at `DOCKED_X`.
+  - Money: `Items.GlassCoins` (coin pictures, coins of nothing left out, nothing is "0" and a copper coin). Chat lines turn the pictures back into letters (`Items.CoinWords`, in `ns.Print`).
+  - Headings are Title Case one size up (`HeadWords`, `HeadingSize`) with a chevron where a group folds (`Media/Frame/chevron_*.tga`, from `tools/make_chevron_art.py`). Item Type words are Title Case (`BagView.TypeWord`).
+  - Slots get four 1 px lines inside the square (`SlotEdge`): rarity color from green up, else `border`. Bags' filter buttons are Bronze Plate (`Chip`). The grip sits inside the corner (`InnerGrip`) and the foot keeps `FOOT_ROOM` clear. Gold Goals rows are `GLASS_EXTRA` (4) taller. Set Up Butler drops its line under the name for a gold line under the top row.
+  - Shared with the other addons and changed here first: `UI/TravelCard.lua` (the step box's glass body, the close gem inside its corner, the step line "Step 2 of 4, about 6 minutes" with the keys "about 1 minute", "about %d minutes", "%s, %s") and `UI/WayArrow.lua` (the pill's glass body; "arrived" and "faint copy" tint its rim). Copy both to the others word for word.
+- **Tests:** `tools/test_butlerglass.lua` (Butler's parts), `tools/test_glassdefault.lua` (the card and Window Style). `tools/testenv.lua` sets Gold Frame and keeps the card shut, so other suites test the house look.
