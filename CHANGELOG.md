@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.38.2
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** The window no longer opens again on Butler after you leave a vendor.
+- **Fix.** Forget Character also takes the character off Gold Goals and stops restock asks for it.
+
 ## 1.38.1
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.
