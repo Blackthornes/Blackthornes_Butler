@@ -306,7 +306,7 @@ local DEFAULTS = {
     -- Window style: "titanforged" (the house look) or "blizzard" (the
     -- game's own frames, buttons and tick boxes, asked 2026-10-10). Read at
     -- login, so a change waits for /reload. See UI/BlizzardLook.lua.
-    windowStyle = "titanforged",
+    windowStyle = "glass",
 
     -- The Butler window comes up by itself at a vendor, and goes when the
     -- vendor closes.

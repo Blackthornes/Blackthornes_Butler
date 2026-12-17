@@ -111,7 +111,7 @@ do
     local _, _, _, half = Theme.Unpack("panel", 0.5)
     check("a caller's alpha is folded in", math.abs(half - 0.45) < 1e-6, half)
     local r, g, b, t = Theme.Unpack("text")
-    check("values are near white", r > 0.9 and g > 0.9 and b > 0.9 and t == 1)
+    check("values are a warm near white", r > 0.9 and g > 0.88 and b > 0.85 and r >= b and t == 1)
     local closed = false
     local frame = Window(ns)
     local trim = ns.Titanforged:Dress(frame, { title = "Window", close = function() closed = true end })
@@ -717,10 +717,14 @@ do
     check("a window on its own wears a glass body", body ~= nil and body.upper ~= nil)
     local base = {}
     for i, tex in ipairs(made) do base[i] = tex:Shows() end
+    -- The edge turns to a thin gold line that still reads over the world
+    -- (FILE_VERSION 11), so it is checked on its own.
+    local edge = {}
+    for _, tex in ipairs(body.edges or {}) do edge[tex] = true end
     local function Worst(want)
         local worst, at = 0, nil
         for i, tex in ipairs(made) do
-            local off = math.abs(tex:Shows() - base[i] * want)
+            local off = edge[tex] and 0 or math.abs(tex:Shows() - base[i] * want)
             if off > worst then worst, at = off, i end
         end
         return worst, at

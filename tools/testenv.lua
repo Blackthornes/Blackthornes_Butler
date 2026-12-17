@@ -354,6 +354,13 @@ function env.Load(locale)
     -- Set Up Butler shows once on a new account; suites test the rest of
     -- Butler unless they clear this (test_quicksetup.lua does).
     if ns.db then ns.db.quickSetupShown = true end
+    -- A new save draws Glass (2026-12-17); suites test the house look unless
+    -- they pick Glass (test_glassdefault.lua checks the default), and the
+    -- one-time card about it stays shut unless a suite opens it.
+    if ns.db then ns.db.windowStyle = "titanforged" end
+    if ns.SharedChoices and type(ns.SharedChoices.board) == "table" then
+        ns.SharedChoices.board.glassCard = true
+    end
 
     env.ns = ns
     return ns

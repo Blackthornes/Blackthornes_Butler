@@ -1711,3 +1711,13 @@ L["Skips every rank, now and later."] = "Omite todos los rangos, ahora y más ad
 L["Right-click to skip a spell."] = "Clic derecho para omitir un hechizo."
 L["Skipped Spells:"] = "Hechizos omitidos:"
 L["Butler Marks"] = "Marcas de Butler"
+
+-- The glass look as a Window Style, and its one-time card (2026-12-17)
+L["Glass"] = "Cristal"
+L["Gold Frame"] = "Marco dorado"
+L["A New Look"] = "Un estilo nuevo"
+L["Blackthornes windows have a new glass look. We kept the look you picked."] = "Las ventanas de Blackthornes tienen un nuevo estilo de cristal. Mantuvimos el estilo que elegiste."
+L["Try Glass"] = "Probar cristal"
+L["Keep My Look"] = "Mantener mi estilo"
+L["This reloads your screen."] = "Esto recarga tu pantalla."
+L["%s:"] = "%s:"

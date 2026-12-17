@@ -1710,3 +1710,13 @@ L["Skips every rank, now and later."] = "跳过所有等级，现在和以后。
 L["Right-click to skip a spell."] = "右键点击可以跳过法术。"
 L["Skipped Spells:"] = "已跳过的法术："
 L["Butler Marks"] = "Butler 标记"
+
+-- The glass look as a Window Style, and its one-time card (2026-12-17)
+L["Glass"] = "玻璃"
+L["Gold Frame"] = "金框"
+L["A New Look"] = "全新外观"
+L["Blackthornes windows have a new glass look. We kept the look you picked."] = "Blackthornes 窗口有了新的玻璃外观。我们保留了你选的外观。"
+L["Try Glass"] = "试试玻璃"
+L["Keep My Look"] = "保留我的外观"
+L["This reloads your screen."] = "这会重新载入界面。"
+L["%s:"] = "%s："
