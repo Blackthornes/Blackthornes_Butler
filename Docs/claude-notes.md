@@ -4672,3 +4672,33 @@ The owner approved the mockups and the new words. Shared files copied as they ar
   - Slots get four 1 px lines inside the square (`SlotEdge`): rarity color from green up, else `border`. Bags' filter buttons are Bronze Plate (`Chip`). The grip sits inside the corner (`InnerGrip`) and the foot keeps `FOOT_ROOM` clear. Gold Goals rows are `GLASS_EXTRA` (4) taller. Set Up Butler drops its line under the name for a gold line under the top row.
   - Shared with the other addons and changed here first: `UI/TravelCard.lua` (the step box's glass body, the close gem inside its corner, the step line "Step 2 of 4, about 6 minutes" with the keys "about 1 minute", "about %d minutes", "%s, %s") and `UI/WayArrow.lua` (the pill's glass body; "arrived" and "faint copy" tint its rim). Copy both to the others word for word.
 - **Tests:** `tools/test_butlerglass.lua` (Butler's parts), `tools/test_glassdefault.lua` (the card and Window Style). `tools/testenv.lua` sets Gold Frame and keeps the card shut, so other suites test the house look.
+
+## Big files map (moved from CLAUDE.md, 2026-12-17)
+
+Reading a huge file whole runs the session out of room. Sizes are
+from 2026-11-16 and only grow. Find more with `find . -name '*.lua' | xargs wc -lc | sort -n`.
+
+- Never read a file below whole. Use `grep -n` to find the spot, then read
+  about 150 lines at a time (Read with `offset` and `limit`).
+- Never read data tables or locale files whole. Grep them for one key.
+- CLAUDE.md is big too. Grep it for a heading, then read that part only.
+- Generated files (`Data/`) are written by their `tools/` script. Never edit
+  them by hand, and never open them to see what they hold.
+
+Data tables (generated, grep only): `Data/ForeverItems.lua` 1467 lines, 159 KB; `Data/ClassSpells.lua` 1538 lines, 87 KB.
+
+Locale (grep one key, never read): `Locale/ruRU` 1151 lines, 112 KB; `frFR`, `deDE`, `esES`, `zhCN` are each about 1197 lines, 84 to 89 KB.
+
+Code:
+- `UI/MainWindow.lua` 2918 lines, 120 KB: the Butler window and its groups.
+- `UI/Widgets.lua` 2082 lines, 77 KB: shared widgets.
+- `Logic/Verdicts.lua` 2134 lines, 92 KB: the rules that decide each item.
+- `Logic/Jobs.lua` 1512 lines, 62 KB: jobs on other characters.
+- `UI/Settings.lua` about 1370 lines: saved keys, Set Default, the lists the one Settings window draws, slash commands. `UI/SettingsOnePages.lua`: Butler's pages in the one Settings window.
+- `UI/BagWindow.lua` 1654 lines, 62 KB: the Bags window.
+- `Logic/ClassTraining.lua` 1041 lines, 42 KB: class training.
+- `Logic/Errands.lua` 914 lines, 38 KB: mailbox and bank errands.
+
+Over 800 lines, same rule: `UI/WhatsNew.lua`, `UI/SharedWindow.lua`, `UI/SettingsOnePages.lua`, `Logic/Travel.lua`.
+
+The same file lives in several addons: `Logic/Polestar.lua` (FILE_VERSION 2, the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (FILE_VERSION 4, see "One Settings window (2026-12-04)" in Docs/claude-notes.md), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `Logic/ClassTraining.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (FILE_VERSION 9, see "The glass look with Blackthornes UI (2026-12-10)" in Docs/claude-notes.md). A fix to one belongs in all.
