@@ -12,10 +12,15 @@
 --   * A square is repainted only when its mark changed. Bag and verdict
 --     bursts are coalesced, and nothing runs while no bag window is open
 --     or while Butler Bags stands in for the game's.
+--   * A bag addon that draws its own squares and offers other addons a
+--     public corner hook gets the same marks through that hook (the owner
+--     said build it, 2026-12-17). Only its public calls are used, inside a
+--     pcall, and only for this character's own bag squares.
 
 local _, ns = ...
 
 local BagMarks = ns.NewModule("BagMarks")
+local L = ns.L
 
 BagMarks.SETTLE = 0.15
 BagMarks.SIZE = 14
@@ -44,6 +49,10 @@ local function InFight()
     return type(fn) == "function" and fn() and true or false
 end
 
+-- The bag addon whose public corner hook we sign up with, by its global.
+BagMarks.CORNER_HOST = "Baganator"
+BagMarks.CORNER_ID = "blackthornes_butler_marks"
+
 function BagMarks:IsOn()
     return ns.db ~= nil and ns.db.bagMarks == true
 end
@@ -57,6 +66,7 @@ function BagMarks:SetOn(on)
     else
         self:HideAll()
     end
+    self:RefreshCorners()
 end
 
 --- Every mark goes. The frames stay for next time.
@@ -133,6 +143,7 @@ end
 
 --- The bags, the verdicts or the bag windows moved: once the burst is over.
 function BagMarks:Changed()
+    if self.cornerSigned and self:IsOn() then self:RefreshCorners() end
     if not self:IsOn() or self.settling then return end
     self.settling = true
     C_Timer.After(self.SETTLE, function()
@@ -173,8 +184,90 @@ function BagMarks:InstallHooks()
     end
 end
 
+--------------------------------------------------------------------------------
+-- The other bag window's corner hook
+--------------------------------------------------------------------------------
+
+local function CornerApi()
+    local host = rawget(_G, BagMarks.CORNER_HOST)
+    local api = Field(host, "API")
+    if type(Field(api, "RegisterCornerWidget")) ~= "function" then return nil end
+    return api
+end
+
+--- Ask the other bag window to draw its corners again, once per burst.
+function BagMarks:RefreshCorners()
+    if not self.cornerSigned or self.cornerQueued then return end
+    self.cornerQueued = true
+    C_Timer.After(0, function()
+        BagMarks.cornerQueued = false
+        local api = CornerApi()
+        if api and type(Field(api, "RequestItemButtonsRefresh")) == "function" then
+            pcall(api.RequestItemButtonsRefresh)
+        end
+    end)
+end
+
+--- The mark for one of the other window's squares, or nil. Only a square
+--- of this character's own bags counts: the slot must hold the very item.
+function BagMarks.CornerKind(details)
+    local spot = Field(details, "itemLocation")
+    local bag, slot = Field(spot, "bagID"), Field(spot, "slotIndex")
+    if type(bag) ~= "number" or type(slot) ~= "number" then return nil end
+    local entry = ns.Bags.slots[bag .. ":" .. slot]
+    local itemID = Field(details, "itemID")
+    if not entry or (itemID ~= nil and entry.itemID ~= itemID) then return nil end
+    return BagMarks.KindFor(bag, slot)
+end
+
+--- Called by the other window for each square: true shows our mark.
+function BagMarks.CornerUpdate(frame, details)
+    if not BagMarks:IsOn() then return false end
+    local Bags = ns.Bags
+    if Bags.stale or Bags.scanning then
+        -- Read the bags once, then ask for the corners again.
+        if not BagMarks.cornerReading then
+            BagMarks.cornerReading = true
+            ns.Verdicts:ForgetIfOld()
+            Bags:Fresh(function()
+                BagMarks.cornerReading = false
+                BagMarks:RefreshCorners()
+            end)
+        end
+        return false
+    end
+    local ok, kind = pcall(BagMarks.CornerKind, details)
+    if not ok or not kind then return false end
+    ns.BagWindow.ShowMark(frame.mark, kind)
+    return true
+end
+
+--- Made once per square by the other window: our own small frame.
+function BagMarks.CornerInit(button)
+    local frame = CreateFrame("Frame", nil, button)
+    frame:SetSize(BagMarks.SIZE, BagMarks.SIZE)
+    if frame.EnableMouse then frame:EnableMouse(false) end
+    local mark = frame:CreateTexture(nil, "OVERLAY")
+    mark:SetAllPoints(frame)
+    frame.mark = mark
+    return frame
+end
+
+--- Sign up with the other bag window's corner hook, once.
+function BagMarks:SignCorner()
+    if self.cornerSigned then return true end
+    local api = CornerApi()
+    if not api then return false end
+    local ok = pcall(api.RegisterCornerWidget, L["Butler Marks"], BagMarks.CORNER_ID,
+        BagMarks.CornerUpdate, BagMarks.CornerInit, { corner = "top_right", priority = 1 })
+    self.cornerSigned = ok and true or false
+    return self.cornerSigned
+end
+
 function BagMarks:OnEnable()
+    self:SignCorner()
     ns.RegisterEvent(self, "PLAYER_ENTERING_WORLD", function()
+        BagMarks:SignCorner()
         if BagMarks:IsOn() then
             BagMarks:InstallHooks()
             BagMarks:Changed()

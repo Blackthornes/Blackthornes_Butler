@@ -3253,6 +3253,18 @@ draws (`BagWindow.ShowMark`, `BagWindow.MARK_ORDER`, from
   desaturated and tinted `accent`. Tested in `tools/test_keepmark.lua`.
 - Only the game's bag frames and Butler Bags get marks. Other bag addons
   get none.
+- A bag addon that draws its own squares and offers a public corner hook
+  (the owner said build it, 2026-12-17, from a Discord ask) gets the same
+  marks through that hook: `BagMarks:SignCorner` signs up once
+  (`CORNER_HOST` is its global, `CORNER_ID` ours, label "Butler Marks",
+  top right by default; the player can move or drop it in that addon's
+  corner settings). `CornerUpdate` shows a mark only while Marks on Bags
+  is on and only for a square whose spot (`itemLocation`) holds the very
+  item in `Bags.slots`, so the bank and other characters' bags get none.
+  Stale bags are read first, then `RefreshCorners` asks that addon to
+  redraw (coalesced to once a frame). Only that addon's public calls are
+  used, inside a pcall; its name is in code once (`CORNER_HOST`) and
+  never in player words. Tested in `tools/test_bagcorner.lua`.
 
 ## Checking a change
 
