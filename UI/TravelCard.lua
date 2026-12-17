@@ -434,7 +434,8 @@ function TravelCard.LaterText(plan)
 end
 
 --- The box's lines for the dial's state: the step, its small line (with
---- how far, from the arrow), "Step 2 of 4, about 10 minutes", and the
+--- how far, from the arrow), "Step 2 of 4, about 10 minutes" in glass
+--- ("Step 2 of 4 · About 10 minutes" in the other looks), and the
 --- grey line of what the walk goes round ("" when nothing).
 function TravelCard.Lines(state)
     local trip = state.trip
@@ -447,7 +448,13 @@ function TravelCard.Lines(state)
     if type(sub) ~= "string" or sub == "" then sub = TravelCard.SubLine(step) end
     local index = trip.index or ((plan.done or 0) + 1)
     local count = trip.count or ((plan.done or 0) + #(plan.steps or {}))
-    local where = L.Format("%s, %s", L.Format("Step %d of %d", index, count), TravelCard.LaterText(plan))
+    local where
+    local Glass = ns.GlassLook
+    if Glass and type(Glass.On) == "function" and Glass.On() == true then
+        where = L.Format("%s, %s", L.Format("Step %d of %d", index, count), TravelCard.LaterText(plan))
+    else
+        where = L.Format("Step %d of %d", index, count) .. " · " .. TravelCard.TimeText(plan)
+    end
     local around = type(trip.around) == "string" and trip.around or ""
     return title, sub or "", where, around
 end

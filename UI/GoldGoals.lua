@@ -427,8 +427,9 @@ function GoalsUI:Draw(view, maxHeight)
     -- never less than one, and the rest scroll.
     local full = count * height
     local shown = full
-    if maxHeight and TOP + full + 6 > maxHeight then
-        shown = math.min(full, math.max(height, maxHeight - TOP - 6))
+    local foot = 6 + (glass and GoalsUI.GLASS_EXTRA or 0)
+    if maxHeight and TOP + full + foot > maxHeight then
+        shown = math.min(full, math.max(height, maxHeight - TOP - foot))
     end
     self.contentHeight, self.viewHeight = full, shown
     local width = self.panel:GetWidth()
@@ -438,7 +439,7 @@ function GoalsUI:Draw(view, maxHeight)
     self:SizeScroll()
     -- In glass a few more units at the foot, so the last line's lower
     -- letters are not cut off.
-    local total = TOP + shown + 6 + (glass and GoalsUI.GLASS_EXTRA or 0)
+    local total = TOP + shown + foot
     self.panel:SetHeight(total)
     self.panel:Show()
     return total

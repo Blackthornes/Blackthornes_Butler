@@ -486,11 +486,11 @@ function BagWindow:BuildSizeGrip()
     local grip = Theme.CreatePanel(frame, "panel", "borderLit")
     grip:SetSize(GRIP_SIZE, GRIP_SIZE)
     grip:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", -6, -below)
-    -- In glass, inside the window's corner (UI/ButlerGlass.lua).
-    if ns.ButlerGlass then ns.ButlerGlass.InnerGrip(grip, frame) end
     grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 20)
     grip:EnableMouse(true)
     if Theme.TopSheen then Theme.TopSheen(grip) end
+    -- In glass, inside the window's corner (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.InnerGrip(grip, frame) end
     self.sizeGrip = grip
 
     local dots = {}

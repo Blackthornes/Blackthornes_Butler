@@ -528,7 +528,7 @@ local function MakeButton(bag, slot)
     if not BankWindow.templateOK then ns.BagWindow.OwnIcon(button) end
     ns.BagWindow.QuietTemplateGlow(button)
     -- In glass, the square's 1 px edge inside it (UI/ButlerGlass.lua).
-    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, entry and entry.quality) end
+    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, nil) end
     button:HookScript("OnShow", ns.BagWindow.QuietTemplateGlow)
     button:HookScript("OnClick", function(self, which) BankWindow:AltClick(self, which) end)
     button:Hide()
@@ -550,6 +550,8 @@ end
 --- How a square looks: the item, its count and colour, its mark, item
 --- level, and whether the search leaves it dim.
 function BankWindow:Paint(button, entry, search)
+    -- In glass, the square's edge in the item's rarity color (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, entry and entry.quality) end
     local icon = entry and entry.icon or nil
     local count = entry and entry.count or 0
     if self.templateOK then

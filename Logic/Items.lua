@@ -382,6 +382,7 @@ function Items.GlassCoins(amount)
     end
     local ok, text = pcall(Glass.Money, amount)
     if ok and type(text) == "string" then return text end
+    if not ok or (tonumber(amount) or 0) > 0 then return nil end
     local okCoin, coin = pcall(Glass.Coin, "copper")
     if not okCoin then return nil end
     return "|cffffffff0" .. coin .. "|r"

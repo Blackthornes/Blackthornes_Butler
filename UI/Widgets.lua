@@ -1669,6 +1669,8 @@ local function CreateScrollbar(list, thumbKey)
     -- tint (UI/BlizzardLook.lua).
     local Look = ns.BlizzardLook
     if Look then Look.Thumb(thumb) end
+    -- In glass a thin dark bar (UI/ButlerGlass.lua).
+    if ns.ButlerGlass then ns.ButlerGlass.ThinBar(scrollbar, track, thumb) end
 
     local function Light(p)
         if Look and Look.LightThumb(thumb, p >= 0.5) then return end

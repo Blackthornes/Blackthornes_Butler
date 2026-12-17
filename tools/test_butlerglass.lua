@@ -130,6 +130,20 @@ local ok, err = pcall(function()
         check("grey border below green", got and got[1] == br and got[2] == bg and got[3] == bb)
     end
 
+    -- The bank's squares take their rarity edge when painted.
+    local bankButton = CreateFrame("Button", nil, UIParent)
+    bankButton:SetSize(36, 36)
+    G.SlotEdge(bankButton, nil)
+    local bankGot
+    bankButton.glassEdges[1].SetColorTexture = function(_, r, g, b) bankGot = { r, g, b } end
+    pcall(ns.BankWindow.Paint, ns.BankWindow, bankButton, { quality = 3, icon = 1, count = 1 }, nil)
+    local qr = ns.Items.QualityRGB(3)
+    check("a bank square takes its rarity edge when painted", bankGot and bankGot[1] == qr, bankGot and bankGot[1])
+
+    -- A thin scroll bar.
+    local bar = ns.Widgets.CreateScrollbar(CreateFrame("Frame", nil, UIParent), "metal")
+    check("the scroll bar is thin", bar.glassThin == true and bar:GetWidth() == G.BAR, bar:GetWidth())
+
     -- 6. Grip inside and the foot clear of it.
     local grip = CreateFrame("Frame", nil, UIParent)
     local frame = CreateFrame("Frame", nil, UIParent)
@@ -180,6 +194,10 @@ local ok, err = pcall(function()
     check("the grip stays put", ns.ButlerGlass.InnerGrip(env.Stub(), env.Stub()) == false
         and ns.ButlerGlass.FootRoom() == 0)
     check("Gold Goals rows as before", ns.GoldGoalsUI.Glass() == false)
+    check("the scroll bar as before", ns.Widgets.CreateScrollbar(CreateFrame("Frame", nil, UIParent), "metal"):GetWidth() == 8)
+    local trip = { plan = { steps = { {} } }, index = 2, count = 4, step = {} }
+    local okLines, title, sub, where = pcall(ns.TravelCard.Lines, { trip = trip, place = "Here" })
+    check("the step line as before", okLines and type(where) == "string" and where:find(" · ", 1, true) ~= nil, where)
 end)
 check("the suite ran to its end", ok, err)
 

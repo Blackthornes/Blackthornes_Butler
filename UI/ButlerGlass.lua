@@ -202,6 +202,18 @@ function ButlerGlass.Chip(chip)
     return chip
 end
 
+--- In glass a list's scroll bar is a thin dark bar: half as wide, on
+--- the well's own dark, not a lighter track.
+ButlerGlass.BAR = 4
+function ButlerGlass.ThinBar(bar, track, thumb)
+    if type(bar) ~= "table" or not ButlerGlass.On() then return false end
+    bar:SetWidth(ButlerGlass.BAR)
+    if type(thumb) == "table" then thumb:SetWidth(ButlerGlass.BAR) end
+    if type(track) == "table" then track:SetColorTexture(Color("well")) end
+    bar.glassThin = true
+    return true
+end
+
 --------------------------------------------------------------------------------
 -- The size grip
 --------------------------------------------------------------------------------
@@ -213,10 +225,22 @@ function ButlerGlass.InnerGrip(grip, frame)
     if type(grip) ~= "table" or type(frame) ~= "table" or not ButlerGlass.On() then return false end
     grip:ClearAllPoints()
     grip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -ButlerGlass.GRIP_IN, ButlerGlass.GRIP_IN)
-    Quiet(rawget(grip, "background"))
+    -- Everything drawn so far (its fill, glass body, edges and sheen) goes;
+    -- the dots, drawn after, stay.
+    local body = rawget(grip, "background")
+    if type(body) == "table" and type(body.SetAlpha) == "function" then pcall(body.SetAlpha, body, 0) end
+    Quiet(body)
     for _, edge in ipairs(rawget(grip, "borderTextures") or {}) do Quiet(edge) end
     Quiet(rawget(grip, "topSheen"))
     Quiet(rawget(grip, "sheen"))
+    if type(grip.GetRegions) == "function" then
+        for _, region in ipairs({ grip:GetRegions() }) do Quiet(region) end
+    end
+    if type(grip.GetChildren) == "function" then
+        for _, child in ipairs({ grip:GetChildren() }) do
+            if type(child.SetAlpha) == "function" then child:SetAlpha(0) end
+        end
+    end
     grip.glassInside = true
     return true
 end
