@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.38.2
+
+Fixes and changes:
+- The window no longer opens again on Butler after you leave a vendor.
+- Forget Character also takes the character off Gold Goals and stops restock asks for it.
+
 ## 1.38.1
 
 Fixes and changes:
