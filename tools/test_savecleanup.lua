@@ -102,6 +102,17 @@ ns.db.classTrainingData = {
     skipped = { [BOB] = { [1] = now } },
     skippedLines = { [BOB] = { [1] = now } },
 }
+ns.db.goldGoalsData = { prices = {}, characters = {
+    [BOB] = { name = "Bob Newname", level = 20, goals = {}, realm = "R", faction = "Horde" },
+    [ANA] = { name = "Ana Ash", level = 30, goals = {}, realm = "R", faction = "Horde" },
+} }
+ns.db.restockAsks = {
+    -- Bob asked Ana for an item, and Ana asked Bob.
+    { from = ANA, fromName = "Ana Ash", to = "Bob Newname", toGUID = BOB, itemID = 2589, count = 20 },
+    { from = BOB, fromName = "Bob Newname", to = "Ana Ash", toGUID = ANA, itemID = 2592, count = 5 },
+    -- Ana asked Me: stays.
+    { from = ME, fromName = "Me Here", to = "Ana Ash", toGUID = ANA, itemID = 2589, count = 3 },
+}
 local ok, why = Jobs:ForgetCharacter(ME)
 suite.check("never the character playing", ok == false and why == "playing" and ns.db.myCharacters[ME] ~= nil)
 playing = nil
@@ -117,6 +128,12 @@ suite.check("what went to him to break goes", ns.db.sentToDisenchant[BOB] == nil
 suite.check("his training record goes", ns.db.classTrainingData.characters[BOB] == nil
     and ns.db.classTrainingData.learned[BOB] == nil)
 suite.check("gold on its way to him goes", ns.db.goldSent[BOB] == nil)
+suite.check("his gold goals note goes (All Characters stops listing him)",
+    ns.db.goldGoalsData.characters[BOB] == nil and ns.db.goldGoalsData.characters[ANA] ~= nil)
+local asksLeft = {}
+for _, ask in ipairs(ns.db.restockAsks) do asksLeft[#asksLeft + 1] = ask.itemID .. ":" .. ask.toGUID end
+suite.check("asks to him and from him go, others stay",
+    #ns.db.restockAsks == 1 and ns.db.restockAsks[1].from == ME, table.concat(asksLeft, ","))
 suite.check("his skipped spells stay", ns.db.classTrainingData.skipped[BOB] ~= nil
     and ns.db.classTrainingData.skippedLines[BOB] ~= nil)
 suite.check("prices learned at trainers stay", ns.db.classTrainingData.prices[1] == 10)

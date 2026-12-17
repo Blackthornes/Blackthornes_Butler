@@ -4605,7 +4605,10 @@ another realm or just resting. What goes:
   Tradeskills calls `_G.BlackthornesButler.Jobs:ForgetCharacter(guid)` (in
   a pcall, `Recipes:TellButlerForgot`), which drops that GUID's
   `myCharacters`, `bankCopies`, `sentToDisenchant`,
-  `classTrainingData.characters` and `.learned`, and its `goldSent`. Skipped
+  `classTrainingData.characters` and `.learned`, its `goldSent`, its
+  `goldGoalsData.characters` note (Gold Goals' All Characters) and every
+  `restockAsks` entry to or from it (2026-12-17: nothing else lets an ask
+  go, so a holder kept mailing a character that was gone). Skipped
   spells and settings kept by name stay. It refuses the character playing,
   and does nothing while `UnitGUID("player")` won't read. Keep the name and
   `(self, guid)` shape: Tradeskills calls it.
