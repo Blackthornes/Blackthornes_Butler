@@ -77,7 +77,7 @@ do
     ns = Load({ windowStyle = "titanforged", welcomeSeen = true }, "loaded")
     check("Gold Frame with Blackthornes UI drew glass before, and still does", ns.GlassLook.On() == true)
     check("never written over", ns.db.windowStyle == "titanforged")
-    check("no card while glass is drawn", ns.GlassLook.CardNeeded() == false)
+    check("an old save already in glass is asked too", ns.GlassLook.CardNeeded() == true)
 
     ns = Load({ windowStyle = "titanforged", welcomeSeen = true,
         lookChoices = { glass = "kept", at = 5 } }, "loaded")

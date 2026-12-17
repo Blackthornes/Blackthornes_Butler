@@ -59,6 +59,7 @@ UI\Titanforged.lua
 UI\FoldWindow.lua
 UI\HouseKit.lua
 UI\GlassLook.lua
+UI\ButlerGlass.lua
 UI\RowMenu.lua
 UI\Notice.lua
 UI\SharedChoices.lua

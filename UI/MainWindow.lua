@@ -902,6 +902,7 @@ function UI.DrawRow(row, data)
     local dot = rawget(row, "dot")
     if dot then dot:Hide() end
     UI.SettleRow(row, data)
+    if ns.ButlerGlass then ns.ButlerGlass.PlainRow(row.fold, row.name) end
     row.worth:SetTextColor(Theme.Unpack("text"))
     row.reason:SetTextColor(Theme.Unpack("muted"))
     if row.action then row.action:Hide() end
@@ -928,8 +929,11 @@ function UI.DrawRow(row, data)
         row.icon:Hide()
         row.fold:Show()
         row.fold:SetText(data.folded and "+" or "-")
+        -- In glass a gold chevron, and the name in Title Case one size up.
+        local Look = ns.ButlerGlass
+        if Look then Look.Chevron(row.fold, data.folded, row.top); Look.HeadingSize(row.name) end
         row.name:SetTextColor(Theme.Unpack("accent"))
-        row.name:SetText(group.label:upper())
+        row.name:SetText(Look and Look.HeadWords(group.label) or group.label:upper())
         UI.MarkHeading(row, group.verdict)
         row.reason:SetText(group.noCount and ""
             or (Plural(group.count, group.one or L["item"], group.many or L["items"]) .. UI.SoldText(group)))

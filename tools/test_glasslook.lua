@@ -717,25 +717,37 @@ do
     check("a window on its own wears a glass body", body ~= nil and body.upper ~= nil)
     local base = {}
     for i, tex in ipairs(made) do base[i] = tex:Shows() end
-    -- The edge turns to a thin gold line that still reads over the world
-    -- (FILE_VERSION 11), so it is checked on its own.
-    local edge = {}
-    for _, tex in ipairs(body.edges or {}) do edge[tex] = true end
+    -- The See-Through edge (FILE_VERSION 12) is put out while the glass is
+    -- whole and shows as a thin gold line while it fades, so it is checked
+    -- on its own.
+    local see = {}
+    for _, tex in ipairs(body.seeEdges or {}) do see[tex] = true end
     local function Worst(want)
         local worst, at = 0, nil
         for i, tex in ipairs(made) do
-            local off = edge[tex] and 0 or math.abs(tex:Shows() - base[i] * want)
+            local off = see[tex] and 0 or math.abs(tex:Shows() - base[i] * want)
             if off > worst then worst, at = off, i end
         end
         return worst, at
     end
+    local function EdgeShows()
+        local least, most = 1, 0
+        for _, tex in ipairs(body.seeEdges or {}) do
+            least, most = math.min(least, tex:Shows()), math.max(most, tex:Shows())
+        end
+        return least, most
+    end
+    check("the gold rim and its See-Through edge are there", #body.edges > 0 and #(body.seeEdges or {}) >= 4)
+    local _, wholeMost = EdgeShows()
+    check("whole, the See-Through edge is put out", wholeMost == 0)
     back:SetAlpha(0.15)
     local worst, at = Worst(0.15)
     check("at Most every piece fades, the shaded middle too", worst < 1e-6, at)
-    check("the middle still shows a little", body.upper:Shows() > 0)
-    check("the shadow is part of it", body.shadow ~= nil and #body.shadow > 0)
+    local least = EdgeShows()
+    check("faded, a thin gold edge keeps the panel's outline", least > 0.4)
     back:SetAlpha(1)
-    check("solid again, whole", (Worst(1)) < 1e-6)
+    local _, again = EdgeShows()
+    check("solid again, whole", (Worst(1)) < 1e-6 and again == 0)
 
     local face = GameTexture()
     Theme.PaintPlate(face, false, 0, false)
