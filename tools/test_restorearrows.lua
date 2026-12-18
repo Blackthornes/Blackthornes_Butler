@@ -75,7 +75,8 @@ suite.check("Blackthornes picked", ns.db.arrowBy == "ours" and ns.Polestar.Arrow
 local reloads = 0
 _G.ReloadUI = function() reloads = reloads + 1 end
 SettingsUI:RestoreDefaults()
-suite.check("the game reloads once", reloads == 1, reloads)
+suite.check("ReloadUI is never called: the game blocks it", reloads == 0, reloads)
+suite.check("the line after the reload is kept", ns.db.settingsRestored == true)
 suite.check("the pick is cleared", ns.db.arrowBy == nil, tostring(ns.db.arrowBy))
 suite.check("TomTom is in use again", ns.Polestar.ArrowBy() == "tomtom", ns.Polestar.ArrowBy())
 
