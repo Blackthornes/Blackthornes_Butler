@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.40.0
+
+- Glass is the new default look: smoked glass with a thin gold rim. If you already had a look, a card asks once if you want to try it. You can switch any time with Window Style in Settings.
+- In the glass look, money shows as coin pictures.
+- The Butler, Bags and Bank windows show their tabs along the top in the glass look.
+
 ## 1.39.1
 
 Fixes and changes:
