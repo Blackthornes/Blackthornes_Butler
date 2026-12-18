@@ -1721,6 +1721,7 @@ L["Blackthornes windows have a new glass look. We kept the look you picked."] = 
 L["Try Glass"] = "Essayer le verre"
 L["Keep My Look"] = "Garder mon style"
 L["This reloads your screen."] = "Cela recharge ton écran."
+L["Type /reload to finish."] = "Tape /reload pour finir."
 L["%s:"] = "%s :"
 
 -- Item Type headings in Title Case and the step line, in the glass look (2026-12-17)

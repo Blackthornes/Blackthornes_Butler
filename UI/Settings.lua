@@ -123,13 +123,9 @@ function SettingsUI:RestoreDefaults()
         end
     end
 
-    -- Said after the reload, once.
+    -- Said after the reload, once. The one Settings window's Set Default
+    -- reloads (restoreReloads): the game blocks ReloadUI from addon code.
     db.settingsRestored = true
-    if type(ReloadUI) == "function" then
-        ReloadUI()
-    else
-        self:SayRestored()
-    end
     return true
 end
 
@@ -1410,6 +1406,7 @@ if ns.OneSettings and SettingsUI.WriteShared then
             end
         end,
         restore = function() SettingsUI:RestoreDefaults() end,
+        restoreReloads = true,
         restoreLabel = L["Butler Settings:"],
         restoreHover = L["Puts Butler's settings back to how they started. Your keep and sell lists and your characters stay."],
         parts = SettingsUI.OneSettingsParts,
