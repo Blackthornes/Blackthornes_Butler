@@ -88,9 +88,12 @@ function UI:TopRightRoom()
     return (ok and type(width) == "number" and width or 50) + 8
 end
 
+-- In glass, poor, rare and epic names take a lighter shade (UI/GlassLook.lua).
 local function QualityColor(quality)
     local r, g, b = Items.QualityRGB(quality or 1)
     if not r then return 1, 1, 1 end
+    local Glass = ns.GlassLook
+    if Glass and Glass.QualityColor then return Glass.QualityColor(quality or 1, r, g, b) end
     return r, g, b
 end
 
