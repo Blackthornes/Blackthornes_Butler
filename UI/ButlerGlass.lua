@@ -145,8 +145,6 @@ function ButlerGlass.SlotEdge(button, quality)
     local r, g, b, a
     if q and q >= 2 and ns.Items and ns.Items.QualityRGB then
         r, g, b = ns.Items.QualityRGB(q)
-        local Glass = ns.GlassLook
-        if r and Glass and Glass.QualityColor then r, g, b = Glass.QualityColor(q, r, g, b) end
         a = 0.95
     end
     if not r then r, g, b, a = ns.Theme.Unpack("border") end
