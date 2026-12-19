@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.40.3
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Gold Goals no longer asks a paladin or warlock with their class mount to save for Apprentice Riding. It shows Journeyman Riding next.
+
 ## 1.40.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
