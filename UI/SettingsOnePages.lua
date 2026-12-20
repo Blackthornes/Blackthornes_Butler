@@ -371,6 +371,8 @@ function Page.keep(kit)
         db().learn = on
         Verdicts:Changed(true)
     end)
+    kit:Switch(L["Keep What I Buy Back:"], L["Items you buy back from a vendor are kept from then on."],
+        OffKey("learnBuybacks"), function(on) db().learnBuybacks = on end)
     if ns.Kinds then
         local options = {
             { text = L["As Butler Says"], value = "butler" }, { text = L["Keep"], value = "keep" },
