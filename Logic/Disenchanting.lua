@@ -30,6 +30,10 @@
 -- than a spell check of its own: on Forever the spell checks can all say
 -- no for a character that disenchants (2026-10-15). It never touches a
 -- Blizzard frame.
+--
+-- Butler Bags has its own copy on the Disenchant group's heading
+-- (Disenchanting:BagButton, placed by UI/BagWindow.lua), with the same
+-- rules (the owner picked it, 2026-12-20).
 
 local _, ns = ...
 local L = ns.L
@@ -217,9 +221,10 @@ function Disenchanting:BagButton(parent)
     return button
 end
 
---- The hover's line on Butler Bags' button: the next item it breaks.
-function Disenchanting:NextLine()
-    local first = (self:Queue())[1]
+--- The hover's line for the next item a click breaks (`first`, else the
+--- queue's first), or nil when nothing is under Disenchant.
+function Disenchanting:NextLine(first)
+    first = first or (self:Queue())[1]
     if not first then return nil end
     local name = ns.Items:ColorName(first.name, first.itemID, first.quality)
     return first.bought and L.Format("Next: %s, bought to disenchant.", name) or L.Format("Next: %s.", name)
@@ -232,7 +237,7 @@ function Disenchanting:Words()
     local text = total > 0 and L.Format("Disenchant (%d left)", total) or L["Nothing to disenchant"]
 
     local lines = {}
-    if first then lines[#lines + 1] = self:NextLine() end
+    if first then lines[#lines + 1] = self:NextLine(first) end
     lines[#lines + 1] = L["Each click breaks the next item under Disenchant."]
     lines[#lines + 1] = L["Items you bought to disenchant go first."]
     return text, table.concat(lines, "\n"), total
