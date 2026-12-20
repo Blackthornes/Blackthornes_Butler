@@ -924,7 +924,9 @@ three things the player does anyway, through post-hooks on single calls
 `SendMail`; no frame is touched) and one event each:
 
 - a buyback of something Butler's Sell button sold this visit
-  (`Selling.soldIDs`) is kept from then on;
+  (`Selling.soldIDs`) is kept from then on, only while Keep What I Buy
+  Back (`learnBuybacks`, off unless turned on, 2026-12-20) is on; keeps
+  already learned stay;
 - an item sold by hand at a vendor (not by Butler's button, a grey, quest,
   soulbound green or better, or already Sell) on `Learning.SELLS` (2)
   visits goes under Sell;

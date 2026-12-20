@@ -93,7 +93,7 @@ SettingsUI.SETTING_KEYS = {
     "bankAltFullStacks", "bankAltStore", "bankAltWhen", "buyMany",
     "classTraining", "craftDetails", "craftPays", "disenchantAnyPrice",
     "disenchantGreens", "fillNext", "freeSpace", "goldGoals", "goldMinimum", "jobsAtLogin",
-    "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "learn",
+    "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "learn", "learnBuybacks",
     "mailContents", "mailRunsOut", "namePicker", "openAtBank",
     "openAtMailbox", "openAtVendor", "placeBar", "questBuy", "questItems", "rightNow",
     "sellBelow", "settingsDescriptions", "skillUpLine", "swapWhenFull", "tooltipShift", "trashCan",
