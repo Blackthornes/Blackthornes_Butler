@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.41.0
+
+- Butler Bags has a Disenchant button on its Disenchant heading. Each click breaks the next item there.
+- Buying back an item Butler sold no longer marks it to keep. Turn on Keep What I Buy Back on the Keep page to keep those items as before.
+
 ## 1.40.4
 
 Fixes and changes:

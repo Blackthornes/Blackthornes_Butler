@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.41.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Disenchant on Butler Bags:** When Butler Bags groups by What To Do, a Disenchant button sits on the Disenchant heading. Each click breaks the next item in that group.
+- **Keep What I Buy Back:** A new switch on the Keep page, off to start. While it is off, buying back an item Butler sold no longer marks it to keep. Turn it on to keep those items as before.
+
 ## 1.40.4
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
