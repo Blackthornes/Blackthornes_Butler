@@ -25,7 +25,7 @@ tool prints a note for a shipped line that reads like an advert.
 
 ## 1.41.0
 
-- Butler Bags has a Disenchant button on its Disenchant heading. Each click breaks the next item there.
+- When Butler Bags groups by What To Do, the Disenchant heading has a Disenchant button. Each click breaks the next item there.
 - Buying back an item Butler sold no longer marks it to keep. Turn on Keep What I Buy Back on the Keep page to keep those items as before.
 
 ## 1.40.4
