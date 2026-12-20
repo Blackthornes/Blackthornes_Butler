@@ -4790,3 +4790,19 @@ glass look. No new file, so `/reload` is enough.
   1.2 against both neighbours. `tools/test_glasslook.lua` checks the new
   pieces, their fade and the tab line.
 - Here: the wells sink through `Theme.Recess` and the search box shades its words. No heading rows, so no bands.
+
+## Disenchant on Butler Bags (2026-12-20)
+
+The owner picked a Disenchant button on Butler Bags' Disenchant heading
+(over a button that opens Tradeskills' Disenchanting page). It is a second
+secure button, `BlackthornesButlerBagDisenchant`
+(`Disenchanting:BagButton`), sharing the main window's setup (`Ready` in
+`Logic/Disenchanting.lua`): the spell, PreClick aiming at
+`Disenchanting:Next()`, nothing aimed after. `BagWindow:PlaceDisenchant`
+puts it left of the heading's price, like Fill Mail and Move to Bank, only
+on Your bags, only in What To Do, and only while the group has items. Its
+hover is the "Next: %s." line only. Just before a fight it is hidden, its
+aim emptied and handed back to UIParent; after the fight Butler Bags draws
+again and it comes back. Never Show, Hide or move it in a fight
+(`PlaceDisenchant` returns at once). Tested in
+`tools/test_bagdisenchant.lua`.
