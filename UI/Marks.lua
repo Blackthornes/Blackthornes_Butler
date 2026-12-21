@@ -16,6 +16,7 @@
 --
 --   ns.Marks.Attach(texture)          -- once, as the line is made
 --   ns.Marks.Set(texture, kind)       -- nil hides it
+--   ns.Marks.Draw(texture, kind, r, g, b)  -- one mark, or in your own color
 --   ns.Marks.Color(kind)              -- r, g, b, or nil
 --   ns.Marks.Paint(fontString, kind)  -- the words in the mark's colour
 --   ns.Marks.KindOf(texture)          -- the kind shown, or nil
@@ -35,7 +36,7 @@ Marks.CELLS = {
     coin = 0, letter = 1, lock = 2, star = 3,
     bank = 4, upgrade = 5, look = 6, tag = 7,
     hourglass = 8, quest = 9, door = 10, anvil = 11,
-    paw = 12, never = 13,
+    paw = 12, never = 13, check = 14,
 }
 
 -- The colours, the game's own where it has one.
@@ -58,6 +59,8 @@ Marks.KINDS = {
     bank = { "bank", GREY },
     upgrade = { "upgrade", BRIGHT_GREEN },
     look = { "look", AMBER },
+    -- An item a goal or a craft needs (the bag squares).
+    needed = { "check", BRIGHT_GREEN },
     -- The auction house's Sell list (Tradeskills).
     list = { "tag", GOLD },
     waiting = { "hourglass", AMBER },
@@ -93,6 +96,17 @@ function Marks.Coords(mark)
     local row = math.floor(index / Marks.COLUMNS)
     local w, h = 1 / Marks.COLUMNS, 1 / Marks.ROWS
     return column * w, (column + 1) * w, row * h, (row + 1) * h
+end
+
+--- A kind's mark on a texture that shows other pictures too (the bag
+--- squares, the bank's shut slots), in its color or the caller's.
+function Marks.Draw(texture, kind, r, g, b)
+    local entry = kind and Marks.KINDS[kind]
+    if not (texture and entry) then return end
+    if not r then r, g, b = Marks.Color(kind) end
+    texture:SetTexture(Marks.TEXTURE)
+    texture:SetTexCoord(Marks.Coords(entry[1]))
+    texture:SetVertexColor(r, g, b, 1)
 end
 
 function Marks.Attach(texture)

@@ -8,7 +8,7 @@
 --   3. A row drawn again as something else loses the mark, ring and count.
 --   4. Every verdict Butler groups by has a mark.
 --   5. The sheet keeps its size and its cells (2026-12-21): a filled mark in
---      each of the 14 in Marks.CELLS, none so light it reads as an outline
+--      each of the 15 in Marks.CELLS, none so light it reads as an outline
 --      beside the others, and nothing drawn over a cell's edge.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
@@ -80,15 +80,15 @@ do
         if white == 0 then empty = empty + 1 end
         for name, cell in pairs(Marks.CELLS) do
             if cell == index then
-                -- "!" is thin by shape.
-                if white < (name == "quest" and 120 or 180) then light[#light + 1] = name .. " " .. white end
+                -- "!" and the check are thin by shape.
+                if white < ((name == "quest" or name == "check") and 120 or 180) then light[#light + 1] = name .. " " .. white end
                 if rim > 0 then spill[#spill + 1] = name end
             end
         end
     end
     suite.check("every mark is a filled shape", #light == 0, table.concat(light, ", "))
     suite.check("none reaches its cell's edge", #spill == 0, table.concat(spill, ", "))
-    suite.check("two cells stay empty", empty == 2, empty)
+    suite.check("one cell stays empty", empty == 1, empty)
 end
 
 suite.done()

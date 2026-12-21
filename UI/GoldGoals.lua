@@ -199,9 +199,12 @@ function GoalsUI:Build(window)
     head:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     self.head = head
 
-    head.fold = Theme.CreateLabel(head, "normal", "accent", "CENTER")
+    -- Open or shut: our own mark, or a typed + and - on a client that lacks
+    -- it.
+    local mark = ns.HouseKit and ns.HouseKit.FoldMark and ns.HouseKit.FoldMark(head)
+    head.fold = mark or Theme.CreateLabel(head, "normal", "accent", "CENTER")
     head.fold:SetPoint("LEFT", 2, 0)
-    head.fold:SetWidth(14)
+    if not mark then head.fold:SetWidth(14) end
     head.title = Theme.CreateLabel(head, "small", "accent")
     head.title:SetPoint("LEFT", 20, 0)
     head.title:SetText(L["GOLD GOALS"])
@@ -392,13 +395,15 @@ function GoalsUI:Draw(view, maxHeight)
         -- bar keeps clear of the row's bottom edge.
         height = GOAL_ROW + (GoalsUI.Glass() and GoalsUI.GLASS_EXTRA or 0)
     end
-    self.head.fold:SetText(folded and "+" or "-")
-    -- In glass the heading is Title Case one size up, with a chevron for
-    -- the fold.
+    if rawget(self.head.fold, "SetFolded") then
+        self.head.fold:SetFolded(folded)
+    else
+        self.head.fold:SetText(folded and "+" or "-")
+    end
+    -- In glass the heading is Title Case one size up.
     local glass = GoalsUI.Glass()
     if glass then
         local Look = ns.ButlerGlass
-        Look.Chevron(self.head.fold, folded, self.head)
         Look.HeadingSize(self.head.title)
         self.head.title:SetText(L["Gold Goals"])
     end

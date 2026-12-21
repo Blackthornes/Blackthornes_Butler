@@ -517,9 +517,12 @@ function UI.CreateRow(row)
     -- The thin quality ring and the stack's count in the corner (UI/ItemLook.lua).
     if ns.ItemLook then ns.ItemLook.Attach(row.icon) end
 
-    row.fold = Theme.CreateLabel(top, "normal", "accent", "CENTER")
+    -- Open or shut: our own mark, or a typed + and - on a client that lacks
+    -- it.
+    local mark = ns.HouseKit and ns.HouseKit.FoldMark and ns.HouseKit.FoldMark(top)
+    row.fold = mark or Theme.CreateLabel(top, "normal", "accent", "CENTER")
     row.fold:SetPoint("CENTER", top, "LEFT", 14, 0)
-    row.fold:SetWidth(16)
+    if not mark then row.fold:SetWidth(16) end
 
     -- A group heading's mark, in the verdict's colour (UI/Marks.lua).
     row.mark = top:CreateTexture(nil, "ARTWORK")
@@ -906,7 +909,7 @@ function UI.DrawRow(row, data)
     local dot = rawget(row, "dot")
     if dot then dot:Hide() end
     UI.SettleRow(row, data)
-    if ns.ButlerGlass then ns.ButlerGlass.PlainRow(row.fold, row.name) end
+    if ns.ButlerGlass then ns.ButlerGlass.PlainRow(row.name) end
     row.worth:SetTextColor(Theme.Unpack("text"))
     row.reason:SetTextColor(Theme.Unpack("muted"))
     if row.action then row.action:Hide() end
@@ -932,10 +935,14 @@ function UI.DrawRow(row, data)
         local group = data.group
         row.icon:Hide()
         row.fold:Show()
-        row.fold:SetText(data.folded and "+" or "-")
-        -- In glass a gold chevron, and the name in Title Case one size up.
+        if rawget(row.fold, "SetFolded") then
+            row.fold:SetFolded(data.folded)
+        else
+            row.fold:SetText(data.folded and "+" or "-")
+        end
+        -- In glass the name is in Title Case one size up.
         local Look = ns.ButlerGlass
-        if Look then Look.Chevron(row.fold, data.folded, row.top); Look.HeadingSize(row.name) end
+        if Look then Look.HeadingSize(row.name) end
         row.name:SetTextColor(Theme.Unpack("accent"))
         row.name:SetText(Look and Look.HeadWords(group.label) or group.label:upper())
         UI.MarkHeading(row, group.verdict)

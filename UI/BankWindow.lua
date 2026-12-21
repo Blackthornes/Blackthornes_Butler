@@ -365,7 +365,6 @@ function BankWindow:BuildFoot()
 end
 
 BankWindow.EMPTY_SLOT = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag"
-BankWindow.LOCK = "Interface\\PetBattles\\PetBattle-LockIcon"
 BankWindow.MOST_BAG_SLOTS = 12
 BankWindow.LEAST_ICON = 12
 
@@ -386,7 +385,7 @@ local function TabIcon(index)
     local lock = icon:CreateTexture(nil, "OVERLAY")
     lock:SetPoint("CENTER")
     lock:SetSize(TAB_ICON - 8, TAB_ICON - 8)
-    lock:SetTexture(BankWindow.LOCK)
+    ns.Marks.Draw(lock, "keep", Theme.Unpack("muted"))
     lock:Hide()
     icon.lock = lock
     icon:EnableMouse(true)
