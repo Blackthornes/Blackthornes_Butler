@@ -81,7 +81,7 @@ def rounded(x0, y0, x1, y1, r, x, y):
 # that answers where it is filled.
 #
 # One rule for all of them (2026-12-21): a filled shape, its parts STROKE
-# wide or more, what is inside it shown by cuts of CUT, nothing thinner.
+# wide or more, what is inside it shown by cuts of CUT.
 # STROKE is the gem marks' three squares of 24 (tools/make_gem_marks.py). A
 # mark is drawn 12 across, so a cut is one pixel on a small screen; thinner
 # ones closed up and the marks read as a mix of outlines and blocks.
@@ -90,8 +90,10 @@ CUT = 3.0
 
 
 def coin(x, y):
-    """A solid coin with a ring cut in it, its rim STROKE wide."""
-    return disc(16, 16, 12, x, y) & ~ring(16, 16, 12 - STROKE - CUT, 12 - STROKE, x, y)
+    """A solid coin, its raised rim set off by a line. The line is thinner
+    than CUT: a wide one makes a target of it, and where it closes up on a
+    small screen a solid coin still reads right."""
+    return disc(16, 16, 12, x, y) & ~ring(16, 16, 6.5, 8.6, x, y)
 
 
 def letter(x, y):
@@ -102,9 +104,9 @@ def letter(x, y):
 
 def lock(x, y):
     """The padlock of the lock gem with no keyhole, as it has when small."""
-    body = rounded(6.5, 15.5, 25.5, 28.5, 2.5, x, y)
-    shackle = ring(16, 11.2, 8 - STROKE, 8, x, y) & (y <= 11.2)
-    legs = box(8, 11, 8 + STROKE, 16, x, y) | box(24 - STROKE, 11, 24, 16, x, y)
+    body = rounded(6.5, 16, 25.5, 28.5, 2.5, x, y)
+    shackle = ring(16, 12.2, 8 - STROKE, 8, x, y) & (y <= 12.2)
+    legs = box(8, 12, 8 + STROKE, 17, x, y) | box(24 - STROKE, 12, 24, 17, x, y)
     return body | shackle | legs
 
 
@@ -153,7 +155,7 @@ def quest(x, y):
 def door(x, y):
     """A closed door with a round top, its handle cut out."""
     leaf = disc(16, 11.5, 8, x, y) | box(8, 11.5, 24, 28.5, x, y)
-    return leaf & ~disc(20, 18, CUT * 0.7, x, y)
+    return leaf & ~disc(19.6, 18, CUT * 0.85, x, y)
 
 
 def anvil(x, y):
