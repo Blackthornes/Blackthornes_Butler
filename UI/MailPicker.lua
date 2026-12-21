@@ -19,7 +19,7 @@
 -- faction } of the character that mail went from, 2026-12-12), so Last
 -- Mailed shows only on that realm and side.
 
-local _, ns = ...
+local ADDON, ns = ...
 local L = ns.L
 
 local Picker = ns.NewModule("MailPicker")
@@ -195,7 +195,18 @@ end
 --------------------------------------------------------------------------------
 
 local function DrawArrow(button)
-    -- A small down arrow drawn in bars, since not every game font has one.
+    -- The family's down chevron (tools/make_gem_marks.py), its middle where
+    -- the solid arrow of four bars had it. A client not restarted since
+    -- that art came keeps the bars.
+    local kit = ns.HouseKit
+    if kit and kit.HasArt and kit.HasArt("ChevronDown") then
+        local chevron = button:CreateTexture(nil, "OVERLAY")
+        chevron:SetSize(12, 12)
+        chevron:SetPoint("CENTER", button, "RIGHT", -9.5, -0.5)
+        chevron:SetTexture(([[Interface\AddOns\%s\Media\Frame\ChevronDown]]):format(ADDON or ""))
+        chevron:SetVertexColor(Theme.Unpack("accent"))
+        return
+    end
     local widths = { 7, 5, 3, 1 }
     for index, width in ipairs(widths) do
         local bar = button:CreateTexture(nil, "OVERLAY")

@@ -19,6 +19,9 @@
 --   9. The button covers the game's "Postage:" words whole and stops short
 --      of the cost (the owner's screenshot, 2026-12-03: "stage:" peeked out
 --      to the right of the button).
+--  10. The button's arrow is the family's down chevron (2026-12-21), its
+--      middle where the four bars had it, in gold; without the art, the
+--      bars. The button and its words keep their size and spot.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("mailpicker")
@@ -241,5 +244,51 @@ ns.db.namePickerLast, ns.db.namePickerLastFrom = "Bob Wither", nil
 suite.check("an older saved name still shows",
     Names() == "Last Mailed, Bob Wither, Your Characters, Cara Stonefield, Dain Emberforge", Names())
 _G.UnitGUID, _G.GetRealmName, _G.UnitFactionGroup = nil, nil, nil
+
+-- 10. The arrow, on a button made with the art and one made without.
+do
+    local function Built(hasArt)
+        local drawn = {}
+        local make, has, button = _G.CreateFrame, ns.HouseKit.HasArt, Picker.button
+        ns.HouseKit.HasArt = function(name) return hasArt and name == "ChevronDown" end
+        _G.CreateFrame = function(...)
+            local frame = make(...)
+            frame.CreateTexture = function(_, _, layer)
+                local t = env.Stub()
+                t._layer = layer
+                function t:SetTexture(path) self._tex = path end
+                function t:SetColorTexture(...) self._color = { ... } end
+                function t:SetVertexColor(...) self._vertex = { ... } end
+                function t:SetSize(w, h) self._w, self._h = w, h end
+                function t:SetPoint(...) self._at = { ... } end
+                drawn[#drawn + 1] = t
+                return t
+            end
+            return frame
+        end
+        Picker.button = nil
+        local ok, made = pcall(Picker.BuildButton, Picker)
+        _G.CreateFrame, ns.HouseKit.HasArt, Picker.button = make, has, button
+        local arrow = {}
+        for _, t in ipairs(ok and drawn or {}) do
+            local at = rawget(t, "_at")
+            if rawget(t, "_layer") == "OVERLAY" and at and at[2] == made and at[3] == "RIGHT" then
+                arrow[#arrow + 1] = t
+            end
+        end
+        return arrow, ok and made
+    end
+    local r, g, b = ns.Theme.Unpack("accent")
+    local arrow, made = Built(true)
+    local one = arrow[1] or {}
+    suite.check("one gold chevron", #arrow == 1 and tostring(rawget(one, "_tex")):find("ChevronDown$") ~= nil
+        and one._vertex[1] == r and one._vertex[2] == g and one._vertex[3] == b, #arrow)
+    suite.check("12 across, its middle where the bars' was", one._w == 12 and one._h == 12
+        and one._at[1] == "CENTER" and one._at[4] == -9.5 and one._at[5] == -0.5)
+    local bars, old = Built(false)
+    suite.check("without the art, the four bars", #bars == 4 and bars[1]._w == 7 and bars[4]._w == 1
+        and bars[1]._at[4] == -6 and bars[1]._at[5] == 1 and rawget(bars[1], "_color") ~= nil, #bars)
+    suite.check("the button is as wide either way", made and old and made:GetWidth() == old:GetWidth())
+end
 
 suite.done()

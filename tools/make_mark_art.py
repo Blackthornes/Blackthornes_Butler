@@ -70,93 +70,108 @@ def segment(ax, ay, bx, by, width, x, y):
     return (x - (ax + t * dx)) ** 2 + (y - (ay + t * dy)) ** 2 <= (width / 2) ** 2
 
 
+def rounded(x0, y0, x1, y1, r, x, y):
+    """A box with round corners."""
+    dx = np.maximum(np.maximum(x0 + r - x, x - (x1 - r)), 0)
+    dy = np.maximum(np.maximum(y0 + r - y, y - (y1 - r)), 0)
+    return box(x0, y0, x1, y1, x, y) & (dx * dx + dy * dy <= r * r)
+
+
 # Each mark is a function of the cell's coordinates (0 to 32, y downward)
 # that answers where it is filled.
+#
+# One rule for all of them (2026-12-21): a filled shape, its parts STROKE
+# wide or more, what is inside it shown by cuts of CUT, nothing thinner.
+# STROKE is the gem marks' three squares of 24 (tools/make_gem_marks.py). A
+# mark is drawn 12 across, so a cut is one pixel on a small screen; thinner
+# ones closed up and the marks read as a mix of outlines and blocks.
+STROKE = 4.0
+CUT = 3.0
+
 
 def coin(x, y):
-    return disc(16, 16, 11, x, y) & ~ring(16, 16, 6.2, 8.4, x, y)
+    """A solid coin with a ring cut in it, its rim STROKE wide."""
+    return disc(16, 16, 12, x, y) & ~ring(16, 16, 12 - STROKE - CUT, 12 - STROKE, x, y)
 
 
 def letter(x, y):
-    body = box(4.5, 8.5, 27.5, 23.5, x, y)
-    flap = segment(5, 9, 16, 17.5, 1.8, x, y) | segment(16, 17.5, 27, 9, 1.8, x, y)
+    body = rounded(3.5, 7.5, 28.5, 25, 2, x, y)
+    flap = segment(2, 8, 16, 18, CUT, x, y) | segment(16, 18, 30, 8, CUT, x, y)
     return body & ~flap
 
 
 def lock(x, y):
-    body = box(7.5, 14.5, 24.5, 27.5, x, y)
-    shackle = ring(16, 14.5, 4.2, 7, x, y) & (y <= 14.5)
-    legs = box(9, 12, 11.8, 14.5, x, y) | box(20.2, 12, 23, 14.5, x, y)
-    keyhole = disc(16, 19.5, 1.9, x, y) | box(15.1, 19.5, 16.9, 24, x, y)
-    return (body | shackle | legs) & ~keyhole
+    """The padlock of the lock gem with no keyhole, as it has when small."""
+    body = rounded(6.5, 15.5, 25.5, 28.5, 2.5, x, y)
+    shackle = ring(16, 11.2, 8 - STROKE, 8, x, y) & (y <= 11.2)
+    legs = box(8, 11, 8 + STROKE, 16, x, y) | box(24 - STROKE, 11, 24, 16, x, y)
+    return body | shackle | legs
 
 
 def star(x, y):
-    dx, dy = np.abs(x - 16) / 13.0, np.abs(y - 16) / 13.0
-    return np.sqrt(dx) + np.sqrt(dy) <= 1
+    """A sparkle: four points, thick enough to keep them when small."""
+    dx, dy = np.abs(x - 16) / 14, np.abs(y - 16) / 14
+    return dx ** 0.62 + dy ** 0.62 <= 1
 
 
 def bank(x, y):
-    roof = polygon([(3.5, 11.5), (16, 3.5), (28.5, 11.5)], x, y)
-    beam = box(4.5, 11.5, 27.5, 13.5, x, y)
+    roof = polygon([(2.5, 12), (16, 3), (29.5, 12)], x, y) | box(3.5, 11, 28.5, 13, x, y)
     columns = np.zeros(x.shape, dtype=bool)
-    for left in (6.5, 12, 17.5, 23):
-        columns |= box(left, 14.5, left + 2.6, 23.5, x, y)
-    base = box(4, 24.5, 28, 28, x, y)
-    return roof | beam | columns | base
+    for left in (5.5, 14, 22.5):
+        columns |= box(left, 12, left + STROKE, 24, x, y)
+    return roof | columns | rounded(3.5, 24, 28.5, 28, 1, x, y)
 
 
 def upgrade(x, y):
-    head = polygon([(16, 3.5), (27.5, 15.5), (4.5, 15.5)], x, y)
-    shaft = box(12, 15, 20, 28, x, y)
-    return head | shaft
+    """The gem marks' UpgradeArrow, the same numbers a third bigger."""
+    k = CELL / 24.0
+    head = polygon([(12 * k, 2.6 * k), (20.6 * k, 11.6 * k), (3.4 * k, 11.6 * k)], x, y)
+    return head | rounded(9 * k, 11 * k, 15 * k, 21 * k, 1.5 * k, x, y)
 
 
 def look(x, y):
-    lens = ring(13, 13, 5.6, 9.2, x, y)
-    handle = segment(19.6, 19.6, 27, 27, 4.2, x, y)
-    return lens | handle
+    lens = ring(12.75, 12.75, 10 - STROKE - 0.5, 10, x, y)
+    return lens | segment(20, 20, 26.5, 26.5, STROKE + 1.5, x, y)
 
 
 def tag(x, y):
-    shape = polygon([(5, 5), (17, 5), (28, 16.5), (16.5, 28), (5, 17)], x, y)
-    return shape & ~disc(10.5, 10.5, 2.2, x, y)
+    shape = polygon([(4, 4), (17, 4), (29, 16.5), (16.5, 29), (4, 17)], x, y)
+    return shape & ~disc(11, 11, CUT, x, y)
 
 
 def hourglass(x, y):
-    top = box(7, 3.5, 25, 6.5, x, y)
-    bottom = box(7, 25.5, 25, 28.5, x, y)
-    glass = polygon([(9, 6.5), (23, 6.5), (17.3, 16), (23, 25.5), (9, 25.5), (14.7, 16)], x, y)
-    return top | bottom | glass
+    ends = rounded(6, 3, 26, 3 + STROKE, 1, x, y) | rounded(6, 29 - STROKE, 26, 29, 1, x, y)
+    glass = polygon([(8, 6.5), (24, 6.5), (18, 16), (24, 25.5), (8, 25.5), (14, 16)], x, y)
+    return ends | glass
 
 
 def quest(x, y):
-    bar = polygon([(12.5, 3.5), (19.5, 3.5), (18, 20), (14, 20)], x, y)
-    return bar | disc(16, 25, 3.2, x, y)
+    bar = polygon([(11.5, 3), (20.5, 3), (18.7, 19), (13.3, 19)], x, y)
+    return bar | disc(16, 25.2, 3.8, x, y)
 
 
 def door(x, y):
-    outer = box(7.5, 14, 24.5, 28.5, x, y) | disc(16, 14, 8.5, x, y)
-    inner = box(11.5, 14, 20.5, 28.5, x, y) | disc(16, 14, 4.5, x, y)
-    return outer & ~inner
+    """A closed door with a round top, its handle cut out."""
+    leaf = disc(16, 11.5, 8, x, y) | box(8, 11.5, 24, 28.5, x, y)
+    return leaf & ~disc(20, 18, CUT * 0.7, x, y)
 
 
 def anvil(x, y):
-    return polygon([(2, 9), (28.5, 9), (28.5, 15), (21, 15), (19, 20), (24.5, 23),
-                    (24.5, 27.5), (7.5, 27.5), (7.5, 23), (13, 20), (11, 15), (8.5, 13.5)], x, y)
+    return polygon([(2, 8), (29, 8), (29, 15), (21.5, 15), (19.5, 20), (25.5, 23),
+                    (25.5, 28), (6.5, 28), (6.5, 23), (12.5, 20), (10.5, 15), (7.5, 13.5)], x, y)
 
 
 def paw(x, y):
-    pad = ellipse(16, 21, 6.8, 5.6, x, y)
-    toes = (disc(7.5, 13, 3, x, y) | disc(12.5, 7.5, 3, x, y)
-            | disc(19.5, 7.5, 3, x, y) | disc(24.5, 13, 3, x, y))
+    pad = ellipse(16, 21.5, 7.6, 6.2, x, y)
+    toes = (disc(6.8, 13.2, 3.3, x, y) | disc(12.2, 7, 3.3, x, y)
+            | disc(19.8, 7, 3.3, x, y) | disc(25.2, 13.2, 3.3, x, y))
     return pad | toes
 
 
 def never(x, y):
-    circle = ring(16, 16, 8.2, 11.5, x, y)
-    slash = segment(8.5, 23.5, 23.5, 8.5, 3.4, x, y) & disc(16, 16, 11.5, x, y)
-    return circle | slash
+    """A solid disc with two half circles cut out, a bar left across it."""
+    bar = segment(8, 24, 24, 8, STROKE, x, y) & disc(16, 16, 12, x, y)
+    return ring(16, 16, 12 - STROKE, 12, x, y) | bar
 
 
 # The order is the sheet's, left to right then down; UI/Marks.lua's CELLS
