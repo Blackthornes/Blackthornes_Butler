@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.41.2
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** In the glass look, the right-click menu on an item and the Skip a Spell menu are solid, so the window under them no longer shows through.
+
 ## 1.41.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
