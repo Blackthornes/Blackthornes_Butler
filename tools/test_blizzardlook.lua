@@ -306,6 +306,23 @@ check("the house tick out of sight", box.tick.alpha, 0)
 box:SetDisabled(true)
 check("and kept so when disabled", box.tick.alpha, 0)
 
+-- Greyed and unlit while disabled: it looked like a box that would click.
+box:SetDisabled(true)
+local well, glow
+for _, region in ipairs(box.children[1].regions) do
+    if region.texture == ART.check then well = region end
+    if region.texture == ART.checkHighlight then glow = region end
+end
+check("a disabled box is dimmed", well.alpha, 0.5)
+check("and its tick with it", stock.alpha, 0.5)
+box.scripts.OnEnter(box)
+check("and does not light under the mouse", glow.shown, false)
+box:SetDisabled(false)
+check("bright again once it can be clicked", well.alpha, 1)
+box.scripts.OnEnter(box)
+check("and lights again", glow.shown, true)
+box.scripts.OnLeave(box)
+
 local thumb = Region()
 check("the compendium's thumb can be the game's knob", ns.BlizzardLook.Thumb(thumb), true)
 check("its art", thumb.texture, ART.knob)
