@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.41.4
+
+For WoW: Forever (interface 16001). Restart the game fully after updating.
+
+- **Look.** The marks on the round window buttons (close, fold, swap) are drawn in one matching style, and read better over a bright world.
+- **Look.** Butler's marks on your bags are all filled shapes now, and easier to tell apart.
+- **Look.** Butler's own bag and bank windows use the same marks.
+- **Look.** Drop-down arrows, the search box, right-click menus, and lists that open and shut have new marks to match.
+
 ## 1.41.3
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

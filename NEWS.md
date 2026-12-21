@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.41.4
+
+Fixes and changes:
+- The marks on the round window buttons (close, fold, swap) are drawn in one matching style, and read better over a bright world.
+- Butler's marks on your bags are all filled shapes now, and easier to tell apart.
+- Butler's own bag and bank windows use the same marks.
+- Drop-down arrows, the search box, right-click menus, and lists that open and shut have new marks to match.
+
 ## 1.41.3
 
 Fixes and changes:
