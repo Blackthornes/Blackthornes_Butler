@@ -11,7 +11,7 @@ for _, module in ipairs(ns.moduleOrder) do
 end
 
 local One = ns.OneSettings
-suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 8)
+suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 9)
 suite.check("Butler joined", One.hub.entries["butler"] ~= nil and One.hub.entries["butler"].name == "Butler")
 suite.check("this copy draws the window", One.Drawer().api == One)
 
@@ -280,6 +280,24 @@ do
     end
     table.remove(One.hub.copies, 1)
     One.Window = Window
+end
+
+-- What's New: Open only opens; a second click leaves the window up.
+Window:ShowPage("all", "whatsnew")
+local newsButton
+for _, row in ipairs(Window:Content("all", "whatsnew").kit.rows) do
+    if row.label == "What's New:" then newsButton = row.frame.control end
+end
+local newsOwner = ns.WhatsNew.Owner()
+if newsOwner.frame then newsOwner.frame:Hide() end
+newsOwner.closing = nil
+if newsButton then
+    newsButton:GetScript("OnClick")(newsButton)
+    suite.check("What's New: Open opens the window", newsOwner.frame and newsOwner.frame:IsShown())
+    newsButton:GetScript("OnClick")(newsButton)
+    suite.check("a second click leaves it open", newsOwner.frame:IsShown() == true and not newsOwner.closing)
+else
+    suite.check("the What's New Open button was found", false)
 end
 
 suite.done()
