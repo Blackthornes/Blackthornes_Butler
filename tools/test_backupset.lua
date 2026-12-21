@@ -70,7 +70,8 @@ texture.SetVertexColor = function(_, r, g, b) tinted = { r, g, b } end
 ns.BagWindow.ShowMark(texture, "backup")
 suite.check("drawn as blue swords", texture._path == ns.BagWindow.SWORDS and tinted and tinted[3] == 1)
 ns.BagWindow.ShowMark(texture, "vendor")
-suite.check("the next mark is back to its own colour", tinted[1] == 1 and tinted[2] == 1)
+local r, g, b = ns.Marks.Color("vendor")
+suite.check("the next mark is back to its own colour", tinted[1] == r and tinted[2] == g and tinted[3] == b)
 
 -- 4.
 Verdicts:SetChoice(901, "sell")

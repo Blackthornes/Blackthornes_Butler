@@ -52,11 +52,12 @@ local tinted
 texture.SetTexture = function(t, path) t._path = path end
 texture.SetVertexColor = function(_, r, g, b) tinted = { r, g, b } end
 ns.BagWindow.ShowMark(texture, "keep")
-suite.check("drawn as the game's lock", texture._path == ns.BagWindow.LOCK, texture._path)
-local r, g, b = ns.Theme.Unpack("accent")
+suite.check("drawn as Butler's own padlock", texture._path == ns.Marks.TEXTURE, texture._path)
+local r, g, b = ns.Theme.Unpack("accentHi")
 suite.check("tinted gold", tinted and tinted[1] == r and tinted[2] == g and tinted[3] == b)
 ns.BagWindow.ShowMark(texture, "vendor")
-suite.check("the next mark is back to its own colour", tinted[1] == 1 and tinted[2] == 1 and tinted[3] == 1)
+r, g, b = ns.Marks.Color("vendor")
+suite.check("the next mark is back to its own colour", tinted[1] == r and tinted[2] == g and tinted[3] == b)
 
 Verdicts:SetChoice(801, nil)
 ns.KeepHere:Set(802, 0)

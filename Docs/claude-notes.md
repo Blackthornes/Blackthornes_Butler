@@ -3256,8 +3256,8 @@ draws (`BagWindow.ShowMark`, `BagWindow.MARK_ORDER`, from
   `BagView:Marks` when `Verdicts:Choice` is "keep" or
   `KeepHere:Effective` has a count. Never for items Butler keeps on its
   own (quest items, gear sets, no vendor value): that is most of a bag.
-  Drawn with `BagWindow.LOCK` (the game's lock, as the Bank window uses),
-  desaturated and tinted `accent`. Tested in `tools/test_keepmark.lua`.
+  Drawn with Butler's own padlock in gold, the shape the Bank window's shut
+  slots wear in grey. Tested in `tools/test_keepmark.lua`.
 - Only the game's bag frames and Butler Bags get marks. Other bag addons
   get none.
 - A bag addon that draws its own squares and offers a public corner hook
@@ -4671,7 +4671,7 @@ The owner approved the mockups and the new words. Shared files copied as they ar
 - **Butler's own parts** live in `UI/ButlerGlass.lua` (after `UI/GlassLook.lua` in the TOC; every function does nothing outside glass) and `UI/ButlerTabs.lua`:
   - The Butler, Bags and Bank windows name themselves in gold beside the small emblem (`ButlerTabs.DressOptions`, the shared `nameBeside`). The tabs run along the top row past the name (`ButlerTabs.Clear`, `TOP_Y`), Settings last, clear of the Bags button (`UI:TopRightRoom`) and the gems (`Glass.GemRoom`). The window grows by `ButlerTabs.TOP_BAND` (`ButlerTabs.Band()`); the Bags window's `BagWindow:Height()` counts it for the grip. Docked in the one window the tabs sit at `DOCKED_X`.
   - Money: `Items.GlassCoins` (coin pictures, coins of nothing left out, nothing is "0" and a copper coin). Chat lines keep the coin pictures, as the other addons' chat lines do (2026-12-21, `tools/test_chatcoins.lua`).
-  - Headings are Title Case one size up (`HeadWords`, `HeadingSize`) with a chevron where a group folds (`Media/Frame/chevron_*.tga`, from `tools/make_chevron_art.py`). Item Type words are Title Case (`BagView.TypeWord`).
+  - Headings are Title Case one size up (`HeadWords`, `HeadingSize`) with the family's open and shut mark (`HouseKit.FoldMark`). Item Type words are Title Case (`BagView.TypeWord`).
   - Slots get four 1 px lines inside the square (`SlotEdge`): rarity color from green up, else `border`. Bags' filter buttons are Bronze Plate (`Chip`). The grip sits inside the corner (`InnerGrip`) and the foot keeps `FOOT_ROOM` clear. Gold Goals rows are `GLASS_EXTRA` (4) taller. Set Up Butler drops its line under the name for a gold line under the top row.
   - Shared with the other addons and changed here first: `UI/TravelCard.lua` (the step box's glass body, the close gem inside its corner, the step line "Step 2 of 4, about 6 minutes" with the keys "about 1 minute", "about %d minutes", "%s, %s") and `UI/WayArrow.lua` (the pill's glass body; "arrived" and "faint copy" tint its rim). Copy both to the others word for word.
 - **Tests:** `tools/test_butlerglass.lua` (Butler's parts), `tools/test_glassdefault.lua` (the card and Window Style). `tools/testenv.lua` sets Gold Frame and keeps the card shut, so other suites test the house look.
@@ -4875,6 +4875,21 @@ restarted since the art came.
   20) asks for the padlock again after it sizes the gem.
 - **`UpgradeArrow`:** better gear, or a gain. Never use it for a sorted
   column, and never use the sort triangle for a gain.
+- **Open and shut** is one mark in all five: the family's bar in gold while
+  open, the same bar stood across it while shut (`HouseKit.FoldMark(parent,
+  colorKey)`: a 14 across frame with `:SetFolded(folded)`, nil without the
+  art). Every heading or row that folds uses it. A side panel's or a strip's
+  arrow, which slides something out, is a chevron, not this.
+- **A typed "+", "-" or "x" on a button** is drawn by `HouseKit.Sign`, which
+  `Widgets.CreateButton` and the search box's clear x call. The label stays
+  and holds the spot and color; give it another word and the word shows. So a
+  new button still types the sign, and never measures the label for one.
+- **`MarkSearch`** is every search box's glass (`HouseKit.SearchArt`), from
+  the same numbers as Blackthornes UI's. **`MarkCheck`** marks a picked line
+  in the right-click menu (`UI/RowMenu.lua`). A done check in words is the
+  travel arrow's `Media/Arrow/Check`, never the game's.
+- **`UpgradeBadge`** is `UpgradeArrow` in a dark edge, for an item's icon
+  (`HouseKit.UpgradeBadge(texture, colorKey)`; false without the art).
 - **See-Through in the gold look:** a button beside the gold lock and fold
   gems is a gold gem too (`HouseKit.SeeMark(round, size, { gem = true })`,
   `HouseKit.LightSee` for the mouse), its ring and half in their dark ink.
@@ -4883,13 +4898,18 @@ restarted since the art came.
   (`round.seeGem`).
 - **Tests:** `tools/test_iconfixes.lua` pins the new pictures, the old names
   and each fallback; `tools/test_gemmarks.lua` the gems.
-- The Pick button at the mailbox wears `ChevronDown` in gold; the glass
-  headings' `chevron_down` and `chevron_right` (`tools/make_chevron_art.py`)
-  are the same two shapes.
+- The Pick button at the mailbox wears `ChevronDown` in gold. The main
+  list's headings and Gold Goals wear `FoldMark` in every look.
+- **Bag squares** (`BagWindow.ShowMark`, `BagWindow.OWN_MARKS`) wear Butler's
+  own marks through `Marks.Draw(texture, kind, r, g, b)`: quest, better gear,
+  mail, vendor, a check for a goal or a craft, and the lock in `accentHi` for
+  Keep. The backup swords are still the game's. The bank's shut slots wear
+  the same lock in `muted`.
 - **Butler's own marks** (`tools/make_mark_art.py`, `Marks.tga`): every cell
   is a filled shape, its parts 4 units of 32 or wider and its cuts about 3
   (one pixel at 12 across on a small screen). Before, some were thin
-  outlines. The cells, their order, colors and sizes are the same. The coin's
+  outlines. The cells, their order, colors and sizes are the same; `check`, cell 14,
+  came after. The coin's
   line is thinner than the other cuts: a wide one made a target of it. The
   upgrade cell is the family's `UpgradeArrow`.
   `tools/test_marks.lua` counts each cell's white pixels.

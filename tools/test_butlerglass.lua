@@ -106,8 +106,8 @@ local ok, err = pcall(function()
     label.SetFont = function(_, _, s) size = s end
     G.HeadingSize(label)
     check("one size up", size == 13, size)
-    local fold = env.Stub()
-    check("a chevron where it folds", G.Chevron(fold, true, UIParent) ~= false)
+    G.PlainRow(label)
+    check("a row that is no heading now is back to its own size", size == 12, size)
     check("Item Type words are Title Case", ns.BagView.TypeWord("trade") ~= nil
         and not tostring(ns.BagView.TypeWord("trade")):find("^%u%u"), ns.BagView.TypeWord("trade"))
 

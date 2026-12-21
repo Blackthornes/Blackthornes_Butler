@@ -1298,8 +1298,12 @@ local MARK_ORDER = { "quest", "upgrade", "backup", "goal", "craft", "mail", "ven
 -- bag squares wear them (2026-11-27).
 BagWindow.SWORDS = "Interface\\WorldStateFrame\\CombatSwords"
 BagWindow.SWORDS_COLOR = { 0.43, 0.7, 1 }
---- Items the player marked Keep: the game's lock, tinted gold (2026-12-04).
-BagWindow.LOCK = "Interface\\PetBattles\\PetBattle-LockIcon"
+-- The rest wear Butler's own marks: each kind here, and its kind in
+-- UI/Marks.lua.
+BagWindow.OWN_MARKS = {
+    quest = "quest", upgrade = "upgrade", goal = "needed", craft = "needed",
+    mail = "mail", vendor = "vendor", keep = "keep",
+}
 
 local ShowMark
 -- The game's own bag squares wear the same marks (UI/BagMarks.lua).
@@ -1316,26 +1320,10 @@ function ShowMark(texture, kind)
         pcall(texture.SetDesaturated, texture, true)
         pcall(texture.SetVertexColor, texture, c[1], c[2], c[3])
     elseif kind == "keep" then
-        texture:SetTexture(BagWindow.LOCK)
-        texture:SetTexCoord(0, 1, 0, 1)
-        pcall(texture.SetDesaturated, texture, true)
-        pcall(texture.SetVertexColor, texture, Theme.Unpack("accent"))
-    elseif kind == "upgrade" then
-        local ok = texture.SetAtlas and pcall(texture.SetAtlas, texture, "bags-greenarrow")
-        if not ok then
-            texture:SetTexture("Interface\\Buttons\\UI-MicroStream-Green")
-            texture:SetTexCoord(0, 1, 1, 0)
-        end
+        -- An item the player marked Keep: the lock in gold (2026-12-04).
+        ns.Marks.Draw(texture, "keep", Theme.Unpack("accentHi"))
     else
-        texture:SetTexCoord(0, 1, 0, 1)
-        local files = {
-            vendor = "Interface\\MoneyFrame\\UI-GoldIcon",
-            mail = "Interface\\Minimap\\Tracking\\Mailbox",
-            goal = "Interface\\RaidFrame\\ReadyCheck-Ready",
-            craft = "Interface\\RaidFrame\\ReadyCheck-Ready",
-            quest = "Interface\\GossipFrame\\AvailableQuestIcon",
-        }
-        texture:SetTexture(files[kind])
+        ns.Marks.Draw(texture, BagWindow.OWN_MARKS[kind])
     end
     texture:Show()
 end

@@ -14,9 +14,6 @@ local _, ns = ...
 local ButlerGlass = {}
 ns.ButlerGlass = ButlerGlass
 
--- The fold chevrons are Butler's own art (tools/make_chevron_art.py).
-ButlerGlass.MEDIA = [[Interface\AddOns\Blackthornes_Butler\Media\Frame\]]
-ButlerGlass.CHEVRON = 10
 -- How far in from the window's corner the grip's middle sits.
 ButlerGlass.GRIP_IN = 4
 
@@ -77,35 +74,8 @@ function ButlerGlass.HeadingSize(label)
     pcall(label.SetFont, label, Theme.Font(), height + 1, "")
 end
 
---- The gold chevron in place of the "-" and "+" a heading folds with:
---- down while open, right while folded. `fold` is the label that held the
---- mark, `parent` the frame it sits on. Returns true when it drew one.
-function ButlerGlass.Chevron(fold, folded, parent)
-    if type(fold) ~= "table" or not ButlerGlass.On() then return false end
-    fold:SetText("")
-    local chevron = rawget(fold, "glassChevron")
-    if not chevron then
-        if type(parent) ~= "table" and type(fold.GetParent) == "function" then
-            local ok, found = pcall(fold.GetParent, fold)
-            parent = ok and found or nil
-        end
-        if type(parent) ~= "table" then return false end
-        chevron = parent:CreateTexture(nil, "ARTWORK")
-        chevron:SetSize(ButlerGlass.CHEVRON, ButlerGlass.CHEVRON)
-        chevron:SetPoint("CENTER", fold, "CENTER", 0, 0)
-        fold.glassChevron = chevron
-    end
-    chevron:SetTexture(ButlerGlass.MEDIA .. (folded and "chevron_right" or "chevron_down"))
-    chevron:SetVertexColor(Color("accent"))
-    chevron:Show()
-    return true
-end
-
---- A reused row that is not a heading now: no chevron, its words back to
---- their own size.
-function ButlerGlass.PlainRow(fold, label)
-    local chevron = type(fold) == "table" and rawget(fold, "glassChevron")
-    if chevron then chevron:Hide() end
+--- A reused row that is not a heading now: its words back to their own size.
+function ButlerGlass.PlainRow(label)
     local base = type(label) == "table" and rawget(label, "glassFont")
     if base then pcall(label.SetFont, label, base[1], base[2], base[3] or "") end
 end

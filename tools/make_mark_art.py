@@ -176,13 +176,22 @@ def never(x, y):
     return ring(16, 16, 12 - STROKE, 12, x, y) | bar
 
 
+def check(x, y):
+    """The gem marks' MarkCheck, the same numbers a third bigger."""
+    k = CELL / 24.0
+    points = [(4.4 * k, 12.4 * k), (9.7 * k, 17.7 * k), (19.8 * k, 6.1 * k)]
+    marks = [segment(*a, *b, STROKE, x, y) for a, b in zip(points, points[1:])]
+    return marks[0] | marks[1] | disc(*points[0], STROKE / 2, x, y) | disc(*points[1], STROKE / 2, x, y) \
+        | disc(*points[2], STROKE / 2, x, y)
+
+
 # The order is the sheet's, left to right then down; UI/Marks.lua's CELLS
 # keeps the same order.
 MARKS = [
     ("coin", coin), ("letter", letter), ("lock", lock), ("star", star),
     ("bank", bank), ("upgrade", upgrade), ("look", look), ("tag", tag),
     ("hourglass", hourglass), ("quest", quest), ("door", door), ("anvil", anvil),
-    ("paw", paw), ("never", never),
+    ("paw", paw), ("never", never), ("check", check),
 ]
 
 
