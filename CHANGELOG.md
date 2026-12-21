@@ -9,10 +9,9 @@ the top; a release is refused if its version has no section here.
 For WoW: Forever (interface 16001). Restart the game fully after updating.
 
 - **Look.** The marks on the round window buttons (close, fold, swap) are drawn in one matching style, and read better over a bright world.
-- **Look.** Butler's marks on your bags are all filled shapes now, and easier to tell apart. The dungeon mark is a shut door.
+- **Look.** Butler's marks on your bags are all filled shapes now, and easier to tell apart.
 - **Look.** Butler's own bag and bank windows use the same marks.
-- **Look.** Drop-down arrows, the search box, and lists that open and shut have new marks to match.
-- **Fix.** In the Blizzard window style, a check box you can't use is greyed out.
+- **Look.** Drop-down arrows, the search box, right-click menus, and lists that open and shut have new marks to match.
 
 ## 1.41.3
 
