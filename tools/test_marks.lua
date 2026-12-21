@@ -7,6 +7,9 @@
 --      corner, with no "x20" after the name.
 --   3. A row drawn again as something else loses the mark, ring and count.
 --   4. Every verdict Butler groups by has a mark.
+--   5. The sheet keeps its size and its cells (2026-12-21): a filled mark in
+--      each of the 14 in Marks.CELLS, none so light it reads as an outline
+--      beside the others, and nothing drawn over a cell's edge.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("marks")
@@ -46,6 +49,46 @@ suite.check("a heading drops the ring and count",
 for _, verdict in ipairs(ns.Verdicts.ORDER) do
     local kind = UI.MARK_FOR[verdict]
     suite.check("a mark for " .. verdict, kind and Marks.KINDS[kind] and true or false)
+end
+
+-- 5.
+do
+    local file = io.open(lfs_cwd .. "/Media/Marks/Marks.tga", "rb")
+    local data = file and file:read("*a") or ""
+    if file then file:close() end
+    local width = #data > 18 and data:byte(13) + data:byte(14) * 256 or 0
+    local height = #data > 18 and data:byte(15) + data:byte(16) * 256 or 0
+    suite.check("the sheet is 128 by 128", width == 128 and height == 128 and #data >= 18 + 128 * 128 * 4)
+    -- Solid pixels are white, the dark edge is not: count the white ones.
+    local function At(x, y)
+        local at = 18 + ((height - 1 - y) * width + x) * 4
+        return data:byte(at + 1), data:byte(at + 4)
+    end
+    local light, spill, empty = {}, {}, 0
+    for index = 0, 15 do
+        local left, top = index % 4 * 32, math.floor(index / 4) * 32
+        local white, rim = 0, 0
+        for y = 0, 31 do
+            for x = 0, 31 do
+                local blue, alpha = At(left + x, top + y)
+                if alpha > 127 and blue > 127 then
+                    white = white + 1
+                    if x == 0 or y == 0 or x == 31 or y == 31 then rim = rim + 1 end
+                end
+            end
+        end
+        if white == 0 then empty = empty + 1 end
+        for name, cell in pairs(Marks.CELLS) do
+            if cell == index then
+                -- "!" is thin by shape.
+                if white < (name == "quest" and 120 or 180) then light[#light + 1] = name .. " " .. white end
+                if rim > 0 then spill[#spill + 1] = name end
+            end
+        end
+    end
+    suite.check("every mark is a filled shape", #light == 0, table.concat(light, ", "))
+    suite.check("none reaches its cell's edge", #spill == 0, table.concat(spill, ", "))
+    suite.check("two cells stay empty", empty == 2, empty)
 end
 
 suite.done()
