@@ -1922,13 +1922,19 @@ function UI:BuildMenu()
     menu:SetFrameLevel(50)
     menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
-    -- A thin gold rim round dark glass, the house menu (UI audit #8).
-    Theme.Fill(menu, "well")
+    -- A thin gold rim round dark glass, the house menu (UI audit #8). The
+    -- back is a window's solid fill, as the mail picker's is: "well" is a
+    -- see-through tint in the glass look, and the bag showed through it.
+    Theme.Fill(menu, "window")
     Theme.Border(menu, "accent")
-    local inner = CreateFrame("Frame", nil, menu)
-    inner:SetPoint("TOPLEFT", 1, -1)
-    inner:SetPoint("BOTTOMRIGHT", -1, 1)
-    Theme.Border(inner, "metal", 0.8)
+    -- The inner metal line; the glass body has its own rim, and a square
+    -- line would poke out at its cut corners.
+    if not rawget(menu, "glassBody") then
+        local inner = CreateFrame("Frame", nil, menu)
+        inner:SetPoint("TOPLEFT", 1, -1)
+        inner:SetPoint("BOTTOMRIGHT", -1, 1)
+        Theme.Border(inner, "metal", 0.8)
+    end
 
     menu.title = Theme.CreateLabel(menu, "small", "accent")
     menu.title:SetPoint("TOPLEFT", 8, -8)
@@ -2507,12 +2513,17 @@ function UI:BuildSpellMenu()
     menu:SetFrameLevel(50)
     menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
-    Theme.Fill(menu, "well")
+    -- Solid, as the item menu is.
+    Theme.Fill(menu, "window")
     Theme.Border(menu, "accent")
-    local inner = CreateFrame("Frame", nil, menu)
-    inner:SetPoint("TOPLEFT", 1, -1)
-    inner:SetPoint("BOTTOMRIGHT", -1, 1)
-    Theme.Border(inner, "metal", 0.8)
+    -- The inner metal line; the glass body has its own rim, and a square
+    -- line would poke out at its cut corners.
+    if not rawget(menu, "glassBody") then
+        local inner = CreateFrame("Frame", nil, menu)
+        inner:SetPoint("TOPLEFT", 1, -1)
+        inner:SetPoint("BOTTOMRIGHT", -1, 1)
+        Theme.Border(inner, "metal", 0.8)
+    end
     menu.title = Theme.CreateLabel(menu, "small", "accent")
     menu.title:SetPoint("TOPLEFT", 8, -8)
     menu.title:SetPoint("TOPRIGHT", -8, -8)
