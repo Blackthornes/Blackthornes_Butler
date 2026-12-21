@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.41.3
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** In the glass look, money in Butler's chat lines shows coin pictures again, the same as in the other addons.
+
 ## 1.41.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
