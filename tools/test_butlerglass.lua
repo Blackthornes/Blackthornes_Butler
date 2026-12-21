@@ -96,8 +96,6 @@ local ok, err = pcall(function()
         and not text:find("coin_copper", 1, true), text)
     local zero = Items.FormatMoney(0)
     check("nothing is 0 with a copper coin", zero:find("0", 1, true) and zero:find("coin_copper", 1, true), zero)
-    local chat = Items.CoinWords(Items.FormatMoney(59300))
-    check("a chat line gets letters back", not chat:find("|T", 1, true) and chat:find(ns.Items.FormatMoney and "93", 1, true), chat)
 
     -- 4. Headings.
     local G = ns.ButlerGlass

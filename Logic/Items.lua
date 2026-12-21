@@ -388,19 +388,6 @@ function Items.GlassCoins(amount)
     return "|cffffffff0" .. coin .. "|r"
 end
 
--- The coin letters chat shows in place of glass coin pictures.
-local COIN_LETTERS = { gold = GOLD, silver = SILVER, copper = COPPER }
-
---- A line for the chat frame: glass coin pictures back to the coloured
---- letters chat lines have always had ("5s 93c"), so money reads the same
---- in chat whatever the look.
-function Items.CoinWords(text)
-    if type(text) ~= "string" or not text:find("coin_", 1, true) then return text end
-    return (text:gsub("|T[^|]*[\\/]coin_(%a+)[^|]*|t", function(kind)
-        return COIN_LETTERS[kind] or ""
-    end))
-end
-
 -- The game's own coin icons, sized to the text around them.
 Items.COIN_ICONS = {
     gold = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t",
