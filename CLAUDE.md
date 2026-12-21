@@ -30,7 +30,7 @@ Every feature history, call list and sister note is there (about 135 KB,
 never read whole). List its sections with `grep -n '^## ' Docs/claude-notes.md`
 and read the one you need. Add new feature notes there, not here. **Before
 you change any saved key, global, call between addons or shared file, read
-its section first** (`What Butler calls`, `How Butler talks to the other
+its section first** (`How Butler talks to the other
 four`, `The one window`, `The shared minimap button` and the like): those
 calls must stay stable and are changed in both repos together.
 
@@ -78,12 +78,11 @@ that touches one.
   `muteSoundsAt` (never rename).
 - **Window spots.** Windows remember where they were dragged
   (`SharedWindow.KeepSpot(frame, key)`, `windowSpots`,
-  `oneWindowDockSpots`, `foldedWindows`; never rename). `UI/SharedWindow.lua` is
-  FILE_VERSION 20 (stays on screen, stays shut after a close on leaving, the round button, the swap gem, Butler at the vendor, vendor pop-ups on top, shelves, dock places, All Addons gear, no placing mid-drag) and
-  `UI/WhatsNew.lua` FILE_VERSION 8.
+  `oneWindowDockSpots`, `foldedWindows`; never rename). `UI/SharedWindow.lua`
+  does this (stays on screen, stays shut after a close on leaving, the round button, the swap gem, Butler at the vendor, vendor pop-ups on top, shelves, dock places, All Addons gear, no placing mid-drag).
 - **Writing for players.** Plain, warm, sixth grade. Short sentences. No
-  hype, no filler, no em-dashes, no questions to the reader. deDE changes
-  with the English, in the "du" voice. `About.NOTE` is the owner's own.
+  hype, no filler, no em-dashes, no questions to the reader. All six
+  languages change together, deDE in the "du" voice. `About.NOTE` is the owner's own.
   A hover says only what the player needs: no second sentence that
   restates the first or says why (the owner, 2026-12-03).
   Cut taglines, helper text and secondary labels. If a screen needs them
@@ -210,6 +209,23 @@ These hold for every job in every addon, so a brief need not repeat them
   Español, Русский and 简体中文.
 - **Big features start switched off.** Never change a player's settings,
   overwrite saved data, rename a saved variable or delete an item.
+- **Test once, then all once** (the owner, 2026-12-21): run the tests for
+  what you changed once, then the full suite once at the end. After a
+  failure, run only what failed until it is fixed. Check hard bugs and risky
+  changes as much as they need. The fresh review above stays.
+- **Do what was asked** (the owner, 2026-12-21). List other ideas at the end
+  instead of building them.
+- **Effort** (the owner, 2026-12-21, on trial): small fixes start at Medium;
+  go higher if that falls short. Visual work stays at High or better, and
+  all Blackthornes UI work, small fixes too, at Extra High.
+- **A marked-up screenshot** (the owner, 2026-12-21): whatever is not marked
+  stays as it was.
+- **Speed work** (the owner, 2026-12-21): measure first and fix the biggest
+  cause. Keep the change only if it is clearly faster and all tests pass.
+  Show the times before and after.
+- **The art review panel gets at most two rounds** (the owner, 2026-12-21,
+  on trial). If a design still does not pass, show the owner what is left
+  instead of running more rounds.
 - **Commit and push each step,** so a new session can pick up from the
   branch.
 
