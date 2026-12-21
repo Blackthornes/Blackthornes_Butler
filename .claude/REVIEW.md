@@ -33,7 +33,7 @@ found" when nothing is found.
 ## Butler in particular
 
 - Butler moves real items and gold. Selling, mailing, destroying or banking the wrong item, or an item the player chose to keep, is the worst bug here. So is an errand aimed at the character playing (`Errands:IsMe`).
-- Every call listed under "What Butler calls" in Docs/claude-notes.md keeps its name and shape.
+- Every call listed under "How Butler talks to the other four" in Docs/claude-notes.md keeps its name and shape.
 
 ## Rules a diff can break
 
