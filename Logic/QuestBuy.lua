@@ -36,6 +36,8 @@ local Items = ns.Items
 QuestBuy.QUOTE_WAIT = 10
 -- How long Pay waits for the game to say the buy went through.
 QuestBuy.BUY_WAIT = 15
+-- How long after a mailbox shuts the quest log can still be catching up.
+QuestBuy.MAIL_LAG = 5
 -- How long after Pay an answer still counts once the wait was given up.
 QuestBuy.LATE = 60
 
@@ -111,21 +113,28 @@ local function Note(itemID)
     return note, math.floor(count), have
 end
 
---- How many of an item were bought and have not reached the quest yet, and
---- how many were bought. `item` is what the quest log says of it: as the
---- mail is opened, or as more are found in the world, `have` goes up.
+--- At a mailbox, or only just gone from it (the quest log is read a moment
+--- after the bags fill).
+function QuestBuy:AtMail()
+    if ns.Errands and ns.Errands.mailOpen then return true end
+    return self.leftMail ~= nil and Now() - self.leftMail < QuestBuy.MAIL_LAG
+end
+
+--- How many of an item were bought and are still in the mail, and how many
+--- were bought. `item` is what the quest log says of it: at a mailbox,
+--- `have` going up is the mail being opened. Anywhere else it is loot, or
+--- items put in the bank coming back, and the mail is as it was.
 function QuestBuy:Coming(item)
     local note, count, before = Note(item.itemID)
     if not note then return 0 end
-    return math.max(0, count - math.max(0, item.have - before)), tonumber(note.bought) or count
+    if self:AtMail() then count = math.max(0, count - math.max(0, item.have - before)) end
+    return count, tonumber(note.bought) or count
 end
 
 --- The quest log was read (Quests:Read): each note keeps what is still on
 --- its way. It goes once all came or the quests have enough. An item the
---- log doesn't name keeps its note, since names load late, and nothing is
---- counted before the bags were read at login.
+--- log doesn't name keeps its note, since names load late.
 function QuestBuy:LogRead(byItem)
-    if not ns.Bags or (ns.Bags.version or 0) == 0 then return end
     local notes = Bought()
     for itemID in pairs(notes) do
         local item, note = byItem[itemID], Note(itemID)
@@ -227,9 +236,8 @@ function QuestBuy:Cancel()
     if not pending then return end
     self.pending = nil
     -- Paid for: the game may still say it went through.
-    if pending.phase == "buying" then
-        self.late = pending
-    else
+    if pending.paid then self.late = pending end
+    if pending.phase ~= "buying" then
         pcall(function()
             local cancel = Items.Resolve("C_AuctionHouse.CancelCommoditiesPurchase")
             if cancel then cancel() end
@@ -286,7 +294,7 @@ function QuestBuy:Pay(pending)
         ns.Print(L.Format("Couldn't buy %s. Try again.", ns.Jobs.ItemName(pending.itemID)))
         return
     end
-    pending.phase = "buying"
+    pending.phase, pending.paid = "buying", true
     pending.at = Now()
     Moved()
     After(QuestBuy.BUY_WAIT, function()
@@ -328,7 +336,7 @@ end
 function QuestBuy:TakePaid()
     local pending, late = self.pending, self.late
     self.late = nil
-    if pending and (pending.phase == "buying" or not late) then
+    if pending and pending.paid then
         self.pending = nil
         return pending
     end
@@ -338,7 +346,14 @@ end
 
 function QuestBuy:Succeeded()
     local pending = self:TakePaid()
-    if not pending then return end
+    if not pending then
+        -- A buy made in another window: the price asked for here is gone.
+        if self.pending then
+            self.pending = nil
+            Moved()
+        end
+        return
+    end
     ns.Print(L.Format("Bought %d %s.", pending.count, ns.Jobs.ItemName(pending.itemID)))
     -- It comes by mail, so the quest log goes on asking for it.
     local quest = ns.Quests and ns.Quests:For(pending.itemID)
@@ -349,8 +364,9 @@ function QuestBuy:Succeeded()
 end
 
 function QuestBuy:Failed()
-    local pending = self:TakePaid()
+    local pending = self:TakePaid() or self.pending
     if not pending then return end
+    self.pending = nil
     Moved()
     ns.Print(L.Format("Couldn't buy %s. Try again.", ns.Jobs.ItemName(pending.itemID)))
 end
@@ -360,6 +376,7 @@ function QuestBuy:OnEnable()
     ns.RegisterEvent(self, "COMMODITY_PRICE_UNAVAILABLE", function() QuestBuy:Unavailable() end)
     ns.RegisterEvent(self, "COMMODITY_PURCHASE_SUCCEEDED", function() QuestBuy:Succeeded() end)
     ns.RegisterEvent(self, "COMMODITY_PURCHASE_FAILED", function() QuestBuy:Failed() end)
+    ns.RegisterEvent(self, "MAIL_CLOSED", function() QuestBuy.leftMail = Now() end)
     ns.RegisterEvent(self, "AUCTION_HOUSE_CLOSED", function() QuestBuy:Cancel() end)
 end
 

@@ -275,14 +275,34 @@ log[2] = { title = "Murloc Soup", questID = 39, objectives = {
 Quests:Stale()
 RunTimers()
 suite.check("the second quest's 3 are offered", RowFor(730).item.count == 3 and not RowFor(730).item.bought)
+env.Fire("MAIL_SHOW")
 log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 8, true
 Quests:Stale()
 RunTimers()
+env.Fire("MAIL_CLOSED")
+QuestBuy.leftMail = nil
 suite.check("and still are once the mail is opened", RowFor(730).item.count == 3 and not RowFor(730).item.bought)
 log[2] = nil
 log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 3, false
 Quests:Stale()
 RunTimers()
+
+-- The 3 carried go in the bank and come back: the mail is as it was.
+BuyFirst()
+for _, have in ipairs({ 0, 3 }) do
+    log[1].objectives[1].numFulfilled = have
+    Quests:Stale()
+    RunTimers()
+end
+suite.check("a trip to the bank is not the mail", RowFor(730).item.bought == 5, RowFor(730).item.count)
+ns.charDB.questBought[730] = nil
+
+-- Buy without Pay, then something else bought in another window.
+UI.RowAction(RowFor(730))
+env.Fire("COMMODITY_PRICE_UPDATED", 250, 1250)
+env.Fire("COMMODITY_PURCHASE_SUCCEEDED")
+suite.check("a buy never paid for is not written down", ns.charDB.questBought[730] == nil
+    and not RowFor(730).item.bought and QuestBuy.pending == nil)
 
 -- An objective whose name has not loaded forgets nothing.
 BuyFirst()

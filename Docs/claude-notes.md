@@ -1227,7 +1227,8 @@ until then, so each buy is noted per character in `questBought`
 `QuestBuy:Coming` says how many are still on their way, `Quests:ToBuy`
 takes them off, and the item's row says they are in the mail, with no
 button. Each log read (`QuestBuy:LogRead`) brings the note up to date; it
-goes once all came, once the quests have enough, or after 30 days. An
+counts what reaches the quest at a mailbox (`QuestBuy:AtMail`) and goes
+once all came, once the quests have enough, or after 30 days. An
 item the log doesn't name keeps its note, since names load late.
 
 ## Class training
