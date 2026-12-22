@@ -4,6 +4,31 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.42.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Take From Bank:** Butler Bank has one button that takes out everything that should leave the bank.
+- **Restock:** At the bank, a Restock row has a Take button when the bank holds some of what is short.
+- **Bank Alt:** You can pick a bank alt for each realm and side.
+- **Butler Bags:** The search box names what it looks in on each tab, and says when nothing matches.
+- **Speed:** Butler uses less memory and does less work when your bags change.
+- **Fix.** Buy Quest Items no longer offers the same item again while the first ones are in the mail.
+- **Fix.** The price in a Buy Quest Items row no longer sits under the Buy button.
+- **Fix.** Buy Quest Items shows the price for all you need.
+- **Fix.** Extra pet food stays with you when the bank alt is on another realm or side.
+- **Fix.** A Pet Food rule of Bank or Sell leaves what this character's craft queue needs.
+- **Fix.** Gear on the Always Bank list stays in the bank, even when it is an upgrade.
+- **Fix.** The Right Now card follows the bank when Butler is already open.
+- **Fix.** A restock ask ends once it is mailed, and its row names the character you asked.
+- **Fix.** Right Now steps show a coin, a letter or a bank.
+- **Fix.** In the glass look, Group By sits beside the search box in Butler Bags.
+- **Fix.** Turning Butler Bank off at the banker gives back the game's bank, still open.
+- **Fix.** The Everyone tab's hover lists each count once, always with a name.
+- **Fix.** A filled mail you change before Send is saved for the character it went to, with what was in it.
+- **Fix.** Bags Full says Pick Up: and Throw Away:, and fits its height to its words.
+- **Fix.** In the glass look, notes that float at the top of the screen, like "You have mail that runs out in 1 day.", have a dark back.
+
 ## 1.41.4
 
 For WoW: Forever (interface 16001). Restart the game fully after updating.
