@@ -460,6 +460,8 @@ function Page.keep(kit)
         copy:SyncKeepHere()
     end)
     controls.keepRemove = remove
+    kit:Switch(L["Count the Bank:"], L["What this character has in the bank counts toward the number."],
+        function() return ns.KeepHere:CountsBank() end, function(on) ns.KeepHere:SetCountsBank(on) end)
     kit:Switch(L["Don't Craft With Kept Items:"],
         L["Your crafts won't use what you keep on this character. Needs Blackthornes Tradeskills."],
         function() return ns.KeepHere:OutOfCrafts() end, function(on) ns.KeepHere:SetOutOfCrafts(on) end)

@@ -1,7 +1,7 @@
 -- Tradeskills' Keep on Hand holds copies from Butler too (a player set
 -- Keep on Hand on a recipe and Butler still mailed the items off,
 -- 2026-12-08). Butler reads _G.BlackthornesTS.KeepOnHand:Here(itemID)
--- inside a pcall, through KeepHere.FromTradeskills, so the copies it
+-- inside a pcall, through KeepHere:Effective, so the copies it
 -- names stay on this character and only the rest get Butler's verdict.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")

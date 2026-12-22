@@ -1609,6 +1609,7 @@ L["Below this, sell to the vendor."] = "Ниже — продай торговц
 L["Characters with more mail gold to ones with less. 0 turns it off."] = "Персонажи с большим золотом шлют его тем, у кого меньше. 0 отключает."
 L["Class spells, profession training and riding."] = "Классовые заклинания, обучение профессиям и верховая езда."
 L["Count the Bank:"] = "Считать банк:"
+L["What this character has in the bank counts toward the number."] = "То, что лежит в банке этого персонажа, входит в это число."
 L["Count the Mail:"] = "Считать почту:"
 L["Disenchanting"] = "Распыление"
 L["Don't Craft With Kept Items:"] = "Не тратить отложенное:"

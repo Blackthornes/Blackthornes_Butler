@@ -350,8 +350,19 @@ function Verdicts:PricesMoved()
     return true
 end
 
+--- The bank count of an item with a Keep on This Character number moved
+--- (BagView:KeepBank): judge again.
+function Verdicts:BankMoved()
+    local moves = ns.BagView and ns.BagView.bankMoves or 0
+    if moves == (self.bankSeen or 0) then return false end
+    self.bankSeen = moves
+    self.version = self.version + 1
+    return true
+end
+
 function Verdicts:Judge(entry, noAlt, pastKeep, pastWear)
     self:PricesMoved()
+    self:BankMoved()
     if memoVersion ~= self.version then
         memo, memoVersion = {}, self.version
     end
@@ -679,15 +690,31 @@ end
 -- judges the rest again past this rule.
 function STEPS.keepHere(self, c)
     if c.pastKeep or not ns.KeepHere then return nil end
-    local count, listName, across = ns.KeepHere:Effective(c.itemID)
-    if not count then return nil end
+    local count, listName, across, shown = ns.KeepHere:Effective(c.itemID)
+    local whole = ns.KeepHere:Whole(c.itemID)
+    if not whole then return nil end
     -- Pets' Food to Keep keeps its own number of this food: a smaller
     -- number here leaves it to Pets, so the copies past this one are not
     -- mailed as extra pet food (bug hunt 2026-12-15).
-    if not ns.KeepHere.IsAll(count) then
+    if not ns.KeepHere.IsAll(whole) then
         local pets = c.said and c.said.pets or Sisters:Ask("pets", c.entry)
         local _, _, _, extra = self:KeptPetFood({ pets = pets }, c.entry, false)
-        if extra and extra.keepHere and extra.keepHere >= count then return nil end
+        if extra and extra.keepHere and extra.keepHere >= (count or 0) then return nil end
+    end
+    -- The bank holds some of the number (Count the Bank), so fewer copies
+    -- here are kept. Copies that would only go to the bank stay: the number
+    -- then keeps that many in the bags, as it always has, or each visit
+    -- would bank the last of them.
+    if whole > (count or 0) then
+        local verdict, reason, unit, final, extra = self:Decide(c.entry, c.noAlt, true, c.pastWear)
+        if verdict == "bank" then
+            count, listName, across = ns.KeepHere:Whole(c.itemID)
+            shown = nil
+        elseif not count then
+            -- All of it is in the bank: these copies are past the number,
+            -- judged from the top as Groups does, whatever the rule order.
+            return verdict, reason, unit, final, extra
+        end
     end
     if across then
         if ns.KeepHere.IsAll(count) then
@@ -701,7 +728,8 @@ function STEPS.keepHere(self, c)
     if ns.KeepHere.IsAll(count) then
         return "keep", L["Keeping all on this character"], nil, true, { keepHere = count }
     end
-    return "keep", L.Format("Keeping %d on this character", count), nil, true, { keepHere = count }
+    return "keep", L.Format("Keeping %d on this character", shown or count), nil, true,
+        { keepHere = count, shown = shown }
 end
 
 function STEPS.keepList(self, c)
@@ -792,7 +820,7 @@ function STEPS.lists(self, c)
     if not c.pastKeep and ns.KeepHere then keep = ns.KeepHere:Effective(itemID) or 0 end
     local queued = Sisters.Number(Sisters:Ask("ts", entry), "need") or 0
     local held = math.max(keep, queued)
-    local shown = c.pastKeep and ns.KeepHere and ns.KeepHere:Effective(itemID) or held
+    local shown = c.pastKeep and ns.KeepHere and ns.KeepHere:Whole(itemID) or held
     local unit = Unit(c)
     if held > 0 then
         local spare = math.max(ns.Bags:Carried(itemID), entry.count or 1) - held
@@ -815,7 +843,7 @@ end
 -- Bank. A mark on the item or a number kept here wins.
 function STEPS.kinds(self, c)
     if not ns.Kinds or Choice(c) ~= nil then return nil end
-    if not c.pastKeep and ns.KeepHere and ns.KeepHere:Effective(c.itemID) then return nil end
+    if not c.pastKeep and ns.KeepHere and ns.KeepHere:Whole(c.itemID) then return nil end
     local verdict, reason = ns.Kinds:For(c.entry)
     if not verdict then return nil end
     local unit = Unit(c)
@@ -830,7 +858,9 @@ function STEPS.kinds(self, c)
     -- of it stays too.
     local queued = Sisters.Number(Sisters:Ask("ts", c.entry), "need")
     if queued and queued > 0 then
-        local number = c.pastKeep and ns.KeepHere and ns.KeepHere:Effective(c.itemID)
+        local number = c.pastKeep and ns.KeepHere and ns.KeepHere:Whole(c.itemID)
+        -- What the bank holds of the number is no use to the queue here.
+        if number then number = ns.KeepHere:Effective(c.itemID) or 0 end
         if verdict == "bank" or not c.pastKeep or (number and queued > number) then
             return "keep", L.Format("Your craft queue needs %d", queued), nil, true,
                 verdict == "sell" and not c.pastKeep and { keepHere = queued } or nil
@@ -2371,6 +2401,7 @@ end
 --- its slots. Kept until the bags or a verdict change.
 function Verdicts:Groups()
     self:PricesMoved()
+    self:BankMoved()
     local bagsVersion = ns.Bags.version
     local cache = self.groupCache
     if cache and cache.bags == bagsVersion and cache.verdicts == self.version then
@@ -2448,7 +2479,7 @@ function Verdicts:Groups()
                     pastKeep, again = true, true
                 elseif plan.split and plan.split.entry == entry and not ns.KeepHere:CanSplitNow() then
                     reason = L.Format("Keeping %d on this character. Free one bag slot so Butler can split off the rest.",
-                        extra.keepHere)
+                        extra.shown or extra.keepHere)
                 end
             -- An upgrade for this character: only the copies it wears are kept,
             -- counted by link, so two different random suffixes are both kept
@@ -2633,6 +2664,9 @@ end
 
 --- The bags changed (Bags.version moved).
 function Verdicts:BagsChanged()
+    -- At the bank an item moved in or out changes both: note the bank
+    -- first, so what it holds is not counted twice.
+    if ns.Errands and ns.Errands.bankOpen and ns.BagView then pcall(ns.BagView.NoteBank, ns.BagView) end
     -- What was sent here to be broken and has left the bags since.
     if self:SettleSent() then self.version = self.version + 1 end
     self:Redraw(true)
