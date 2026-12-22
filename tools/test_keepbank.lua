@@ -107,6 +107,17 @@ if ns.Kinds then
     ns.Kinds.For = was
 end
 
+-- Store in Bank on the bank alt's own page banks it too.
+do
+    local was = ns.BankAlt.Verdict
+    ns.BankAlt.Verdict = function() return "bank", "for the bank" end
+    Verdicts:Changed(true)
+    suite.check("Store in Bank: ten stay, ten go", Count("keep") == 10 and Count("bank") == 10, Count("bank"))
+    suite.check("and the Sell list is told to hold them", KeepHere:InBag(ELIXIR, 0, 1) == 10)
+    ns.BankAlt.Verdict = was
+    Verdicts:Changed(true)
+end
+
 -- Pets' Food to Keep keeps its own copies when the bank covers this number.
 Verdicts:SetChoice(ELIXIR, nil)
 local petFood = Verdicts.KeptPetFood
