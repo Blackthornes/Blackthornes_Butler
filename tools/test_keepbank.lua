@@ -137,6 +137,16 @@ if ns.Kinds then
     Verdicts:KeepForNow(ELIXIR, true)
     suite.check("Keep For Now: the ten are held", KeepHere:InBag(ELIXIR, 0, 1) == 10)
     Verdicts:KeepForNow(ELIXIR, false)
+    -- Only some copies kept: Tradeskills holds those itself.
+    local setCopy, inSet, upgrade = Verdicts.SetCopyHere, Verdicts.InSet, Verdicts.KeptUpgrade
+    Verdicts.InSet = function() return "Raid" end
+    Verdicts.SetCopyHere = function(_, _, slot) return slot == 1 end
+    suite.check("one in an equipment set: not all ten", KeepHere:InBag(ELIXIR, 0, 1) == 0)
+    Verdicts.SetCopyHere, Verdicts.InSet = setCopy, inSet
+    ns.Kinds.For = function() return nil end
+    Verdicts.KeptUpgrade = function() return "keep", "wear it", nil, { wear = 1 } end
+    suite.check("one to wear: not all ten", KeepHere:InBag(ELIXIR, 0, 1) == 0)
+    Verdicts.KeptUpgrade = upgrade
     ns.Kinds.For = was
     Verdicts:Changed(true)
 end

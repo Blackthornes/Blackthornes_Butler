@@ -287,9 +287,11 @@ function KeepHere:InBag(itemID, bag, slot)
     local count, whole = self:Effective(itemID) or 0, self:Whole(itemID) or 0
     if whole > count then
         local verdict, _, _, _, extra = ns.Verdicts:Decide(entry, nil, "banked")
-        -- A keep with a number of its own (keepHere) holds only that many;
-        -- Tradeskills sets those aside itself.
-        if verdict == "bank" or (verdict == "keep" and not (extra and extra.keepHere)) then return whole end
+        -- A keep of only some copies (a number of its own, one to wear, one
+        -- in an equipment set): Tradeskills sets those aside itself.
+        local some = extra and (extra.keepHere or extra.wear)
+            or ns.Verdicts:InSet(itemID) and ns.Verdicts.SetCopyHere(itemID, bag, slot)
+        if verdict == "bank" or (verdict == "keep" and not some) then return whole end
     end
     return count
 end
