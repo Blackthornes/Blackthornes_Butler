@@ -23,6 +23,10 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.43.0
+
+- Keep on This Character: What the character has in the bank counts toward the number, so fewer copies stay in your bags. Count the Bank, under Keep on This Character on the Keep page in Settings, starts on. Turn it off to keep the whole number in your bags.
+
 ## 1.42.0
 
 - Take From Bank: Butler Bank has one button that takes out everything that should leave the bank.
