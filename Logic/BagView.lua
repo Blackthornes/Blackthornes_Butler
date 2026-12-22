@@ -199,7 +199,8 @@ function BagView:Marks(entry)
         -- The lock: only what the player marked Keep, never what Butler
         -- keeps on its own (the owner, 2026-12-04).
         keep = verdicts:Choice(entry.itemID) == "keep"
-            or (ns.KeepHere ~= nil and ns.KeepHere:Effective(entry.itemID) ~= nil),
+            or (ns.KeepHere ~= nil and (ns.KeepHere:Effective(entry.itemID) ~= nil
+                or (verdict == "keep" and ns.KeepHere:Whole(entry.itemID) ~= nil))),
     }
     marks[key] = result
     marksItem[key] = entry.itemID
@@ -596,7 +597,19 @@ function BagView:KeepBank(list, sawSlots)
         end
     end
     db.bankCopies = type(db.bankCopies) == "table" and db.bankCopies or {}
+    local old = db.bankCopies[guid]
+    old = type(old) == "table" and type(old.items) == "table" and old.items or {}
     db.bankCopies[guid] = { at = time(), items = items }
+    if ns.Restock then ns.Restock.ForgetBank() end
+    -- The bank counts toward Keep on This Character, so an item with a
+    -- number is judged again when its bank count moved (Verdicts:BankMoved).
+    local function Look(from)
+        for itemID in pairs(from) do
+            if old[itemID] ~= items[itemID] and ns.KeepHere:HasNumber(itemID) then return true end
+        end
+        return false
+    end
+    if Look(items) or Look(old) then BagView.bankMoves = (BagView.bankMoves or 0) + 1 end
     return true
 end
 

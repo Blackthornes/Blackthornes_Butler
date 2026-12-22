@@ -1764,10 +1764,10 @@ and no new key is saved. Tradeskills has its own keep for its Sell list
 `KeepHere:Effective`, the bigger of `Count` (Butler's own, which
 Tradeskills reads) and Tradeskills' `_G.BlackthornesTS.KeepHere:Count(itemID)`,
 inside a pcall, read only; the menu and Settings still show Butler's own.
-If that call changes, change `KeepHere.FromTradeskills` too. Tested in `tools/test_keephere.lua`.
+If that call changes, change `Numbered` there too. Tested in `tools/test_keephere.lua`.
 
 Tradeskills' Keep on Hand counts too (a player set it on a recipe and
-Butler still mailed the items off, 2026-12-08). `KeepHere.FromTradeskills`
+Butler still mailed the items off, 2026-12-08). `KeepHere:Effective`
 takes the bigger of Tradeskills' `KeepHere:Count(itemID)` and
 `_G.BlackthornesTS.KeepOnHand:Here(itemID)`: the bag copies the Keep on
 Hand number still needs on the character playing, after every copy held
@@ -1779,7 +1779,7 @@ older Tradeskills without `Here` changes nothing. Tested in
 `Here` names only bag copies, after the character's own bank. What
 leaves from the bags and the bank together (Restock.Giveable,
 Errands:PastKeep) uses `KeepHere:OnCharacter` instead: the bigger of
-Effective and Tradeskills' `KeepOnHand:KeptHere(itemID)` (the keep less
+`Whole` and Tradeskills' `KeepOnHand:KeptHere(itemID)` (the keep less
 what the other characters hold; 0 for none), read in a pcall. With 10
 carried, 10 banked and a Keep on Hand of 20, a restock job mailed 10
 away before (a bug pass, 2026-12-08). Tested in
@@ -1803,6 +1803,39 @@ row is keyed by who it goes to as well as the link: stacks of one item for
 Bob and for the bank alt were one row, and Fill Mail sent Bob his share and
 nobody the rest. `tools/test_groupshares.lua` walks the keep rule through
 every place in the order.
+
+### Keep on This Character counts the bank (2026-12-22)
+
+A player banked each batch and Keep 10 kept 10 more in the bags every
+time. The owner said yes, on by default. What the character's bank holds
+(`Restock.Banked`, as last seen; never seen counts as empty) comes off
+Butler's and Tradeskills' Keep on This Character number in
+`KeepHere:Effective`. The restock list, a list's Keep Here and Keep Across
+Characters are as before, and Keep All never counts it. `KeepHere:Whole`
+is the number with the bank left out; `OnCharacter` uses it, so restock
+jobs still weigh bags and bank against all of it. `KeepHere:Count` stays
+the player's own number, which Tradeskills reads.
+
+- Copies past the number go on down the rules. When those would only bank
+  them, the whole number stays in the bags as before (`STEPS.keepHere`),
+  or each visit would bank the last of them.
+- When the bank holds it all, the step answers with the copy judged past
+  the number, from the top, so every rule order gives the same. Pets' Food to Keep is asked first.
+- `BagView:KeepBank` bumps `BagView.bankMoves` when the bank count of an
+  item with a number moved, and `Verdicts:BankMoved` judges again.
+  `Verdicts:BagsChanged` notes the bank first while it is open, so an item
+  taken out is not counted twice.
+
+- Tradeskills' Sell list asks `KeepHere:InBag(itemID, bag, slot)` in a
+  pcall: `Effective`, or the whole number for copies Butler would only
+  bank, so it never lists what Butler keeps in the bags.
+
+"Count the Bank:" on the Keep page, one switch with Tradeskills' "Keep
+Counts the Bank:". Each saves `keepCountsBank` (nil reads as on) and
+`keepCountsBankAt` (never rename) and reads the other's through
+`KeepHere:CountsBankSaved()` (on, when set), the newest winning. Set
+Default leaves it alone, as Don't Craft With Kept Items. Tested in
+`tools/test_keepbank.lua`.
 
 ## Keep across characters
 

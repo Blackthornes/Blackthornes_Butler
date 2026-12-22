@@ -117,7 +117,8 @@ for _ = 1, 2 do for _, name in ipairs(names) do
 end end
 
 -- Written by a control but kept on purpose: the ALL ADDONS choices (shared
--- by all five), Keep Kept Items Out of Crafts (shared with Tradeskills),
+-- by all five), Keep Kept Items Out of Crafts and Keep on This Character's
+-- Count the Bank (both shared with Tradeskills),
 -- window spots moved by a size change, and data.
 local KEPT = {
     textSize = true, windowStyle = true, windowEffects = true, effects = true,
@@ -125,6 +126,7 @@ local KEPT = {
     minimapButtonAt = true, oneWindow = true, oneWindowAt = true,
     oneWindowPick = true, lookChoices = true, sisterNote = true,
     keepOutOfCrafts = true, keepOutOfCraftsAt = true,
+    keepCountsBank = true, keepCountsBankAt = true,
     point = true, relativePoint = true, x = true, y = true,
     -- The player's pick for each kind of item and each bank alt group: kept
     -- as before (the old pages kept these boxes where this test never

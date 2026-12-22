@@ -79,7 +79,8 @@ end
 
 --- Every saved key a Settings control writes, and only those. Data, window
 --- spots and the ALL ADDONS choices the five addons share are left out on
---- purpose. Keep Kept Items Out of Crafts is one of those (shared with
+--- purpose. Keep Kept Items Out of Crafts and Keep on This Character's
+--- Count the Bank (`keepCountsBank`) are two of those (shared with
 --- Tradeskills, the newest winning): clearing Butler's own on and when let
 --- Tradeskills' older one win again. tools/test_restoredefaults.lua clicks
 --- every control and fails if one writes a key missing here. Tooltip Lines

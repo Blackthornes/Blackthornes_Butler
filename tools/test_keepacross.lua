@@ -98,8 +98,12 @@ KeepAcross:Set(2840, 20)
 kept = Kept("Copper Bar")
 suite.check("bank covers it, nothing kept here", kept == 0, kept)
 KeepHere:Set(2840, 20)
+kept = Kept("Copper Bar")
+suite.check("the bank covers Keep Here too", kept == 0, kept)
+KeepHere:SetCountsBank(false)
 kept, reason = Kept("Copper Bar")
 suite.check("Keep Here still wins when bigger", kept == 20 and reason == "Keeping 20 on this character", reason)
+KeepHere:SetCountsBank(true)
 KeepHere:Set(2840, 0)
 
 -- Keep All keeps every copy.

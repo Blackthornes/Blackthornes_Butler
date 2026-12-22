@@ -30,6 +30,15 @@
 -- FromBank). One switch for both addons: each saves `keepOutOfCrafts` and
 -- `keepOutOfCraftsAt` (account wide, never renamed) and reads the other's
 -- through KeepHere:OutOfCraftsSaved, the newest winning.
+--
+-- "Count the Bank:" (the owner, 2026-12-22, on by default): what this
+-- character's bank holds comes off its number first, so with 10 banked a
+-- Keep of 10 holds none in the bags. The bank is what was last seen there;
+-- one never seen counts as empty, so more is kept, never less. Only
+-- Keep on This Character counts it (Butler's and Tradeskills'), not the
+-- restock list or a list's Keep Here. One switch for both addons, as
+-- above: `keepCountsBank` (nil reads as on) and `keepCountsBankAt`
+-- (never renamed), read through KeepHere:CountsBankSaved.
 
 local _, ns = ...
 local L = ns.L
@@ -75,6 +84,43 @@ function KeepHere:SetOutOfCrafts(on)
     local _, theirs = TradeskillsOutOfCrafts()
     ns.db.keepOutOfCrafts = on and true or false
     ns.db.keepOutOfCraftsAt = math.max(type(time) == "function" and time() or 0, mine + 1, theirs + 1)
+end
+
+--- This addon's own "Count the Bank:" for Keep on This Character: on, and
+--- when it was set (0 for never). Tradeskills reads it, read only.
+function KeepHere:CountsBankSaved()
+    local db = ns.db
+    if type(db) ~= "table" then return true, 0 end
+    return db.keepCountsBank ~= false, tonumber(db.keepCountsBankAt) or 0
+end
+
+-- Tradeskills' switch: on, and when it was set (0 for never or not loaded).
+local function TradeskillsCountsBank()
+    local ts = _G.BlackthornesTS
+    local theirs = type(ts) == "table" and type(ts.KeepHere) == "table" and ts.KeepHere
+    if not (theirs and type(theirs.CountsBankSaved) == "function") then return true, 0 end
+    local ok, on, at = pcall(theirs.CountsBankSaved, theirs)
+    if not ok then return true, 0 end
+    return on ~= false, tonumber(at) or 0
+end
+
+--- True while the bank counts toward Keep on This Character: this addon's
+--- switch or Tradeskills', whichever was set last.
+function KeepHere:CountsBank()
+    local on, at = self:CountsBankSaved()
+    local theirOn, theirAt = TradeskillsCountsBank()
+    if theirAt > at then return theirOn end
+    return on
+end
+
+--- Turn "Count the Bank:" on or off, for both addons.
+function KeepHere:SetCountsBank(on)
+    if type(ns.db) ~= "table" then return end
+    local _, mine = self:CountsBankSaved()
+    local _, theirs = TradeskillsCountsBank()
+    ns.db.keepCountsBank = on and true or false
+    ns.db.keepCountsBankAt = math.max(type(time) == "function" and time() or 0, mine + 1, theirs + 1)
+    if ns.Verdicts then ns.Verdicts:Changed(true) end
 end
 
 --- True when the number means every one (Keep All).
@@ -178,31 +224,41 @@ local function AskTradeskills(module, method, itemID)
     return Clean(count)
 end
 
---- How many Tradeskills keeps on the character playing, or nil: its own
---- Keep on This Character, or the bag copies its Keep on Hand still needs
---- here (KeepOnHand:Here; a player's kept items were mailed off,
---- 2026-12-08), the bigger one.
-function KeepHere.FromTradeskills(itemID)
-    local count = math.max(AskTradeskills("KeepHere", "Count", itemID),
-        AskTradeskills("KeepOnHand", "Here", itemID))
-    if count > 0 then return count end
-    return nil
+-- The bigger of Butler's own number and Tradeskills' Keep on This
+-- Character, or 0.
+local function Numbered(itemID)
+    return math.max(KeepHere:Count(itemID) or 0, AskTradeskills("KeepHere", "Count", itemID))
 end
 
---- The number Butler keeps by: the biggest of its own (with the restock
+--- Does the character playing have a Keep on This Character number for an
+--- item, Butler's or Tradeskills'?
+function KeepHere:HasNumber(itemID)
+    return Numbered(itemID) > 0
+end
+
+--- The number Butler keeps by in the bags: the biggest of its own (with the restock
 --- list's, Logic/Restock.lua), Tradeskills' and a
 --- list's Keep Here (Logic/ListRules.lua) and this character's share of
 --- Keep Across Characters (Logic/KeepAcross.lua). The second return is
 --- that list's name when its number is the one kept; the third is true
---- when the number across characters is.
-function KeepHere:Effective(itemID)
-    local own = self:Count(itemID)
-    -- The restock list keeps its number too (Logic/Restock.lua).
-    local restock = ns.Restock and ns.Restock:Keep(itemID)
-    if restock and (not own or restock > own) then own = restock end
-    local ts = self.FromTradeskills(itemID)
-    local best = own or ts
-    if own and ts then best = math.max(own, ts) end
+--- when the number across characters is. What the bank holds is off it
+--- while "Count the Bank:" is on; the fourth is then the whole number the
+--- player set, for the words. `whole` true leaves the bank out of it
+--- (KeepHere:Whole).
+function KeepHere:Effective(itemID, whole)
+    local number = Numbered(itemID)
+    local best = number
+    if not whole and number > 0 and not self.IsAll(number) and self:CountsBank() then
+        best = math.max(0, number - ns.Restock.Banked(itemID))
+    end
+    local shown = best < number and best > 0 and number or nil
+    -- The restock list keeps its number too (Logic/Restock.lua), and so do
+    -- the bag copies Tradeskills' Keep on Hand needs, the bank already off
+    -- (a player's kept items were mailed off, 2026-12-08).
+    local others = math.max(ns.Restock and ns.Restock:Keep(itemID) or 0,
+        AskTradeskills("KeepOnHand", "Here", itemID))
+    if others > best then best, shown = others, nil end
+    if best <= 0 then best = nil end
     local list, listName
     if ns.ListRules then list, listName = ns.ListRules:Keep(itemID) end
     local across = ns.KeepAcross and ns.KeepAcross:Here(itemID)
@@ -210,17 +266,36 @@ function KeepHere:Effective(itemID)
         return across, nil, true
     end
     if list and (not best or list > best) then return list, listName end
-    return best
+    return best, nil, nil, shown
+end
+
+--- The number with nothing off it for the bank: what the character keeps
+--- wherever it is.
+function KeepHere:Whole(itemID)
+    return self:Effective(itemID, true)
+end
+
+--- For Tradeskills' Sell list (read in a pcall): how many of the item in
+--- this bag slot stay in the bags for the numbers, 0 for none, nil when the
+--- slot can't be read. Effective, but copies Butler would only bank keep
+--- the whole number in the bags (Verdicts, STEPS.keepHere), so those are
+--- not listed.
+function KeepHere:InBag(itemID, bag, slot)
+    local entry = bag and slot and ns.Bags.ReadSlot(bag, slot)
+    if not entry or entry.itemID ~= itemID then return nil end
+    local count, whole = self:Effective(itemID) or 0, self:Whole(itemID) or 0
+    if whole > count and ns.Verdicts:Decide(entry, nil, "banked") == "bank" then return whole end
+    return count
 end
 
 --- What the character playing keeps of everything it holds, bags and
 --- bank together, for what leaves it from both (Restock.Giveable,
---- Errands:PastKeep): Effective, or Tradeskills' KeepOnHand:KeptHere when
---- that is bigger. Here, which Effective reads, names only the bag copies
+--- Errands:PastKeep): the whole number, or Tradeskills' KeepOnHand:KeptHere when
+--- that is bigger. Here, which Whole reads, names only the bag copies
 --- after the bank's, so 10 carried and 10 banked of a Keep on Hand of 20
 --- let a restock job mail 10 away (a bug pass, 2026-12-08). 0 for none.
 function KeepHere:OnCharacter(itemID)
-    local keep = tonumber((self:Effective(itemID))) or 0
+    local keep = tonumber((self:Whole(itemID))) or 0
     return math.max(keep, AskTradeskills("KeepOnHand", "KeptHere", itemID))
 end
 
