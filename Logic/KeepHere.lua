@@ -278,13 +278,19 @@ end
 --- For Tradeskills' Sell list (read in a pcall): how many of the item in
 --- this bag slot stay in the bags for the numbers, 0 for none, nil when the
 --- slot can't be read. Effective, but copies Butler would only bank keep
---- the whole number in the bags (Verdicts, STEPS.keepHere), so those are
---- not listed.
+--- the whole number in the bags (Verdicts, STEPS.keepHere), and so do
+--- copies it keeps every one of for another reason (Keep For Now, a Bank
+--- kind the craft queue needs), so those are not listed.
 function KeepHere:InBag(itemID, bag, slot)
     local entry = bag and slot and ns.Bags.ReadSlot(bag, slot)
     if not entry or entry.itemID ~= itemID then return nil end
     local count, whole = self:Effective(itemID) or 0, self:Whole(itemID) or 0
-    if whole > count and ns.Verdicts:Decide(entry, nil, "banked") == "bank" then return whole end
+    if whole > count then
+        local verdict, _, _, _, extra = ns.Verdicts:Decide(entry, nil, "banked")
+        -- A keep with a number of its own (keepHere) holds only that many;
+        -- Tradeskills sets those aside itself.
+        if verdict == "bank" or (verdict == "keep" and not (extra and extra.keepHere)) then return whole end
+    end
     return count
 end
 
