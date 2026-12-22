@@ -208,17 +208,30 @@ def write(spells, out, build_name, prices=None):
         "-- [CLASS] = { { spell ID, level, rank (0 for none), English name, races or nil,",
         "-- the rank before's spell ID }, ... }, by level. `races` lists the race IDs that",
         "-- learn it (a mage's teleports); the rank before is learned first.",
-        "ns.CLASS_SPELLS = {",
+        "-- Each class is a function until its list is asked for: a player needs one",
+        "-- class, not nine. Ask for a class, CLASS_SPELLS[class]; pairs() finds",
+        "-- only the ones asked for.",
+        "local BUILD = {",
     ]
     for token in sorted(spells):
-        parts.append(f"    {token} = {{")
+        parts.append(f"    {token} = function() return {{")
         entries = sorted(spells[token].items(), key=lambda item: (item[1][0], item[1][2], item[1][1], item[0]))
         for spell, (level, rank, name, races, before) in entries:
             races_text = "{ " + ", ".join(str(race) for race in races) + " }" if races else "nil"
             tail = f", {before}" if before else ""
             parts.append(f"        {{ {spell}, {level}, {rank}, {lua_string(name)}, {races_text}{tail} }},")
-        parts.append("    },")
-    parts.append("}")
+        parts.append("    } end,")
+    parts += [
+        "}",
+        "ns.CLASS_SPELLS = setmetatable({}, { __index = function(lists, class)",
+        "    local build = class ~= nil and BUILD[class]",
+        "    if not build then return nil end",
+        "    local list = build()",
+        "    rawset(lists, class, list)",
+        "    BUILD[class] = nil",
+        "    return list",
+        "end })",
+    ]
     if prices:
         parts.append("")
         parts.append("-- [spell ID] = copper: Classic's trainer price, until a trainer says.")

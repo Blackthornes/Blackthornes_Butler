@@ -588,6 +588,60 @@ do
     EndFrame()
 end
 
+-- 10. Only a square that shows something new is drawn again.
+do
+    local fake = env.FakeBags({
+        { bag = 0, slot = 1, id = 801, name = "Broken Fang", quality = 0, price = 12, count = 3 },
+        { bag = 0, slot = 2, id = 802, name = "Linen Cloth", quality = 1, price = 13, count = 20, class = 7 },
+    })
+    ns.db.windowStyle = "glass"
+    BagWindow:SetOn(true)
+    BagWindow:Show(); EndFrame()
+    BagWindow:Draw(); BagWindow:Draw()
+    local painted = {}
+    local saved = _G.SetItemButtonTexture
+    _G.SetItemButtonTexture = function(button) painted[#painted + 1] = button.bfrBag .. ":" .. button.bfrSlot end
+    local templateOK = BagWindow.templateOK
+    BagWindow.templateOK = true
+    local function Painted(what)
+        painted = {}
+        if what then what() end
+        BagWindow:Draw()
+        table.sort(painted)
+        return table.concat(painted, " ")
+    end
+    suite.check("nothing changed, nothing drawn", Painted() == "", Painted())
+
+    ns.Bags:Scan(); EndFrame(); BagWindow:Draw()
+    local slots = ns.Bags.slots
+    local fang = slots["0:1"]
+    ns.Bags:Scan(); EndFrame()
+    suite.check("an unchanged slot keeps its entry", slots["0:1"] == fang)
+    local got = Painted(function() fake.bags[0][1].count = 2; ns.Bags:Scan() end)
+    suite.check("one stack changed, one new entry", slots["0:1"] ~= fang and slots["0:1"].count == 2)
+    suite.check("and one square drawn", got == "0:1", got)
+    EndFrame()
+
+    local button = BagWindow:ButtonFor(0, 2)
+    -- The fake frames run no OnShow by themselves; the game's do.
+    got = Painted(function() button:GetScript("OnShow")(button) end)
+    suite.check("a square that comes back is drawn in full", got == "0:2", got)
+
+    button:SetAlpha(1)
+    BagWindow.chip = "quest"
+    BagWindow:Draw()
+    suite.check("a chip dims what doesn't match", button:GetAlpha() == 0.25, button:GetAlpha())
+    BagWindow.chip = nil
+    BagWindow:Draw()
+    suite.check("and lights it again", button:GetAlpha() == 1, button:GetAlpha())
+    ns.db.windowStyle = "blizzard"
+    suite.check("another look draws them all", #Painted() > 0)
+    ns.db.windowStyle = "glass"
+    _G.SetItemButtonTexture, BagWindow.templateOK = saved, templateOK
+    BagWindow:SetOn(false)
+    EndFrame()
+end
+
 -- Suites share one Lua state: take the game's bag calls away again.
 _G.hooksecurefunc, _G.ToggleAllBags, _G.OpenAllBags, _G.CloseAllBags = nil, nil, nil, nil
 _G.ContainerFrameCombinedBags = nil

@@ -11,8 +11,11 @@ local _, ns = ...
 -- [CLASS] = { { spell ID, level, rank (0 for none), English name, races or nil,
 -- the rank before's spell ID }, ... }, by level. `races` lists the race IDs that
 -- learn it (a mage's teleports); the rank before is learned first.
-ns.CLASS_SPELLS = {
-    DRUID = {
+-- Each class is a function until its list is asked for: a player needs one
+-- class, not nine. Ask for a class, CLASS_SPELLS[class]; pairs() finds
+-- only the ones asked for.
+local BUILD = {
+    DRUID = function() return {
         { 8921, 4, 1, "Moonfire", nil },
         { 774, 4, 1, "Rejuvenation", nil },
         { 467, 6, 1, "Thorns", nil },
@@ -203,8 +206,8 @@ ns.CLASS_SPELLS = {
         { 25298, 60, 7, "Starfire", nil, 9876 },
         { 9863, 60, 4, "Tranquility", nil, 9862 },
         { 1238215, 60, 3, "Wild Growth", nil, 1238214 },
-    },
-    HUNTER = {
+    } end,
+    HUNTER = function() return {
         { 13163, 4, 0, "Aspect of the Monkey", nil },
         { 1978, 4, 1, "Serpent Sting", nil },
         { 3044, 6, 1, "Arcane Shot", nil },
@@ -312,8 +315,8 @@ ns.CLASS_SPELLS = {
         { 1293527, 60, 4, "Summon Hawk", nil, 1293526 },
         { 19801, 60, 0, "Tranquilizing Shot", nil },
         { 14268, 60, 3, "Wing Clip", nil, 14267 },
-    },
-    MAGE = {
+    } end,
+    MAGE = function() return {
         { 5504, 4, 1, "Conjure Water", nil },
         { 116, 4, 1, "Frostbolt", nil },
         { 587, 6, 1, "Conjure Food", nil },
@@ -493,8 +496,8 @@ ns.CLASS_SPELLS = {
         { 12826, 60, 4, "Polymorph", nil, 12825 },
         { 28270, 60, 0, "Polymorph: Cow", nil },
         { 18809, 60, 8, "Pyroblast", nil, 12526 },
-    },
-    PALADIN = {
+    } end,
+    PALADIN = function() return {
         { 19740, 4, 1, "Blessing of Might", nil },
         { 20271, 4, 0, "Judgement", nil },
         { 498, 6, 1, "Divine Protection", nil },
@@ -630,8 +633,8 @@ ns.CLASS_SPELLS = {
         { 10318, 60, 2, "Holy Wrath", nil, 2812 },
         { 1311595, 60, 3, "Light's Vigil", nil, 1311590 },
         { 20349, 60, 4, "Seal of Light", nil, 20348 },
-    },
-    PRIEST = {
+    } end,
+    PRIEST = function() return {
         { 2052, 4, 2, "Lesser Heal", nil, 2050 },
         { 589, 4, 1, "Shadow Word: Pain", nil },
         { 17, 6, 1, "Power Word: Shield", nil },
@@ -855,8 +858,8 @@ ns.CLASS_SPELLS = {
         { 10955, 60, 3, "Shackle Undead", nil, 9485 },
         { 19312, 60, 6, "Shadowguard", { 8 }, 19311 },
         { 19254, 60, 6, "Touch of Weakness", { 5 }, 19253 },
-    },
-    ROGUE = {
+    } end,
+    ROGUE = function() return {
         { 53, 4, 1, "Backstab", nil },
         { 921, 4, 0, "Pick Pocket", nil },
         { 1776, 6, 1, "Gouge", nil },
@@ -944,8 +947,8 @@ ns.CLASS_SPELLS = {
         { 1241584, 60, 4, "Mutilate", nil, 1241582 },
         { 11275, 60, 6, "Rupture", nil, 11274 },
         { 1787, 60, 4, "Stealth", nil, 1786 },
-    },
-    SHAMAN = {
+    } end,
+    SHAMAN = function() return {
         { 8042, 4, 1, "Earth Shock", nil },
         { 8071, 4, 1, "Stoneskin Totem", nil },
         { 2484, 6, 0, "Earthbind Totem", nil },
@@ -1098,8 +1101,8 @@ ns.CLASS_SPELLS = {
         { 10438, 60, 6, "Searing Totem", nil, 10437 },
         { 25361, 60, 5, "Strength of Earth Totem", nil, 10442 },
         { 16362, 60, 4, "Windfury Weapon", nil, 10486 },
-    },
-    WARLOCK = {
+    } end,
+    WARLOCK = function() return {
         { 172, 4, 1, "Corruption", nil },
         { 702, 4, 1, "Curse of Weakness", nil },
         { 1454, 6, 1, "Life Tap", nil },
@@ -1239,8 +1242,8 @@ ns.CLASS_SPELLS = {
         { 437169, 60, 0, "Portal of Summoning", nil },
         { 11661, 60, 9, "Shadow Bolt", nil, 11660 },
         { 25307, 60, 10, "Shadow Bolt", nil, 11661 },
-    },
-    WARRIOR = {
+    } end,
+    WARRIOR = function() return {
         { 100, 4, 1, "Charge", nil },
         { 772, 4, 1, "Rend", nil },
         { 6343, 6, 1, "Thunder Clap", nil },
@@ -1343,8 +1346,16 @@ ns.CLASS_SPELLS = {
         { 11574, 60, 7, "Rend", nil, 11573 },
         { 25288, 60, 6, "Revenge", nil, 11601 },
         { 23925, 60, 4, "Shield Slam", nil, 23924 },
-    },
+    } end,
 }
+ns.CLASS_SPELLS = setmetatable({}, { __index = function(lists, class)
+    local build = class ~= nil and BUILD[class]
+    if not build then return nil end
+    local list = build()
+    rawset(lists, class, list)
+    BUILD[class] = nil
+    return list
+end })
 
 -- [spell ID] = copper: Classic's trainer price, until a trainer says.
 ns.CLASS_SPELL_PRICES = {

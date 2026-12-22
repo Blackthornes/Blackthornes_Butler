@@ -43,10 +43,27 @@ local function NumSlots(bag)
     return tonumber(count) or 0
 end
 
---- One slot as the client has it now, or nil when it is empty.
-function Bags.ReadSlot(bag, slot)
-    local info = Items.Call({ "C_Container.GetContainerItemInfo" }, bag, slot)
+local ITEM_INFO = { "C_Container.GetContainerItemInfo" }
+
+--- Whether the client's info says what an entry read before says: what goes
+--- into the entry's key.
+local function SameItem(info, old)
+    return info.itemID == old.itemID and info.hyperlink == old.link
+        and (tonumber(info.stackCount) or 1) == old.count
+        and (info.isLocked and true or false) == old.locked
+        and (info.isBound and true or false) == old.bound
+        and (info.hasNoValue and true or false) == old.noValue
+end
+
+--- One slot as the client has it now, or nil when it is empty. `old`, what
+--- the slot held at the last read, comes back as it is when nothing changed.
+function Bags.ReadSlot(bag, slot, old)
+    local info = Items.Call(ITEM_INFO, bag, slot)
     if type(info) ~= "table" then return nil end
+    if old then
+        local ok, same = pcall(SameItem, info, old)
+        if ok and same then return old end
+    end
 
     local ok, entry = pcall(function()
         if not info.itemID then return nil end
@@ -112,6 +129,22 @@ function Bags:Changed()
     end)
 end
 
+-- One small table for each slot, kept: { bag, slot, "bag:slot" }.
+local slotPlaces = {}
+local function PlaceOf(bag, slot)
+    local places = slotPlaces[bag]
+    if not places then
+        places = {}
+        slotPlaces[bag] = places
+    end
+    local place = places[slot]
+    if not place then
+        place = { bag, slot, bag .. ":" .. slot }
+        places[slot] = place
+    end
+    return place
+end
+
 --- Read the bags, a few dozen slots a frame. `done` runs when the read is
 --- over (at once if one is under way, it runs when that one ends).
 function Bags:Scan(done)
@@ -129,7 +162,7 @@ function Bags:Scan(done)
     local places = {}
     for _, bag in ipairs(Bags.BagIDs()) do
         for slot = 1, NumSlots(bag) do
-            places[#places + 1] = { bag, slot }
+            places[#places + 1] = PlaceOf(bag, slot)
         end
     end
 
@@ -164,10 +197,9 @@ function Bags:Scan(done)
     local function Step()
         local stop = math.min(#places, index + Bags.BUDGET)
         for i = index + 1, stop do
-            local bag, slot = places[i][1], places[i][2]
-            local place = bag .. ":" .. slot
-            local entry = Bags.ReadSlot(bag, slot)
+            local bag, slot, place = places[i][1], places[i][2], places[i][3]
             local old = Bags.slots[place]
+            local entry = Bags.ReadSlot(bag, slot, old)
             if entry then
                 seen[place] = true
                 if not old or old.key ~= entry.key then

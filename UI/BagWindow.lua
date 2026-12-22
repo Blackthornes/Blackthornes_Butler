@@ -1193,7 +1193,10 @@ local function MakeButton(bag, slot)
             pcall(hooksecurefunc, button, method, QuietTemplateGlow)
         end
     end
-    button:HookScript("OnShow", QuietTemplateGlow)
+    button:HookScript("OnShow", function(self)
+        QuietTemplateGlow(self)
+        BagWindow.DrawAgain(self)
+    end)
 
     -- Alt + right-click opens Butler's item menu (a player asked, the owner
     -- said build it, 2026-11-12). Only hooked, so the game's own click runs
@@ -1352,17 +1355,57 @@ function ShowMark(texture, kind)
     texture:Show()
 end
 
+-- What each square was last drawn with. Every bag change lays the bags out
+-- again, and most squares show the same thing as before, so those are left
+-- as they are. A square that comes back into view is drawn in full.
+local drawn = {}
+
 --- How a square looks: the item, its count and colour, its mark, item
 --- level, the new glow and whether the search or chip leaves it dim.
 function BagWindow:Paint(button, entry, search)
-    local icon = entry and entry.icon or nil
+    local mark, level, new, lit
+    if entry then
+        local marks = ns.BagView:Marks(entry)
+        if marks then
+            for _, kind in ipairs(MARK_ORDER) do
+                if marks[kind] then
+                    mark = kind
+                    break
+                end
+            end
+        end
+        level = ns.BagView:ItemLevelOn() and ns.BagView.ItemLevel(entry) or nil
+        new = ns.BagView:NewGlowOn() and ns.BagView:IsNew(entry) and true or nil
+        lit = ns.BagView.MatchesEntry(entry, search) and ns.BagView:MatchesChip(entry, self.chip) and true or false
+    else
+        lit = not (search or self.chip)
+    end
+    self.newShown[button] = new
+    QuietTemplateGlow(button)
+
+    -- The entry's key holds its link, count, lock and binding.
+    local key, icon, quality = nil, nil, nil
+    if entry then key, icon, quality = entry.key, entry.icon, entry.quality end
+    local style = ns.db and ns.db.windowStyle
+    local was = drawn[button]
+    if was and was.key == key and was.icon == icon and was.quality == quality and was.mark == mark
+        and was.level == level and was.new == new and was.lit == lit and was.style == style then
+        return
+    end
+    if not was then
+        was = {}
+        drawn[button] = was
+    end
+    was.key, was.icon, was.quality, was.mark = key, icon, quality, mark
+    was.level, was.new, was.lit, was.style = level, new, lit, style
+
     local count = entry and entry.count or 0
     if self.templateOK then
         local G = _G
         if type(G.SetItemButtonTexture) == "function" then pcall(G.SetItemButtonTexture, button, icon) end
         if type(G.SetItemButtonCount) == "function" then pcall(G.SetItemButtonCount, button, count) end
         if type(G.SetItemButtonQuality) == "function" then
-            pcall(G.SetItemButtonQuality, button, entry and entry.quality or nil, entry and entry.link or nil)
+            pcall(G.SetItemButtonQuality, button, quality, entry and entry.link or nil)
         end
         if type(G.SetItemButtonDesaturated) == "function" then
             pcall(G.SetItemButtonDesaturated, button, entry and entry.locked and true or false)
@@ -1373,36 +1416,17 @@ function BagWindow:Paint(button, entry, search)
         button.bfrCount:SetText(count > 1 and tostring(count) or "")
     end
 
-    local marks = entry and ns.BagView:Marks(entry)
-    button.bfrMark:Hide()
-    if marks then
-        for _, kind in ipairs(MARK_ORDER) do
-            if marks[kind] then
-                ShowMark(button.bfrMark, kind)
-                break
-            end
-        end
-    end
-
-    local level = entry and ns.BagView:ItemLevelOn() and ns.BagView.ItemLevel(entry)
+    if mark then ShowMark(button.bfrMark, mark) else button.bfrMark:Hide() end
     button.bfrLevel:SetText(level and tostring(level) or "")
-
-    QuietTemplateGlow(button)
-    local new = entry and ns.BagView:NewGlowOn() and ns.BagView:IsNew(entry)
     button.bfrGlow:SetShown(new and true or false)
     -- In glass, the square's 1 px edge inside it (UI/ButlerGlass.lua).
-    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, entry and entry.quality) end
-    self.newShown[button] = new and true or nil
-
-
-    local lit = true
-    if entry then
-        lit = ns.BagView.MatchesEntry(entry, search)
-            and ns.BagView:MatchesChip(entry, self.chip)
-    elseif search or self.chip then
-        lit = false
-    end
+    if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, quality) end
     button:SetAlpha(lit and 1 or 0.25)
+end
+
+--- Draw this square in full next time.
+function BagWindow.DrawAgain(button)
+    drawn[button] = nil
 end
 
 --------------------------------------------------------------------------------

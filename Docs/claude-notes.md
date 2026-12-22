@@ -4958,3 +4958,23 @@ The owner picked all of these from mockups.
 - **Bags Full** says Pick Up: and Throw Away:, and its height follows its
   words (`Swap:SetSay`).
 - Buttons and list headings are in Title Case.
+
+## Speed and memory cuts (2026-12-22)
+
+- `Data/ForeverItems.lua` keeps vendor prices as text, 256 item IDs to a
+  line, and reads a line when one of its items is asked for.
+  `Data/ClassSpells.lua` makes a class's list when that class is asked for.
+  Look one up (`SELL[itemID]`, `CLASS_SPELLS[class]`); `pairs()` finds only
+  what was asked for before (`SELL_COUNT` is the number of prices). Both are
+  written by their `tools/` scripts. Equipment's `ClassSpells.lua` is still
+  the plain table; `Logic/ClassTraining.lua` is the same in both and reads
+  either.
+- `Bags.ReadSlot(bag, slot, old)` hands `old` back when nothing in its key
+  changed, so a read of the bags makes new tables for changed slots only.
+- `BagWindow:Paint` leaves a square alone while it would show the same
+  thing (`drawn`). Anything new a square shows must join that comparison.
+  A square's OnShow forgets it (`DrawAgain`).
+- Measured in the fake game, 80 items: 5.25 MB before any window opens,
+  now 4.62; a loot with Butler Bags open 1.85 ms, now 1.55, and 4 calls to
+  the game's square functions, not 400; a bag event that changed nothing
+  0.32 ms, now 0.20, and 73 KB of throwaway memory, not 160.
