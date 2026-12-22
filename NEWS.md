@@ -23,6 +23,31 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.42.0
+
+- Take From Bank: Butler Bank has one button that takes out everything that should leave the bank.
+- Restock: At the bank, a Restock row has a Take button when the bank holds some of what is short.
+- Bank Alt: You can pick a bank alt for each realm and side.
+- Butler Bags: The search box names what it looks in on each tab, and says when nothing matches.
+- Speed: Butler uses less memory and does less work when your bags change.
+
+Fixes and changes:
+- Buy Quest Items no longer offers the same item again while the first ones are in the mail.
+- The price in a Buy Quest Items row no longer sits under the Buy button.
+- Buy Quest Items shows the price for all you need.
+- Extra pet food stays with you when the bank alt is on another realm or side.
+- A Pet Food rule of Bank or Sell leaves what this character's craft queue needs.
+- Gear on the Always Bank list stays in the bank, even when it is an upgrade.
+- The Right Now card follows the bank when Butler is already open.
+- A restock ask ends once it is mailed, and its row names the character you asked.
+- Right Now steps show a coin, a letter or a bank.
+- In the glass look, Group By sits beside the search box in Butler Bags.
+- Turning Butler Bank off at the banker gives back the game's bank, still open.
+- The Everyone tab's hover lists each count once, always with a name.
+- A filled mail you change before Send is saved for the character it went to, with what was in it.
+- Bags Full says Pick Up: and Throw Away:, and fits its height to its words.
+- In the glass look, notes that float at the top of the screen, like "You have mail that runs out in 1 day.", have a dark back.
+
 ## 1.41.4
 
 Fixes and changes:
