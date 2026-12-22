@@ -85,7 +85,8 @@ function BankWindow:SetOn(on)
     if on then
         if ns.Errands and ns.Errands.bankOpen then self:BankOpened() end
     else
-        self:Close()
+        -- The game's bank comes back, still open.
+        self:BankClosed()
     end
 end
 

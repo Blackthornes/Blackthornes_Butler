@@ -1212,7 +1212,7 @@ unless ticked, never rename it; `/bbutler quests buy on|off`), at the
 auction house each item `Quests:ToBuy` names gets its own row under For
 your quests (`QuestBuy:Rows`, type `questbuy`), with Tradeskills' public
 price (`_G.BlackthornesTS_API.GetPrice`, read in a pcall) as "About X
-each". Two clicks, never one: Buy calls
+in all" (the button sits where a price goes, 2026-12-22). Two clicks, never one: Buy calls
 `C_AuctionHouse.StartCommoditiesPurchase` and the row waits for
 `COMMODITY_PRICE_UPDATED`'s total, then Pay calls
 `ConfirmCommoditiesPurchase`; a price that moves while it buys needs Pay
@@ -1221,6 +1221,13 @@ auction house, an unavailable price, a failure or no answer
 (`QUOTE_WAIT`, `BUY_WAIT`) lets it go. An item sold one at a time
 (`GetItemCommodityStatus` 1) gets Search instead (`Quests:Search` for that
 item). The gold fund never limits it. Tested in `tools/test_questbuy.lua`.
+What was bought comes by mail, and the quest log goes on asking for it
+until then, so each buy is noted per character in `questBought`
+([itemID] = { count, need, at }, never rename it; 2026-12-22).
+`QuestBuy:Coming` says how many are still on their way, `Quests:ToBuy`
+takes them off, and the item's row says they are in the mail, with no
+button. A note goes once the quest has all it wants or is gone, or after
+30 days.
 
 ## Class training
 
