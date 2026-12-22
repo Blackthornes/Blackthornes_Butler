@@ -52,9 +52,9 @@ function RestockList:Build(head, list, width)
             label:SetPoint("TOPLEFT", x, -3)
         end
     end
-    Heading(L["ITEM OR KIND"], 8 + ICON + 6)
-    Heading(L["KEEP"], KEEP_LEFT)
-    Heading(L["HAVE"], width - 8, "RIGHT")
+    Heading(L["Item or Kind"], 8 + ICON + 6)
+    Heading(L["Keep"], KEEP_LEFT)
+    Heading(L["Have"], width - 8, "RIGHT")
     list.rows = {}
 
     -- The last row: drop an item here, or click to pick a kind.

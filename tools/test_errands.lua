@@ -214,11 +214,11 @@ suite.check("a new visit starts again", Errands:NextRecipient().to == "Bob")
 UI:Folded().mail = true
 UI:Refresh(true)
 suite.check("folded away, the foot fills Bob's", UI.mailButton:IsShown()
-    and UI.mailButton.label:GetText() == "Fill mail to Bob", UI.mailButton.label:GetText())
+    and UI.mailButton.label:GetText() == "Fill Mail to Bob", UI.mailButton.label:GetText())
 local count = #filled
 UI.mailButton:GetScript("OnClick")(UI.mailButton)
 suite.check("and a click there fills it", #filled == count + 1 and filled[#filled].name == "Bob")
-suite.check("then Ana's", UI.mailButton.label:GetText() == "Fill mail to Ana", UI.mailButton.label:GetText())
+suite.check("then Ana's", UI.mailButton.label:GetText() == "Fill Mail to Ana", UI.mailButton.label:GetText())
 UI:Folded().mail = nil
 UI:Refresh(true)
 ClickFill("Bob")
@@ -265,7 +265,7 @@ ns.Verdicts:SetChoice(404, "bank")
 ns.Bags:Changed()
 env.Fire("BANKFRAME_OPENED")
 suite.check("the bank brings the window up", UI:IsShown() and UI.openedFor == "bank")
-suite.check("with Move to bank", UI.bankButton:IsShown() and UI.bankButton.label:GetText() == "Move 1 to bank",
+suite.check("with Move to bank", UI.bankButton:IsShown() and UI.bankButton.label:GetText() == "Move 1 to Bank",
     UI.bankButton.label:GetText())
 suite.check("and Take from bank", UI.takeButton:IsShown())
 suite.check("no Fill mail at the bank", not UI.mailButton:IsShown())

@@ -467,6 +467,6 @@ ns.RegisterCommand("goldmin", L["set the gold every character keeps, e.g. goldmi
     end
     Funds:SetMinimum(copper)
     local usual = Funds:Minimum()
-    ns.Print(usual and L.Format("every character keeps at least %s now. At a mailbox, Fill mail tops up those below it.", Items.FormatMoney(usual))
+    ns.Print(usual and L.Format("every character keeps at least %s now. At a mailbox, Fill Mail tops up those below it.", Items.FormatMoney(usual))
         or L["the usual gold amount is off."])
 end)

@@ -53,7 +53,7 @@ local function OnlyTheBox(label)
     for _, button in ipairs(menu.characters) do
         if button:IsShown() then strays[#strays + 1] = "character" end
     end
-    suite.check(label .. ": the title says ADD RULE", menu.title:GetText() == "ADD RULE", menu.title:GetText())
+    suite.check(label .. ": the title says Add Rule", menu.title:GetText() == "Add Rule", menu.title:GetText())
     suite.check(label .. ": the box, note and Save show", menu.mailBox:IsShown() and menu.mailNote:IsShown()
         and menu.mailSave:IsShown())
     suite.check(label .. ": nothing else shows", #strays == 0, table.concat(strays, ", "))

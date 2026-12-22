@@ -117,7 +117,7 @@ function MailContents.Lines(info)
     if #info.items > 0 or info.money or info.cod then
         local r, g, b = 1, 0.82, 0
         if ns.Theme and ns.Theme.Unpack then r, g, b = ns.Theme.Unpack("accent") end
-        Add(L["IN THIS MAIL"], nil, r, g, b)
+        Add(L["In This Mail"], nil, r, g, b)
         for _, item in ipairs(info.items) do
             local hex = ns.Items.QualityHex(item.quality) or ns.COLORS.text
             local icon = item.icon and ("|T" .. tostring(item.icon) .. ":14:14:0:0|t ") or ""

@@ -51,6 +51,8 @@ Swap.WAIT = 60
 local WIDTH = 330
 local PAD = 18
 local ROW_HEIGHT = 40
+local SAY_TOP = 38    -- under the window's name
+local SAY_LINE = 16
 local ICON = 30
 -- GetLootSlotType's answer for an item (LOOT_SLOT_ITEM on every build).
 local LOOT_ITEM = 1
@@ -333,6 +335,16 @@ local function Heading(parent, text)
     return label
 end
 
+--- The line at the top, as many rows tall as its words need, and the
+--- window tall enough for everything under it.
+function Swap:SetSay(text)
+    self.say:SetText(text)
+    local lines = math.max(1, math.ceil(Theme.TextWidth("normal", text) / (WIDTH - 2 * PAD - 4)))
+    self.say:SetHeight(lines * SAY_LINE)
+    self.frame:SetHeight(SAY_TOP + lines * SAY_LINE + 10 + 14 + 4 + ROW_HEIGHT + 10 + 14 + 4 + ROW_HEIGHT
+        + 16 + 24 + PAD)
+end
+
 function Swap:Build()
     if self.frame then return self.frame end
     local frame = CreateFrame("Frame", "BlackthornesButlerSwapWhenFull", UIParent)
@@ -353,35 +365,26 @@ function Swap:Build()
     end
 
     local say = Theme.CreateLabel(frame, "normal", "text")
-    say:SetPoint("TOPLEFT", PAD, -30)
+    say:SetPoint("TOPLEFT", PAD, -SAY_TOP)
     say:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-    say:SetHeight(32)
+    say:SetHeight(SAY_LINE)
     say:SetWordWrap(true)
     say:SetJustifyV("TOP")
-    say:SetText(L["Your bags are full. This is worth more than what you have."])
     self.say = say
 
-    local newHead = Heading(frame, L["NEW LOOT"])
-    newHead:SetPoint("TOPLEFT", say, "BOTTOMLEFT", 0, -8)
+    local newHead = Heading(frame, L["Pick Up:"])
+    newHead:SetPoint("TOPLEFT", say, "BOTTOMLEFT", 0, -10)
     local newRow = Row(frame, true)
     newRow:SetPoint("TOPLEFT", newHead, "BOTTOMLEFT", 0, -4)
     newRow:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
     self.newRow = newRow
 
-    local dropHead = Heading(frame, L["DROP TO MAKE ROOM"])
+    local dropHead = Heading(frame, L["Throw Away:"])
     dropHead:SetPoint("TOPLEFT", newRow, "BOTTOMLEFT", 0, -10)
     local dropRow = Row(frame, false)
     dropRow:SetPoint("TOPLEFT", dropHead, "BOTTOMLEFT", 0, -4)
     dropRow:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
     self.dropRow = dropRow
-
-    local note = Theme.CreateLabel(frame, "small", "muted")
-    note:SetPoint("TOPLEFT", dropRow, "BOTTOMLEFT", 0, -10)
-    note:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-    note:SetHeight(30)
-    note:SetWordWrap(true)
-    note:SetJustifyV("TOP")
-    self.note = note
 
     local swap = Widgets.CreateButton(frame, L["Swap"], function() Swap:Take() end,
         { width = 100, height = 24, primary = true })
@@ -392,8 +395,8 @@ function Swap:Build()
     later:SetPoint("RIGHT", swap, "LEFT", -8, 0)
     self.laterButton = later
 
-    frame:SetHeight(30 + 32 + 8 + 14 + 4 + ROW_HEIGHT + 10 + 14 + 4 + ROW_HEIGHT + 10 + 30 + 8 + 24 + PAD)
     self.frame = frame
+    self:SetSay(L["Your bags are full. This is worth more than what you have."])
     if ns.Boxes then ns.Boxes.Add(frame, "butler.swapwhenfull") end
     return frame
 end
@@ -428,13 +431,11 @@ function Swap:Show(loot, pick)
     self:Build()
     self.loot, self.pick = loot, pick
     Fill(self.newRow, loot.icon, loot.name, loot.itemID, loot.quality, loot.count, loot.worth, loot.quest)
-    self.say:SetText(loot.quest and L["Your bags are full. You need this for a quest."]
+    self:SetSay(loot.quest and L["Your bags are full. You need this for a quest."]
         or L["Your bags are full. This is worth more than what you have."])
     local entry = pick.entry
     local pickIcon = ns.Items.Call({ "C_Item.GetItemIconByID", "GetItemIcon" }, entry.itemID)
     Fill(self.dropRow, pickIcon, pick.row.name, entry.itemID, entry.quality, entry.count, pick.worth)
-    self.note:SetText(L.Format("Swap drops %1$s and picks up %2$s.",
-        pick.row.name or "?", loot.name or "?"))
     self:Place()
     self.frame:Show()
     if ns.Boxes then ns.Boxes.Settle(self.frame, "butler.swapwhenfull") end

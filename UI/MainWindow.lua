@@ -283,7 +283,7 @@ function UI:Build()
     self.bankButton.tooltipText = L["Puts your Always bank items in the bank."]
     self.bankButton:Hide()
 
-    self.takeButton = Widgets.CreateButton(frame, L["Take from bank"], Run(ns.Errands.TakeFromBank),
+    self.takeButton = Widgets.CreateButton(frame, L["Take From Bank"], Run(ns.Errands.TakeFromBank),
         { width = ERRAND_WIDTH, height = 24 })
     self.takeButton.tooltipText = L["Takes out upgrades to wear and what your crafts still need."]
     self.takeButton:Hide()
@@ -828,11 +828,22 @@ function UI:Sold(item)
     end
 end
 
--- A step's dot: lit gold when it can be done here, dim when it waits.
+-- A step's mark: the coin, letter or bank the list's own headings show
+-- (UI/Marks.lua), and a dot for the other steps. Bright when it can be done
+-- here, dim when it waits.
 UI.DOT = "Interface\\AddOns\\" .. tostring(addonName) .. "\\Media\\Frame\\TravelDot.tga"
 UI.DOT_SIZE = 8
+UI.NOW_MARK = 14
+UI.NOW_DIM = 0.45
 
---- A step on the Right Now card: its dot, what to do and why, and its
+--- The mark for a step on the Right Now card, or nil for a dot.
+function UI.NowMark(key)
+    if type(key) ~= "string" then return nil end
+    if key:find("^mail") then return "mail" end
+    return (key == "sell" or key == "bank") and key or nil
+end
+
+--- A step on the Right Now card: its mark, what to do and why, and its
 --- button where it has one of its own (Buy, Train All, Show the Way).
 function UI.UpdateNowRow(row, data)
     row.fold:Hide()
@@ -842,13 +853,19 @@ function UI.UpdateNowRow(row, data)
         dot = row.top:CreateTexture(nil, "ARTWORK")
         dot:SetSize(UI.DOT_SIZE, UI.DOT_SIZE)
         dot:SetPoint("CENTER", row.top, "LEFT", 18, 0)
-        pcall(dot.SetTexture, dot, UI.DOT)
         row.dot = dot
     end
-    if data.lit then
-        dot:SetVertexColor(Theme.Unpack("accent"))
+    local mark = ns.Marks and UI.NowMark(data.key)
+    if mark then
+        dot:SetSize(UI.NOW_MARK, UI.NOW_MARK)
+        ns.Marks.Draw(dot, mark)
+        dot:SetAlpha(data.lit and 1 or UI.NOW_DIM)
     else
-        dot:SetVertexColor(Theme.Unpack("muted"))
+        dot:SetSize(UI.DOT_SIZE, UI.DOT_SIZE)
+        pcall(dot.SetTexture, dot, UI.DOT)
+        dot:SetTexCoord(0, 1, 0, 1)
+        dot:SetVertexColor(Theme.Unpack(data.lit and "accent" or "muted"))
+        dot:SetAlpha(1)
     end
     dot:Show()
     row.name:SetTextColor(Theme.Unpack(data.lit and "text" or "muted"))
@@ -1760,7 +1777,7 @@ function UI:Enter(row, data)
         local entry = data.entry
         GameTooltip:AddLine(L.Format("Gold for %s", entry.to), Theme.Unpack("accent"))
         GameTooltip:AddLine(ns.Funds.Reason(entry), 1, 1, 1, true)
-        GameTooltip:AddLine(L.Format("Fill mail sends %s. You press Send.", Items.FormatMoney(entry.amount)), 1, 1, 1, true)
+        GameTooltip:AddLine(L.Format("Fill Mail sends %s. You press Send.", Items.FormatMoney(entry.amount)), 1, 1, 1, true)
         GameTooltip:AddLine(L["Their gold from the last time they played. Set the amounts on the Gold page in Settings."],
             Theme.Unpack("muted"))
         GameTooltip:Show()
@@ -2158,9 +2175,9 @@ function UI:BuildMenu()
     -- The mail page's other players and Type a Name... (Logic/MailRules.lua,
     -- the owner said build it 2026-11-12): any whole name, remembered.
     menu.ownHead = Theme.CreateLabel(menu, "small", "muted")
-    menu.ownHead:SetText(L["YOUR CHARACTERS"])
+    menu.ownHead:SetText(L["Your Characters"])
     menu.otherHead = Theme.CreateLabel(menu, "small", "muted")
-    menu.otherHead:SetText(L["OTHER PLAYERS"])
+    menu.otherHead:SetText(L["Other Players"])
     menu.others = {}
     menu.typeName = UI.MenuRow(menu, L["Type a Name..."], function() UI:ShowMailBox() end)
     local function SaveMailTo()
@@ -2804,7 +2821,7 @@ function UI:ShowMailBox(askItem)
     for _, button in ipairs(menu.characters) do button:Hide() end
     UI.HideMailPage(menu)
     menu.back:Hide()
-    menu.title:SetText(askItem and L["ADD RULE"] or L["MAIL TO"])
+    menu.title:SetText(askItem and L["Add Rule"] or L["Mail To"])
 
     menu.mailBox:ClearAllPoints()
     menu.mailBox:SetPoint("TOPLEFT", 8, -26)
@@ -3306,12 +3323,12 @@ function UI:UpdateErrands()
     end
     self.mailButton:SetShown(mail ~= nil)
     self.footMail = mail and mail.to
-    if mail then self.mailButton:SetText(L.Format("Fill mail to %s", mail.to)) end
+    if mail then self.mailButton:SetText(L.Format("Fill Mail to %s", mail.to)) end
 
     self.bankButton:SetShown(offers.toBank > 0)
-    self.bankButton:SetText(L.Format("Move %d to bank", offers.toBank))
+    self.bankCount = offers.toBank
     self.takeButton:SetShown(offers.fromBank > 0)
-    self.takeButton:SetText(L["Take from bank"])
+    self.takeButton:SetText(L["Take From Bank"])
 
     local count = (mail and 1 or 0) + (offers.toBank > 0 and 1 or 0) + (offers.fromBank > 0 and 1 or 0)
     if mail or onRows then
@@ -3335,6 +3352,11 @@ function UI:PlaceErrands()
     local function Place(button, verdict, card)
         if not button:IsShown() then return end
         local row = verdict and (card and self:DockRow(verdict) or self:HeaderRow(verdict))
+        if button == self.bankButton then
+            -- The Right Now step beside it already says how many.
+            local step = row and row.data and row.data.type == "now"
+            button:SetText(step and L["Move to Bank"] or L.Format("Move %d to Bank", self.bankCount or 0))
+        end
         button:ClearAllPoints()
         if row then
             button:SetPoint("RIGHT", row, "RIGHT", -UI.ButtonRight(row), 0)

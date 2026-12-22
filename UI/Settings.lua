@@ -442,7 +442,7 @@ local ACROSS_HEADER = 18
 -- Items whose characters are shown, by item ID, for this session only.
 SettingsUI.acrossOpen = {}
 
---- The ITEM, KEEP, HAVE and STATUS headings over the list.
+--- The Item, Keep, Have and Status headings over the list.
 function SettingsUI.BuildAcrossHeader(list)
     local function Heading(text, right, justify)
         local label = Theme.CreateLabel(list, "tiny", "heading", justify)
@@ -454,10 +454,10 @@ function SettingsUI.BuildAcrossHeader(list)
         end
         return label
     end
-    Heading(L["ITEM"])
-    Heading(L["KEEP"], ACROSS_KEEP_RIGHT, "RIGHT")
-    Heading(L["HAVE"], ACROSS_HAVE_RIGHT, "RIGHT")
-    Heading(L["STATUS"], COLUMN_WIDTH - 8, "RIGHT")
+    Heading(L["Item"])
+    Heading(L["Keep"], ACROSS_KEEP_RIGHT, "RIGHT")
+    Heading(L["Have"], ACROSS_HAVE_RIGHT, "RIGHT")
+    Heading(L["Status"], COLUMN_WIDTH - 8, "RIGHT")
     list.rows, list.lines = {}, {}
     list.empty = Theme.CreateLabel(list, "small", "dim")
     list.empty:SetPoint("TOPLEFT", 8, -(ACROSS_HEADER + 4))
@@ -723,7 +723,7 @@ function SettingsUI.AddRule()
     end
 end
 
---- The ITEM OR KIND, GOES TO and FROM headings, each a sort button.
+--- The Item or Kind, Goes To and From headings, each a sort button.
 function SettingsUI.BuildRuleHeader(list)
     list.heads = {}
     local function Heading(by, text, left, width, justify)
@@ -745,9 +745,9 @@ function SettingsUI.BuildRuleHeader(list)
         list.heads[by] = head
     end
     local columns = SettingsUI.RuleColumns(list:GetWidth())
-    Heading("item", L["ITEM OR KIND"], columns.nameLeft, columns.name)
-    Heading("to", L["GOES TO"], columns.toLeft, columns.to)
-    Heading("from", L["FROM"], 0, columns.from, "RIGHT")
+    Heading("item", L["Item or Kind"], columns.nameLeft, columns.name)
+    Heading("to", L["Goes To"], columns.toLeft, columns.to)
+    Heading("from", L["From"], 0, columns.from, "RIGHT")
     list.rows = {}
     list.empty = Theme.CreateLabel(list, "small", "dim")
     list.empty:SetPoint("TOPLEFT", 8, -(RULE_HEADER + 4))

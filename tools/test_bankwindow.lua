@@ -176,13 +176,34 @@ suite.check("a match stays lit", Square(6, 2):GetAlpha() ~= 0.25)
 suite.check("the rest go dim", Square(6, 1)._alpha == 0.25 or Square(6, 1):GetAlpha() == 0.25)
 BankWindow.search:SetText("")
 
--- Take for Crafts shows on trade goods when something is wanted.
+-- Take From Bank shows when something is wanted.
 Errands.WantedCount = function() return 3 end
 local took = 0
 Errands.TakeFromBank = function() took = took + 1 return true end
 BankWindow:Draw()
-suite.check("Take for Crafts shows", BankWindow.takeButton and BankWindow.takeButton:IsShown())
-suite.check("with the count", BankWindow.takeButton.label:GetText() == "Take for Crafts 3", BankWindow.takeButton.label:GetText())
+suite.check("Take From Bank shows", BankWindow.takeButton and BankWindow.takeButton:IsShown())
+suite.check("with the count", BankWindow.takeButton.label:GetText() == "Take 3 From Bank", BankWindow.takeButton.label:GetText())
+suite.check("at the window's top, not in the list", BankWindow.takeButton:GetParent() == BankWindow.frame)
+do
+    -- Glass has room at the top; the other looks have the search and Group
+    -- By there, so the button goes to the foot and the slots give it room.
+    local was, take = BankWindow.glassTop, BankWindow.takeButton
+    BankWindow.glassTop = 30
+    BankWindow:Draw()
+    suite.check("in glass at the top right", take._point[2] == BankWindow.frame and take._point[3] == "TOPRIGHT"
+        and BankWindow.takeFoot == 0)
+    BankWindow.glassTop = 0
+    BankWindow:Draw()
+    suite.check("in the other looks left of Game Bank", take._point[1] == "RIGHT"
+        and take._point[2] == BankWindow.swapButton and BankWindow.takeFoot > 0)
+    BankWindow.glassTop = was
+    BankWindow:Draw()
+end
+BankWindow.groupIndex = 2
+BankWindow:Draw()
+suite.check("in One Grid too", BankWindow.takeButton:IsShown())
+BankWindow.groupIndex = 1
+BankWindow:Draw()
 BankWindow.takeButton:GetScript("OnClick")(BankWindow.takeButton, "LeftButton")
 suite.check("a click takes from the bank", took == 1)
 Errands.WantedCount = function() return 0 end

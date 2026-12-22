@@ -58,7 +58,7 @@ suite.check("a craft's title colours the item", title == "Craft 2 " .. GREEN .. 
 local mail = { kind = "mail", to = "Ana Blackthorne", items = { { itemID = 2589, count = 6 } } }
 local _, detail = Jobs.StepText(mail)
 suite.check("a mail's line colours the item and keeps its words",
-    detail == "6 " .. WHITE .. "Linen Cloth|r. At a mailbox, Fill mail adds it.", detail)
+    detail == "6 " .. WHITE .. "Linen Cloth|r. At a mailbox, Fill Mail adds it.", detail)
 local row = CreateFrame("Frame", nil, UIParent)
 UI.CreateRow(row)
 UI.DrawRow(row, { type = "job", step = step })

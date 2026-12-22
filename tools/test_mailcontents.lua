@@ -76,7 +76,7 @@ MC:SetEnabled(true)
 
 local lines = Hover(1)
 suite.check("the game's own OnEnter still runs first", gameRan == 1, gameRan)
-suite.check("heading first", lines[1] == "IN THIS MAIL", table.concat(lines, " / "))
+suite.check("heading first", lines[1] == "In This Mail", table.concat(lines, " / "))
 suite.check("each item with its count", lines[2]:find("Linen Cloth", 1, true) and lines[2]:find("| x20", 1, true), lines[2])
 suite.check("icon on the item line", lines[2]:find("|T1001:14:14", 1, true), lines[2])
 suite.check("grey item too", lines[3]:find("Broken Fang", 1, true) and lines[3]:find("| x3", 1, true), lines[3])
@@ -87,7 +87,7 @@ suite.check("days left, rounded up", lines[6] == "Runs out in: | 5 days", lines[
 suite.check("nothing else", #lines == 6, #lines)
 
 lines = Hover(2)
-suite.check("empty mail with COD still shows the heading", lines[1] == "IN THIS MAIL", table.concat(lines, " / "))
+suite.check("empty mail with COD still shows the heading", lines[1] == "In This Mail", table.concat(lines, " / "))
 suite.check("no gold or worth lines without them", lines[2]:find("^Runs out in:"), lines[2])
 suite.check("3 days or less", lines[2] == "Runs out in: | 3 days", lines[2])
 suite.check("cash on delivery", lines[3] == "Costs: | 2g 50s 00c", lines[3])

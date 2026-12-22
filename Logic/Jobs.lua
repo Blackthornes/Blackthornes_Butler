@@ -881,15 +881,15 @@ function Jobs.StepText(step)
                 why = L.Format("%s, so %s can make %s. Take %s out of the bank first.",
                     what, step.to, made, Jobs.ItemsText(banked))
             end
-            return L.Format("Mail to %s", step.to), why, L["At a mailbox, Fill mail adds it."]
+            return L.Format("Mail to %s", step.to), why, L["At a mailbox, Fill Mail adds it."]
         end
         if #banked > 0 then
             return L.Format("Mail to %s", step.to),
-                L.Format("%s. Take %s out of the bank first, then at a mailbox Fill mail adds it.",
+                L.Format("%s. Take %s out of the bank first, then at a mailbox Fill Mail adds it.",
                     what, Jobs.ItemsText(banked))
         end
         return L.Format("Mail to %s", step.to),
-            L.Format("%s. At a mailbox, Fill mail adds it.", what)
+            L.Format("%s. At a mailbox, Fill Mail adds it.", what)
     end
     local title = L.Format("Craft %s", Amount(step.count, Jobs.ItemName(step.itemID, step.name)))
     local detail

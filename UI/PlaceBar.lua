@@ -118,7 +118,7 @@ function Bar:Build()
     self.toBank = Widgets.CreateButton(frame, L["Move to Bank"], Run(ns.Errands.MoveToBank),
         { height = 22, primary = true })
     self.toBank.tooltipText = L["Puts your Always bank items in the bank."]
-    self.fromBank = Widgets.CreateButton(frame, L["Take from bank"], Run(ns.Errands.TakeFromBank),
+    self.fromBank = Widgets.CreateButton(frame, L["Take From Bank"], Run(ns.Errands.TakeFromBank),
         { height = 22 })
     self.fromBank.tooltipText = L["Takes out upgrades to wear and what your crafts still need."]
     self.buy = Widgets.CreateButton(frame, L["Buying..."], function()
@@ -351,11 +351,12 @@ function Bar:Refresh()
             end
             self.mailTo = to
             self.mail:SetShown(to ~= nil)
-            if to then self.mail:SetText(L.Format("Fill mail to %s", to)) end
+            if to then self.mail:SetText(L.Format("Fill Mail to %s", to)) end
         else
             self.toBank:SetShown(offers.toBank > 0)
-            self.toBank:SetText(L.Format("Move %d to bank", offers.toBank))
+            self.toBank:SetText(L.Format("Move %d to Bank", offers.toBank))
             self.fromBank:SetShown(offers.fromBank > 0)
+            self.fromBank:SetText(L.Format("Take %d From Bank", offers.fromBank))
         end
     end
     self.text:SetText(text)

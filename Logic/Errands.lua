@@ -1002,11 +1002,20 @@ function Errands:Move(slots, done, full)
         if not step then return Finish(moved == 1 and L.Format("moved %d stack.", moved) or L.Format("moved %d stacks.", moved)) end
 
         if not Bags.Holds(step.bag, step.slot, step.itemID) then return Next() end
-        Items.Call({ "C_Container.UseContainerItem" }, step.bag, step.slot)
+        if step.take then
+            -- Part of a stack, into an empty bag slot.
+            if not ns.KeepHere:Split({ bag = step.bag, slot = step.slot, itemID = step.itemID,
+                count = step.count, extra = step.take }) then
+                return Finish(full(moved))
+            end
+        else
+            Items.Call({ "C_Container.UseContainerItem" }, step.bag, step.slot)
+        end
 
         C_Timer.After(Errands.STEP, function()
-            -- Still there, unlocked: nowhere for it to go.
-            if Bags.Holds(step.bag, step.slot, step.itemID) then
+            -- Still there, unlocked: nowhere for it to go. A split stack
+            -- leaves its rest behind.
+            if not step.take and Bags.Holds(step.bag, step.slot, step.itemID) then
                 return Finish(full(moved))
             end
             moved = moved + 1
@@ -1024,6 +1033,40 @@ end
 
 function Errands:TakeFromBank()
     return self:Move(self:FromBankSlots(), nil, function(moved) return L.Format("moved %d, then your bags are full.", moved) end)
+end
+
+--- Take `count` of one item out of the bank (a restock row's Take, the
+--- owner's pick 2026-12-22): whole stacks, smallest first, while they fit
+--- the count, and the rest split off one more stack, so what is left over
+--- never comes out to be sold or put back.
+function Errands:CountSlots(itemID, count)
+    local stacks = {}
+    for _, bag in ipairs(Errands.BankBagIDs()) do
+        for slot = 1, NumSlots(bag) do
+            local entry = Bags.ReadSlot(bag, slot)
+            if entry and entry.itemID == itemID and not entry.locked then stacks[#stacks + 1] = entry end
+        end
+    end
+    table.sort(stacks, function(a, b)
+        if a.count ~= b.count then return a.count < b.count end
+        if a.bag ~= b.bag then return a.bag < b.bag end
+        return a.slot < b.slot
+    end)
+    local slots = {}
+    for _, entry in ipairs(stacks) do
+        if count <= 0 then break end
+        local step = { bag = entry.bag, slot = entry.slot, itemID = itemID }
+        if entry.count > count then step.take, step.count = count, entry.count end
+        slots[#slots + 1] = step
+        count = count - entry.count
+    end
+    return slots
+end
+
+function Errands:TakeCount(itemID, count)
+    if not self:BankShown() then return false, L["Open your bank first."] end
+    return self:Move(self:CountSlots(itemID, count), nil,
+        function(moved) return L.Format("moved %d, then your bags are full.", moved) end)
 end
 
 --------------------------------------------------------------------------------
@@ -1164,7 +1207,7 @@ end)
 ns.RegisterCommand("fillnext", L["turn filling the next mail after each Send on or off"], function()
     ns.db.fillNext = ns.db.fillNext == false
     ns.Print(ns.db.fillNext and L["after each Send, Butler fills the next mail."]
-        or L["Butler fills a mail only when you click Fill mail."])
+        or L["Butler fills a mail only when you click Fill Mail."])
 end)
 
 ns.RegisterCommand("bank", L["turn the Butler window coming up at the bank on or off"], function()

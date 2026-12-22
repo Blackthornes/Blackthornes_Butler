@@ -605,10 +605,10 @@ title, detail = Words.StepText(wool)
 local _, _, hint = Words.StepText(wool)
 suite.check("a mail of materials says what they make",
     detail == "6 Wool Cloth, so Bo Smith can make 2 Bolt of Woolen Cloth.", detail)
-suite.check("how Fill mail works goes in the tooltip", hint == "At a mailbox, Fill mail adds it.", hint)
+suite.check("how Fill mail works goes in the tooltip", hint == "At a mailbox, Fill Mail adds it.", hint)
 _, detail = Words.StepText(plan.here.steps[2])
 suite.check("finished crafts sent back keep their line",
-    detail == "2 Light Leather. At a mailbox, Fill mail adds it.", detail)
+    detail == "2 Light Leather. At a mailbox, Fill Mail adds it.", detail)
 wool.items[1].bank = 2
 _, detail = Words.StepText(wool)
 suite.check("banked materials still say to take them out",

@@ -475,7 +475,7 @@ rename it). Levelling Enchanting no longer waits on it (2026-10-17) unless a sal
 A player asked, the owner said build it (2026-10-14): whole kinds of items
 mailed to one of the player's characters, to sort out later.
 `Logic/BankAlt.lua`: the player picks the character (`bankAlt`, full name,
-nil off) and ticks kinds read from the game's own item types
+nil off; one for each realm and side since 2026-12-22, below) and ticks kinds read from the game's own item types
 (`GetItemInfoInstant` class 7 and its subclass: cloth, leather, ore and
 stone, herbs, meat, elemental, enchanting, other trade goods; and green
 or better gear that binds when worn, `bindType` 2), kept in
@@ -530,6 +530,16 @@ kind points to (`BankAlt:Stays`) the bank alt rule passes the item by,
 so the usual rules decide it there. The shopping list and Auction Items
 still go to the bank alt. `/bbutler bankalt` lists the kinds with their
 own character. Tested in `tools/test_bankalt.lua`.
+
+One bank alt for each realm and side (the owner's pick, 2026-12-22): a
+pick is saved in `bankAltHere["<server>:<side>"]` (the server from the
+playing character's GUID; the full name, or false for Nobody; never rename
+it). `bankAlt` is now read only: `BankAlt:Name` falls back to it where no
+pick was made, unless it names one of the player's own on another realm or
+side (`Errands:Elsewhere`). Always ask `BankAlt:Name()`, never `db.bankAlt`.
+While the client won't say who is playing, `SetName` keeps nothing and says
+so. The kinds' own characters are still one for the account. Tested in
+`tools/test_bankaltplace.lua`.
 
 Store in Bank (a player asked, the owner said build it 2026-11-17, from a
 mockup; he picked the label "Store in Bank:" over "Put Away in the
@@ -3804,8 +3814,8 @@ The owner said build it (2026-11-26, "build 1-10", mockup
 butler-improve-8-live-bank). `UI/BankWindow.lua`: at a banker, a window in
 the Butler Bags style beside Butler Bags, with a search, Group By (Item
 Type or One Grid, kept for the session), Item Type headings in Butler
-Bags' order with the empty slots last, Take for Crafts on the trade goods
-heading (`Errands:TakeFromBank`, shown with the count when
+Bags' order with the empty slots last, Take N From Bank on the window
+(`Errands:TakeFromBank`, shown with the count when
 `Errands:WantedCount()` is above 0), and "Bag Slots:" along the foot as
 the game's bank shows them (the owner, 2026-11-26: the first try's tab
 icons showed as red question marks and did not match): each bank bag slot
@@ -4922,3 +4932,27 @@ restarted since the art came.
   line is thinner than the other cuts: a wide one made a target of it. The
   upgrade cell is the family's `UpgradeArrow`.
   `tools/test_marks.lua` counts each cell's white pixels.
+
+## Butler review upgrades (2026-12-22)
+
+The owner picked all of these from mockups.
+
+- **Butler Bank's Take N From Bank** (`BankWindow:UpdateTake`) is on the
+  window whenever `Errands:WantedCount` is above none, however the bank is
+  grouped. Glass: top right, in line with the gems. The other looks have the
+  search and Group By there, so it sits at the foot, left of Game Bank, and
+  the bag slots shrink for it (`takeFoot`).
+- **Restock takes from the bank:** at the bank a low line's button is Take N
+  (`Restock.RowAction`, `Errands:TakeCount`). `Errands:CountSlots` picks
+  whole stacks, smallest first, and splits the rest off one more
+  (`step.take`, `KeepHere:Split`), so it brings out exactly what is short.
+- **Butler Bags:** the search box names the tab it looks in
+  (`BagWindow.SearchHint`), a search with no match says so on Bank and
+  Everyone, and in glass Group By sits beside the search so the filter
+  buttons have a row to themselves. The other looks keep Sort there.
+- **Right Now** wears the list's coin, letter and bank marks
+  (`UI.NowMark`), dim while a step waits. Its bank button says Move to Bank;
+  off the card it says how many (`UI:PlaceErrands`).
+- **Bags Full** says Pick Up: and Throw Away:, and its height follows its
+  words (`Swap:SetSay`).
+- Buttons and list headings are in Title Case.

@@ -866,8 +866,9 @@ function Restock.RowReason(row)
 end
 
 --- The row's button, or nil: { label, run }. Buy at a vendor who sells
---- it; Search at the auction house; Add a Job for another character who
---- has some; Queue for a craft one of yours can make.
+--- it; Search at the auction house; Take at the bank when it holds some;
+--- Add a Job for another character who has some; Queue for a craft one of
+--- yours can make.
 function Restock.RowAction(row)
     if row.ask then return nil end
     local low, plan = row.low, row.plan
@@ -882,6 +883,14 @@ function Restock.RowAction(row)
     if find.auction and ns.Quests and ns.Quests.CanSearch() then
         return { label = L["Search"], run = function()
             return ns.Quests:Search({ { itemID = low.item, count = low.need } })
+        end }
+    end
+    if find.bank and ns.Errands and ns.Errands.bankOpen then
+        local count = math.min(low.need, find.bank.bank)
+        return { label = L.Format("Take %d", count), run = function()
+            local ok, message = ns.Errands:TakeCount(low.item, count)
+            if message then ns.Print(message) end
+            return ok
         end }
     end
     if find.alt and not ns.Restock:MyAsk(low.item) then
