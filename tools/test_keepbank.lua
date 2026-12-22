@@ -148,6 +148,11 @@ if ns.Kinds then
     local decide = Verdicts.Decide
     Verdicts.Decide = function() return "keep", "Vendors won't buy it", 0, true end
     suite.check("no vendor buys it: none to hold", KeepHere:InBag(ELIXIR, 0, 1) == 0)
+    ns.Kinds.For = function() return "keep", "kind" end
+    Verdicts:SetRuleOn("kinds", false)
+    suite.check("the kinds rule off: none to hold", KeepHere:InBag(ELIXIR, 0, 1) == 0)
+    Verdicts:SetRuleOn("kinds", true)
+    suite.check("on again: the ten are held", KeepHere:InBag(ELIXIR, 0, 1) == 10)
     Verdicts.Decide = decide
     ns.Kinds.For = was
     Verdicts:Changed(true)

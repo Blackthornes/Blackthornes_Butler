@@ -291,7 +291,8 @@ function KeepHere:InBag(itemID, bag, slot)
     local verdict = ns.Verdicts:Decide(entry, nil, "banked")
     if verdict == "bank" or ns.Verdicts:KeptForNow(itemID) then return whole end
     if verdict == "keep" then
-        local set = ns.Verdicts:Choice(itemID) or ns.Kinds and ns.Kinds:For(entry)
+        local set = ns.Verdicts:Choice(itemID)
+            or ns.Kinds and ns.Verdicts:RuleOn("kinds") and ns.Kinds:For(entry)
         if set == "keep" or set == "bank" then return whole end
     end
     return count
