@@ -80,7 +80,7 @@ end
 -- 2. A Pet Food rule and the craft queue.
 do
     local need = 10
-    local _, ns = Start({ MEAT }, { Me() }, {
+    local _, ns, fake = Start({ MEAT }, { Me() }, {
         Advise = function() return { need = need } end,
         FromBank = function() return { [2287] = 10 } end,
     })
@@ -96,6 +96,18 @@ do
         ns.Errands.bankOpen = true
         suite.check(rule .. ": nothing to move to the bank", #ns.Errands:ToBank() == 0)
         ns.Errands.bankOpen = false
+        fake.Put({ bag = 0, slot = 2, id = 2287, name = "Haunch of Meat", count = 2, price = 6, stack = 20,
+            class = 0, subclass = 5 })
+        ns.Bags:Scan()
+        ns.Verdicts:Changed(true)
+        local by = {}
+        for _, group in ipairs(ns.Verdicts:Groups()) do
+            for _, each in ipairs(group.rows) do by[each.verdict] = each.count end
+        end
+        suite.check(rule .. ": the 10 stay and the spare 2 go", by.keep == 10 and by[rule] == 2,
+            tostring(by.keep) .. " " .. tostring(by[rule]))
+        fake.bags[0][2] = nil
+        ns.Bags:Scan()
         need = 0
         ns.Verdicts:Changed(true)
         suite.check(rule .. ": the rule holds without a craft", Row(ns, 2287).verdict == rule, Row(ns, 2287).verdict)
@@ -249,8 +261,24 @@ do
     note = Send("Bob Reed", { { 700, 1 } })
     suite.check("one taken out is not counted", note and note.count == 1, note and note.count)
     note = Send("Cara Finch", { { 700, 2 } })
-    suite.check("sent to another name, Bob gets no note", note == nil, note and note.to)
+    suite.check("sent to Cara, it is noted for Cara", note and note.to == "Cara Finch" and note.count == 2,
+        note and note.to)
     suite.check("and Bob's mail is offered again", not errands.filled["Bob Reed"])
+    suite.check("sent to someone else, nobody gets a note", Send("Otto Farside", { { 700, 2 } }) == nil)
+
+    -- The gold in it, the same way.
+    local function Gold(to)
+        ns.db.goldSent = nil
+        ns.Funds:Filled("Bob Reed", 5000)
+        _G.GetSendMailMoney = function() return 5000 end
+        Send(to, {})
+        local keys = {}
+        for key, list in pairs(ns.db.goldSent or {}) do keys[#keys + 1] = list[1].name .. " " .. list[1].amount end
+        return table.concat(keys, ", ")
+    end
+    suite.check("gold sent as filled counts for Bob", Gold("Bob Reed") == "Bob Reed 5000", Gold("Bob Reed"))
+    suite.check("sent to Cara, it counts for Cara", Gold("Cara Finch") == "Cara Finch 5000", Gold("Cara Finch"))
+    suite.check("sent to someone else, for nobody", Gold("Otto Farside") == "", Gold("Otto Farside"))
 end
 
 suite.done()

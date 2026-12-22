@@ -822,10 +822,16 @@ function STEPS.kinds(self, c)
     if verdict == "keep" then return "keep", reason, nil, true end
     -- This character's own queued crafts come first, as on the Always bank
     -- and Always sell lists: else Move to Bank puts away what Take From
-    -- Bank brings out, and Sell sells what the queue needs.
+    -- Bank brings out, and Sell sells what the queue needs. Groups keeps
+    -- that many and the spare follows the rule. Past a number kept here
+    -- that is smaller than the queue's, all of it stays.
     local queued = Sisters.Number(Sisters:Ask("ts", c.entry), "need")
     if queued and queued > 0 then
-        return "keep", L.Format("Your craft queue needs %d", queued), nil, true
+        local number = c.pastKeep and ns.KeepHere and ns.KeepHere:Effective(c.itemID)
+        if not c.pastKeep or (number and queued > number) then
+            return "keep", L.Format("Your craft queue needs %d", queued), nil, true,
+                not c.pastKeep and { keepHere = queued } or nil
+        end
     end
     if verdict == "sell" and (c.entry.noValue or unit == 0) then return nil end
     return verdict, reason, unit, unit ~= nil

@@ -393,6 +393,15 @@ function Funds:MailWent(name, money)
     self:Sent(waiting.to, amount, waiting.before, waiting.key)
 end
 
+--- The filled mail went to another name instead: the gold counts for that
+--- character, or for nobody when it isn't one of the player's (nil).
+function Funds:SentElsewhere(name)
+    local waiting = self.waiting
+    if not waiting then return end
+    self.waiting = nil
+    if name then self:Filled(name, waiting.amount) end
+end
+
 function Funds:MoneyChanged()
     self.plan = nil
     if self.refreshing then return end

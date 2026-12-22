@@ -616,12 +616,14 @@ function Errands:Sent()
     -- down as mailed to the alt it was filled for while the player sent
     -- something else). Without the SendMail hook, trust the fill.
     if was and self.hookedSend and not (call and call.butler) then was = nil end
-    -- Nor one whose To name the player changed after the fill: it went to
-    -- someone else, so nothing is written down for the one it was for, and
-    -- that character's mail is offered again.
+    -- One whose To name the player changed after the fill went to that
+    -- name: it is written down for that character when it is one of the
+    -- player's, else not at all, and the first one's mail is offered again.
     if was and call and call.to and not self:SentTo(was, self.sendingFull, call.to) then
         self.filled[was] = nil
-        was = nil
+        was = self:OwnName(call.to)
+        filledItems = nil
+        if ns.Funds then ns.Funds:SentElsewhere(was) end
     end
     if was then
         -- Only what was attached, no more than went: Tradeskills fills at
@@ -676,12 +678,24 @@ Errands.NEXT_DELAY = 0.5
 -- Stacks one mail carries.
 Errands.ATTACHMENTS = tonumber(rawget(_G, "ATTACHMENTS_MAX_SEND")) or 12
 
---- Did a mail to `sent` go to the character it was filled for? Its name as
---- Butler has it or as the filler typed it, a "-Realm" aside.
-function Errands:SentTo(was, full, sent)
-    local function Bare(name)
-        return type(name) == "string" and (name:match("^(.-)%-[^%-%s]+$") or name) or nil
+-- A name with its "-Realm" left off.
+local function Bare(name)
+    return type(name) == "string" and (name:match("^(.-)%-[^%-%s]+$") or name) or nil
+end
+
+--- The player's own character here of this name, as Butler names it, or
+--- nil. Never the character playing.
+function Errands:OwnName(name)
+    name = self:FullName(Bare(name))
+    for _, entry in ipairs(self:CharacterEntries()) do
+        if Errands.SameName(entry.name, name) then return entry.name end
     end
+    return nil
+end
+
+--- Did a mail to `sent` go to the character it was filled for? Its name as
+--- Butler has it or as the filler typed it.
+function Errands:SentTo(was, full, sent)
     sent = Bare(sent)
     for _, name in ipairs({ was, full or was, self:FullName(was) }) do
         if Errands.SameName(Bare(name), sent) then return true end
