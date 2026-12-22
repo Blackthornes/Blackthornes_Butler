@@ -228,10 +228,9 @@ end
 function Quests:Read()
     self.stale = false
     self.waiting = false
-    local byItem, unnamed, quests = {}, false, 0
+    local byItem, unnamed = {}, false
     if self:IsOn() then
         for _, quest in ipairs(Quests.ReadLog()) do
-            quests = quests + 1
             local only = #quest.objectives == 1
             for _, objective in ipairs(quest.objectives) do
                 local itemID, fromData = self:Resolve(quest.questID, objective.name, only)
@@ -244,6 +243,7 @@ function Quests:Read()
                         byItem[itemID] = item
                     end
                     item.want = item.want + objective.want
+                    item.have = math.max(item.have, objective.have)
                     if not objective.done then
                         item.need = item.need + math.max(0, objective.want - objective.have)
                     end
@@ -253,7 +253,7 @@ function Quests:Read()
             end
         end
     end
-    if self:IsOn() and ns.QuestBuy then ns.QuestBuy:LogRead(byItem, quests > 0 and not unnamed) end
+    if self:IsOn() and ns.QuestBuy then ns.QuestBuy:LogRead(byItem) end
     local parts, each = {}, {}
     for itemID, item in pairs(byItem) do
         local part = ("%d:%d:%d:%s:%s"):format(itemID, item.need, item.want, tostring(item.trade),
@@ -333,7 +333,7 @@ function Quests:ToBuy()
     for itemID, item in pairs(Fresh()) do
         if item.need > 0 and item.trade then
             local due, bought = 0, nil
-            if ns.QuestBuy then due, bought = ns.QuestBuy:Coming(itemID, item.need) end
+            if ns.QuestBuy then due, bought = ns.QuestBuy:Coming(item) end
             if item.need > due then
                 list[#list + 1] = { itemID = itemID, count = item.need - due, quests = item.quests }
             else

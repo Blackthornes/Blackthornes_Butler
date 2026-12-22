@@ -1223,11 +1223,12 @@ auction house, an unavailable price, a failure or no answer
 item). The gold fund never limits it. Tested in `tools/test_questbuy.lua`.
 What was bought comes by mail, and the quest log goes on asking for it
 until then, so each buy is noted per character in `questBought`
-([itemID] = { count, need, at }, never rename it; 2026-12-22).
+([itemID] = { count, bought, have, at }, never rename it; 2026-12-22).
 `QuestBuy:Coming` says how many are still on their way, `Quests:ToBuy`
 takes them off, and the item's row says they are in the mail, with no
-button. A note goes once the quest has all it wants or is gone, or after
-30 days.
+button. Each log read (`QuestBuy:LogRead`) brings the note up to date; it
+goes once all came, once the quests have enough, or after 30 days. An
+item the log doesn't name keeps its note, since names load late.
 
 ## Class training
 

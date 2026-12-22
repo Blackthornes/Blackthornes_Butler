@@ -266,6 +266,49 @@ Quests:Stale()
 RunTimers()
 suite.check("and is offered again if they are gone", RowFor(730).item.count == 5 and not RowFor(730).item.bought)
 
+-- A second quest wants 3 of the same item while 5 are in the mail; the
+-- mail is opened after that, and the 3 are offered.
+BuyFirst()
+suite.check("bought again", RowFor(730).item.bought == 5)
+log[2] = { title = "Murloc Soup", questID = 39, objectives = {
+    { type = "item", text = "Murloc Eye: 0/3", numFulfilled = 0, numRequired = 3, finished = false } } }
+Quests:Stale()
+RunTimers()
+suite.check("the second quest's 3 are offered", RowFor(730).item.count == 3 and not RowFor(730).item.bought)
+log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 8, true
+Quests:Stale()
+RunTimers()
+suite.check("and still are once the mail is opened", RowFor(730).item.count == 3 and not RowFor(730).item.bought)
+log[2] = nil
+log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 3, false
+Quests:Stale()
+RunTimers()
+
+-- An objective whose name has not loaded forgets nothing.
+BuyFirst()
+local text = log[1].objectives[1].text
+log[1].objectives[1].text = " : 3/8"
+Quests:Stale()
+RunTimers()
+log[1].objectives[1].text = text
+Quests:Stale()
+RunTimers()
+suite.check("a name that loads late forgets nothing", RowFor(730).item.bought == 5)
+ns.charDB.questBought[730] = nil
+
+-- The auction house closed right after Pay, and the game says yes then.
+UI.RowAction(RowFor(730))
+env.Fire("COMMODITY_PRICE_UPDATED", 250, 1250)
+UI.RowAction(RowFor(730))
+env.Fire("AUCTION_HOUSE_CLOSED")
+env.Fire("COMMODITY_PURCHASE_SUCCEEDED")
+RunTimers()
+env.Fire("AUCTION_HOUSE_SHOW")
+RunTimers()
+suite.check("a late yes is written down", RowFor(730).item.bought == 5)
+env.Fire("COMMODITY_PURCHASE_SUCCEEDED")
+suite.check("a buy made by hand is not", ns.charDB.questBought[730].count == 5)
+
 -- Never opened: the game sends mail back after 30 days.
 ns.charDB.questBought[731].at = time() - 31 * 24 * 60 * 60
 suite.check("an old note is not read", RowFor(731) and not RowFor(731).item.bought)
