@@ -1826,6 +1826,10 @@ the player's own number, which Tradeskills reads.
   `Verdicts:BagsChanged` notes the bank first while it is open, so an item
   taken out is not counted twice.
 
+- Tradeskills' Sell list asks `KeepHere:InBag(itemID, bag, slot)` in a
+  pcall: `Effective`, or the whole number for a kind set to Bank, so it
+  never lists what Butler keeps in the bags.
+
 "Count the Bank:" on the Keep page, one switch with Tradeskills' "Keep
 Counts the Bank:". Each saves `keepCountsBank` (nil reads as on) and
 `keepCountsBankAt` (never rename) and reads the other's through

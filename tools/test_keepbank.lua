@@ -84,7 +84,9 @@ if ns.Kinds then
     ns.Kinds.For = function() return "bank", "kind" end
     Verdicts:Changed(true)
     suite.check("a kind banked: the same", Count("keep") == 10 and Count("bank") == 10, Count("bank"))
+    suite.check("the Sell list is told to hold the ten", KeepHere:InBag(ELIXIR, 0, 1) == 10)
     ns.Kinds.For = function() return "sell", "kind" end
+    suite.check("a kind sold: none to hold", KeepHere:InBag(ELIXIR, 0, 1) == 0)
     Verdicts:Changed(true)
     suite.check("a kind sold: all of them", Count("sell") == 20, Count("sell"))
     -- With the number's rule last on the Order page, the same.
@@ -99,7 +101,8 @@ if ns.Kinds then
     -- The queue needs five from the bags; the bank's ten are no use to it.
     _G.BlackthornesTS = { Butler = { Advise = function() return { need = 5 } end } }
     Verdicts:Changed(true)
-    suite.check("a kind sold, the queue needs some: none sold", Count("sell") == 0, Count("sell"))
+    suite.check("a kind sold, the queue needs five: one stack stays", Count("keep") == 10 and Count("sell") == 10,
+        Count("sell"))
     _G.BlackthornesTS = nil
     ns.Kinds.For = was
 end
@@ -131,6 +134,8 @@ ns.Bags:Scan()
 ns.BagView:NoteBank()
 suite.check("ten here, ten there: the ten here are spare", Count("sell") == 10, Count("sell"))
 fake.bags[BANK][1] = nil
+ns.BagView:NoteBank()
+suite.check("the number knows at once, before anything is judged", KeepHere:Effective(ELIXIR) == 10)
 fake.Put({ bag = 0, slot = 2, id = ELIXIR, name = "Elixir of Agility", count = 10, price = 30, stack = 10 })
 ns.Bags:Scan()
 suite.check("taken out: ten kept, ten spare", Count("keep") == 10 and Count("sell") == 10, Count("keep"))

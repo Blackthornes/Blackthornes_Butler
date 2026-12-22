@@ -600,6 +600,7 @@ function BagView:KeepBank(list, sawSlots)
     local old = db.bankCopies[guid]
     old = type(old) == "table" and type(old.items) == "table" and old.items or {}
     db.bankCopies[guid] = { at = time(), items = items }
+    if ns.Restock then ns.Restock.ForgetBank() end
     -- The bank counts toward Keep on This Character, so an item with a
     -- number is judged again when its bank count moved (Verdicts:BankMoved).
     local function Look(from)

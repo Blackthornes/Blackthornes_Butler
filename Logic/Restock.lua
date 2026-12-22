@@ -595,6 +595,11 @@ local function MyBank()
     return bankCache
 end
 
+--- The bank was read again (BagView:KeepBank): drop what was kept of it.
+function Restock.ForgetBank()
+    bankCache = nil
+end
+
 --- How many of an item the character playing has in its bank.
 function Restock.Banked(itemID)
     return Clean(MyBank()[itemID])

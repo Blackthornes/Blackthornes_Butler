@@ -706,7 +706,7 @@ function STEPS.keepHere(self, c)
     -- then keeps that many in the bags, as it always has, or each visit
     -- would bank the last of them.
     if whole > (count or 0) then
-        local verdict, reason, unit, final, extra = self:Decide(c.entry, c.noAlt, true, c.pastWear)
+        local verdict, reason, unit, final, extra = self:Decide(c.entry, c.noAlt, "banked", c.pastWear)
         if verdict == "bank" then
             count, listName, across = ns.KeepHere:Whole(c.itemID)
             shown = nil
@@ -858,12 +858,13 @@ function STEPS.kinds(self, c)
     -- of it stays too.
     local queued = Sisters.Number(Sisters:Ask("ts", c.entry), "need")
     if queued and queued > 0 then
-        local number = c.pastKeep and ns.KeepHere and ns.KeepHere:Whole(c.itemID)
-        -- What the bank holds of the number is no use to the queue here.
-        if number then number = ns.KeepHere:Effective(c.itemID) or 0 end
-        if verdict == "bank" or not c.pastKeep or (number and queued > number) then
+        local number = c.pastKeep and ns.KeepHere and ns.KeepHere:Effective(c.itemID)
+        -- "banked": the bank holds the whole number, so no copy here was
+        -- set aside yet, and the queue's are, as with no number.
+        local fresh = not c.pastKeep or (c.pastKeep == "banked" and not number)
+        if verdict == "bank" or fresh or (number and queued > number) then
             return "keep", L.Format("Your craft queue needs %d", queued), nil, true,
-                verdict == "sell" and not c.pastKeep and { keepHere = queued } or nil
+                verdict == "sell" and fresh and { keepHere = queued } or nil
         end
     end
     if verdict == "sell" and (c.entry.noValue or unit == 0) then return nil end

@@ -275,6 +275,19 @@ function KeepHere:Whole(itemID)
     return self:Effective(itemID, true)
 end
 
+--- For Tradeskills' Sell list (read in a pcall): how many of the item in
+--- this bag slot stay in the bags for the numbers, 0 for none, nil when the
+--- slot can't be read. Effective, but a kind the player banks keeps the
+--- whole number in the bags (STEPS.keepHere), so it is not listed. Asks no
+--- other addon for a verdict, since Tradeskills' own advice asks this.
+function KeepHere:InBag(itemID, bag, slot)
+    local entry = bag and slot and ns.Bags.ReadSlot(bag, slot)
+    if not entry or entry.itemID ~= itemID then return nil end
+    local banks = ns.Kinds and ns.Verdicts:Choice(itemID) == nil and ns.Verdicts:RuleOn("kinds")
+        and ns.Kinds:For(entry) == "bank"
+    return (self:Effective(itemID, banks and true or false)) or 0
+end
+
 --- What the character playing keeps of everything it holds, bags and
 --- bank together, for what leaves it from both (Restock.Giveable,
 --- Errands:PastKeep): the whole number, or Tradeskills' KeepOnHand:KeptHere when
