@@ -279,12 +279,22 @@ end
 --- this bag slot stay in the bags for the numbers, 0 for none, nil when the
 --- slot can't be read. Effective, but copies Butler would only bank keep
 --- the whole number in the bags (Verdicts, STEPS.keepHere), so those are
---- not listed.
+--- not listed. Nor are copies kept because the player said so: Keep For
+--- Now, or an item or kind set to Keep or Bank that Butler keeps for now
+--- (the craft queue needs some). Butler's other keeps are Tradeskills' to
+--- ask about.
 function KeepHere:InBag(itemID, bag, slot)
     local entry = bag and slot and ns.Bags.ReadSlot(bag, slot)
     if not entry or entry.itemID ~= itemID then return nil end
     local count, whole = self:Effective(itemID) or 0, self:Whole(itemID) or 0
-    if whole > count and ns.Verdicts:Decide(entry, nil, "banked") == "bank" then return whole end
+    if whole <= count then return count end
+    local verdict = ns.Verdicts:Decide(entry, nil, "banked")
+    if verdict == "bank" or ns.Verdicts:KeptForNow(itemID) then return whole end
+    if verdict == "keep" then
+        local set = ns.Verdicts:Choice(itemID)
+            or ns.Kinds and ns.Verdicts:RuleOn("kinds") and ns.Kinds:For(entry)
+        if set == "keep" or set == "bank" then return whole end
+    end
     return count
 end
 
