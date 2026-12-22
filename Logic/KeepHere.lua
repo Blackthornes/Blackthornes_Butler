@@ -278,20 +278,21 @@ end
 --- For Tradeskills' Sell list (read in a pcall): how many of the item in
 --- this bag slot stay in the bags for the numbers, 0 for none, nil when the
 --- slot can't be read. Effective, but copies Butler would only bank keep
---- the whole number in the bags (Verdicts, STEPS.keepHere), and so do
---- copies it keeps every one of for another reason (Keep For Now, a Bank
---- kind the craft queue needs), so those are not listed.
+--- the whole number in the bags (Verdicts, STEPS.keepHere), so those are
+--- not listed. Nor are copies kept because the player said so: Keep For
+--- Now, or an item or kind set to Keep or Bank that Butler keeps for now
+--- (the craft queue needs some). Butler's other keeps are Tradeskills' to
+--- ask about.
 function KeepHere:InBag(itemID, bag, slot)
     local entry = bag and slot and ns.Bags.ReadSlot(bag, slot)
     if not entry or entry.itemID ~= itemID then return nil end
     local count, whole = self:Effective(itemID) or 0, self:Whole(itemID) or 0
-    if whole > count then
-        local verdict, _, _, _, extra = ns.Verdicts:Decide(entry, nil, "banked")
-        -- A keep of only some copies (a number of its own, one to wear, one
-        -- in an equipment set): Tradeskills sets those aside itself.
-        local some = extra and (extra.keepHere or extra.wear)
-            or ns.Verdicts:InSet(itemID) and ns.Verdicts.SetCopyHere(itemID, bag, slot)
-        if verdict == "bank" or (verdict == "keep" and not some) then return whole end
+    if whole <= count then return count end
+    local verdict = ns.Verdicts:Decide(entry, nil, "banked")
+    if verdict == "bank" or ns.Verdicts:KeptForNow(itemID) then return whole end
+    if verdict == "keep" then
+        local set = ns.Verdicts:Choice(itemID) or ns.Kinds and ns.Kinds:For(entry)
+        if set == "keep" or set == "bank" then return whole end
     end
     return count
 end

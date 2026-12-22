@@ -137,16 +137,18 @@ if ns.Kinds then
     Verdicts:KeepForNow(ELIXIR, true)
     suite.check("Keep For Now: the ten are held", KeepHere:InBag(ELIXIR, 0, 1) == 10)
     Verdicts:KeepForNow(ELIXIR, false)
-    -- Only some copies kept: Tradeskills holds those itself.
-    local setCopy, inSet, upgrade = Verdicts.SetCopyHere, Verdicts.InSet, Verdicts.KeptUpgrade
-    Verdicts.InSet = function() return "Raid" end
-    Verdicts.SetCopyHere = function(_, _, slot) return slot == 1 end
-    suite.check("one in an equipment set: not all ten", KeepHere:InBag(ELIXIR, 0, 1) == 0)
-    Verdicts.SetCopyHere, Verdicts.InSet = setCopy, inSet
+    -- Always Bank on the item itself, and the queue needs some.
+    _G.BlackthornesTS = { Butler = { Advise = function() return { need = 3 } end } }
+    Verdicts:SetChoice(ELIXIR, "bank")
+    suite.check("Always bank, the queue needs three: the ten are held", KeepHere:InBag(ELIXIR, 0, 1) == 10)
+    Verdicts:SetChoice(ELIXIR, nil)
+    _G.BlackthornesTS = nil
+    -- Kept for a reason that is not the number's: the bank still covers it.
     ns.Kinds.For = function() return nil end
-    Verdicts.KeptUpgrade = function() return "keep", "wear it", nil, { wear = 1 } end
-    suite.check("one to wear: not all ten", KeepHere:InBag(ELIXIR, 0, 1) == 0)
-    Verdicts.KeptUpgrade = upgrade
+    local decide = Verdicts.Decide
+    Verdicts.Decide = function() return "keep", "Vendors won't buy it", 0, true end
+    suite.check("no vendor buys it: none to hold", KeepHere:InBag(ELIXIR, 0, 1) == 0)
+    Verdicts.Decide = decide
     ns.Kinds.For = was
     Verdicts:Changed(true)
 end

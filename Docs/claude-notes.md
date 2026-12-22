@@ -1828,8 +1828,9 @@ the player's own number, which Tradeskills reads.
 
 - Tradeskills' Sell list asks `KeepHere:InBag(itemID, bag, slot)` in a
   pcall: `Effective`, or the whole number for copies Butler would only
-  bank or keeps every one of (Keep For Now, a Bank kind the queue needs),
-  so it never lists what Butler keeps in the bags.
+  bank or keeps because the player said so (Keep For Now, an item or kind
+  set to Keep or Bank). Butler's other keeps (gear to wear, sets, no
+  vendor price) don't bring the whole number back.
 
 "Count the Bank:" on the Keep page, one switch with Tradeskills' "Keep
 Counts the Bank:". Each saves `keepCountsBank` (nil reads as on) and
