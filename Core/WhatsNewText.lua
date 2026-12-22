@@ -6,7 +6,7 @@ local _, ns = ...
 
 ns.WHATS_NEW = {
     { version = "1.43.0", lines = {
-        "Keep on This Character: What the character has in the bank counts toward the number, so fewer copies stay in your bags. Count the Bank, under Keep on This Character on the Keep page in Settings, starts on. Turn it off to keep the whole number in your bags.",
+        "Keep on This Character: What the character has in the bank counts toward the number, so fewer copies stay in your bags. Count the Bank, under Keep on Each Character on the Keep page in Settings, starts on. Turn it off to keep the whole number in your bags.",
     } },
     { version = "1.42.0", lines = {
         "Take From Bank: Butler Bank has one button that takes out everything that should leave the bank.",
