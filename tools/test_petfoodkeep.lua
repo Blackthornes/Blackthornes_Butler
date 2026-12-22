@@ -13,6 +13,7 @@ env.FakeBags({
 })
 _G.UnitGUID = function(unit) if unit == "player" then return "Player-1-0000AAAA" end end
 _G.UnitName = function() return "Ana Thornfield" end
+_G.UnitFactionGroup = function() return "Horde" end
 env.Enable(ns)
 
 local Verdicts, UI = ns.Verdicts, ns.UI

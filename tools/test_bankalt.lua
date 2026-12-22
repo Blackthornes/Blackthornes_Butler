@@ -23,6 +23,8 @@
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("bankalt")
+_G.UnitGUID = function() return "Player-11-000A" end
+_G.UnitFactionGroup = function() return "Horde" end
 
 local ns = env.Load()
 env.FakeBags({
@@ -89,7 +91,7 @@ suite.check("before selling by default", BankAlt:When() == "first")
 
 -- 2.
 BankAlt:SetName("Banky")
-suite.check("a first name is read as the full name", ns.db.bankAlt == "Banky Vault", tostring(ns.db.bankAlt))
+suite.check("a first name is read as the full name", BankAlt:Name() == "Banky Vault", tostring(BankAlt:Name()))
 local linen = Row("Linen Cloth")
 suite.check("cloth goes to the bank alt", ToBank("Linen Cloth"), linen and linen.verdict)
 suite.check("saying why", linen.reason:find("Cloth, for your bank alt Banky Vault", 1, true) ~= nil, linen.reason)
@@ -100,10 +102,10 @@ suite.check("Fill mail sends it", recipient ~= nil and recipient.count >= 20)
 -- 9. Typed names.
 suite.check("one of your characters is known", BankAlt:IsKnown("Banky Vault"))
 local kept, why = BankAlt:TypeName("Stranger")
-suite.check("a first name alone is refused", kept == nil and why ~= nil and ns.db.bankAlt == "Banky Vault",
-    tostring(ns.db.bankAlt))
+suite.check("a first name alone is refused", kept == nil and why ~= nil and BankAlt:Name() == "Banky Vault",
+    tostring(BankAlt:Name()))
 kept = BankAlt:TypeName("Otto Farside")
-suite.check("a whole name is kept", kept == "Otto Farside" and ns.db.bankAlt == "Otto Farside", tostring(kept))
+suite.check("a whole name is kept", kept == "Otto Farside" and BankAlt:Name() == "Otto Farside", tostring(kept))
 suite.check("and known as not one of yours", not BankAlt:IsKnown("Otto Farside"))
 suite.check("cloth goes to the typed name", Row("Linen Cloth").mailTo == "Otto Farside", Row("Linen Cloth").mailTo)
 suite.check("a first name of yours still works", BankAlt:TypeName("Banky") == "Banky Vault")
@@ -264,13 +266,13 @@ ns.HandleSlash("bankalt leftovers")
 suite.check("/bbutler bankalt leftovers", ns.db.bankAltWhen == "leftovers")
 ns.HandleSlash("bankalt")
 ns.HandleSlash("bankalt off")
-suite.check("/bbutler bankalt off", ns.db.bankAlt == nil and not ToBank("Tigerseye"))
+suite.check("/bbutler bankalt off", BankAlt:Name() == nil and not ToBank("Tigerseye"))
 
 ns.SettingsUI:Show("bankalt")
 local controls = env.ListControls(ns)
 suite.check("Settings shows nobody picked", controls.bankAltPick:GetName() == "Nobody")
 controls.bankAltPick:Pick(controls.bankAltPick.index + 1)
-suite.check("the picker picks a character", ns.db.bankAlt == "Banky Vault", tostring(ns.db.bankAlt))
+suite.check("the picker picks a character", BankAlt:Name() == "Banky Vault", tostring(BankAlt:Name()))
 env.SettingsControl(ns, "butler", "bankalt", "When:").choose("vendor")
 suite.check("the When pick sets when", ns.db.bankAltWhen == "vendor", tostring(ns.db.bankAltWhen))
 local box = controls.bankAltKinds.leather

@@ -662,6 +662,17 @@ BagWindow.TAB_INSET = 34
 BagWindow.TAB_REACH = 32
 BagWindow.SEARCH_WIDTH = 260
 
+-- What the search box says it looks in, on each tab.
+local SEARCH_HINTS = {
+    bags = L["Search your bags"],
+    bank = L["Search the bank"],
+    everyone = L["Search all your characters"],
+}
+
+function BagWindow.SearchHint(tab)
+    return SEARCH_HINTS[tab or "bags"] or SEARCH_HINTS.bags
+end
+
 function BagWindow:BuildHeader()
     local frame = self.frame
     local top = self.glassTop or 0
@@ -693,12 +704,10 @@ function BagWindow:BuildHeader()
 
     -- Past the portrait, which reaches 48 pixels into the window; wider
     -- where the words run long.
-    local placeholder = L["Search all your characters"]
-    local search = Widgets.CreateSearchBox(frame, placeholder, function()
+    local search = Widgets.CreateSearchBox(frame, BagWindow.SearchHint(self.tab), function()
         BagWindow:Changed(true)
     end)
     search:SetPoint("TOPLEFT", top > 0 and PADDING or 59, -EDGE_PAD - 6 - top)
-    search:SetWidth(math.max(BagWindow.SEARCH_WIDTH, Theme.TextWidth("small", placeholder) + 40))
     ns.SearchWords.AttachTip(search)
     self.search = search
 
@@ -711,13 +720,30 @@ function BagWindow:BuildHeader()
         onChange = function(v) ns.BagView:SetGroupBy(ns.BagView.GROUPS[v]) end,
     })
     Widgets.FitStepper(group, words)
-    group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -52 - top)
+    -- Glass: beside the search box, so the chips have their row to
+    -- themselves (the owner's pick, 2026-12-22). In the other looks Sort has
+    -- that spot, and Group By stays on the chips' row.
+    local beside = top > 0
+    if beside then
+        group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -EDGE_PAD - 6 - top)
+    else
+        group:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SORT_RIGHT, -52 - top)
+    end
     self.groupStepper = group
 
     local groupLabel = Theme.CreateLabel(frame, "small", "muted", "RIGHT")
     groupLabel:SetPoint("RIGHT", group, "LEFT", -6, 0)
     groupLabel:SetText(L["Group By:"])
     self.groupLabel = groupLabel
+
+    local groupRoom = (group:GetWidth() or 0) + 6 + math.ceil(Theme.TextWidth("small", L["Group By:"]))
+    local wide = 0
+    for _, key in ipairs(TABS) do
+        wide = math.max(wide, Theme.TextWidth("normal", BagWindow.SearchHint(key)) + 40)
+    end
+    wide = math.max(BagWindow.SEARCH_WIDTH, math.ceil(wide))
+    if beside then wide = math.min(wide, WIDTH - 2 * PADDING - groupRoom - 14) end
+    search:SetWidth(wide)
 
     local rule = frame:CreateTexture(nil, "ARTWORK")
     rule:SetPoint("TOPLEFT", EDGE_PAD, -44 - top)
@@ -740,15 +766,13 @@ function BagWindow:BuildHeader()
         self.chips[key] = chip
         row[#row + 1] = chip
     end
-    -- The chips stop short of "Group By:" and wrap onto rows of their own
-    -- under it when the words run long (a larger text size, or another
-    -- language), and the well moves down by the rows added.
-    local labelLeft = WIDTH - SORT_RIGHT - (group:GetWidth() or 0) - 6
-        - Theme.TextWidth("small", L["Group By:"])
+    -- The chips stop short of "Group By:" where it shares their row, and
+    -- wrap onto rows of their own when the words run long (a larger text
+    -- size, or another language), and the well moves down by the rows added.
+    local chipsEnd = beside and WIDTH - PADDING or WIDTH - SORT_RIGHT - groupRoom - BagWindow.CHIP_GAP
     local widths = {}
     for i, chip in ipairs(row) do widths[i] = chip:GetWidth() or 0 end
-    local places, rows = BagWindow.ChipPlaces(widths, PADDING,
-        labelLeft - BagWindow.CHIP_GAP, WIDTH - PADDING)
+    local places, rows = BagWindow.ChipPlaces(widths, PADDING, chipsEnd, WIDTH - PADDING)
     for i, chip in ipairs(row) do
         chip:SetPoint("TOPLEFT", frame, "TOPLEFT", places[i].x,
             -52 - top - (places[i].row - 1) * BagWindow.CHIP_ROW)
@@ -1747,6 +1771,7 @@ function BagWindow:DrawList(width, search)
         end
     end
     if column > 0 then y = y + size + GAP end
+    if not note and index == 0 then note = L.Format("Nothing matches \"%s\".", self.search:GetText() or "") end
     if note then
         self.emptyLabel:SetText(note)
         self.emptyLabel:Show()
@@ -1768,6 +1793,7 @@ function BagWindow:SetTab(tab)
     -- another tab's list would be drawn over them: it stays where it is.
     if tab ~= self.tab and self:Locked() then return end
     self.tab = tab
+    if self.search and self.search.hint then self.search.hint:SetText(BagWindow.SearchHint(tab)) end
     self:PaintTabs()
     if self.scroll then self.scroll:SetVerticalScroll(0) end
     self:Changed(true)
@@ -1884,7 +1910,7 @@ end
 --------------------------------------------------------------------------------
 
 function BagWindow:AddSettings(pages, controls, x)
-    pages:Section("general", 2, L["BAGS"])
+    pages:Section("general", 2, L["Bags"])
 
     local onRow = pages:Row("general", 2, L["Use Butler Bags:"],
         L["Opens Butler's bag window when you open your bags. The game's own bags are still there underneath."])

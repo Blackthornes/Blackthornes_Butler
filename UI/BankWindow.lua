@@ -456,9 +456,14 @@ function BankWindow:DrawFoot(places)
     local x = Theme.TextWidth("small", L["Bag Slots:"]) + 8
     -- The slots shrink to the room left of Game Bank, so twelve bags (or a
     -- long label in another language) never run over its words.
-    local swapWidth = self.swapButton and tonumber(self.swapButton:GetWidth()) or 0
+    local swapWidth = (self.swapButton and tonumber(self.swapButton:GetWidth()) or 0) + (self.takeFoot or 0)
     local room = WIDTH - 2 * PADDING - swapWidth - 10 - x
     local size, gap = TAB_ICON, 4
+    -- With the take button at the foot too, "Bag Slots:" gives up its room
+    -- where the slots would be too small to see.
+    local tight = (self.takeFoot or 0) > 0 and #slots * (BankWindow.LEAST_ICON + 4) > room
+    if tight then x, room = 0, room + x end
+    self.bagsLabel:SetAlpha(tight and 0 or 1)
     if #slots > 0 and #slots * (size + gap) - gap > room then
         size = math.floor((room + gap) / #slots) - gap
         if size < TAB_ICON - 6 then gap = 2 size = math.floor((room + gap) / #slots) - gap end
@@ -619,17 +624,48 @@ local function Heading(index)
     return heading
 end
 
---- Take for Crafts on the trade goods heading: what Butler and Tradeskills
---- want from the bank, as the main window's Take from bank.
+--- Take 3 From Bank, at the window's top, left of the gems: what Butler and
+--- Tradeskills want out of the bank, as the main window's Take From Bank.
+--- It shows however the bank is grouped, whenever something should come out.
+--- The other looks have the search and Group By up there, so it sits at the
+--- foot, left of Game Bank.
 function BankWindow:TakeButton()
     if self.takeButton then return self.takeButton end
-    local button = Widgets.CreateButton(self.content, L["Take for Crafts"], function()
+    local button = Widgets.CreateButton(self.frame, L.Format("Take %d From Bank", 1), function()
         local _, message = ns.Errands:TakeFromBank()
         if message then ns.Print(message) end
-    end, { height = 18, primary = true })
+    end, { height = 22, primary = true })
+    button:SetFrameLevel(self.frame:GetFrameLevel() + 20)
     button:Hide()
     self.takeButton = button
     return button
+end
+
+--- Show the take button with how many, or hide it with nothing to take.
+function BankWindow:UpdateTake()
+    local wanted = ns.Errands and ns.Errands:WantedCount() or 0
+    self.takeFoot = 0
+    self.freeLabel:SetPoint("RIGHT", self.swapButton, "LEFT", -10, 0)
+    if wanted < 1 then
+        if self.takeButton then self.takeButton:Hide() end
+        return
+    end
+    local take = self:TakeButton()
+    take:SetText(L.Format("Take %d From Bank", wanted))
+    -- As wide as two figures need, so it stays put as the count drops.
+    local words = L.Format("Take %d From Bank", math.max(99, wanted))
+    take:SetWidth(math.ceil(Theme.TextWidth("small", words)) + 26)
+    take:ClearAllPoints()
+    local Glass = ns.GlassLook
+    if (self.glassTop or 0) > 0 and Glass and Glass.GemRoom then
+        -- In line with the gems and clear of them, as Butler Bags' Sort.
+        take:SetPoint("RIGHT", self.frame, "TOPRIGHT", -Glass.GemRoom(self.frame), Glass.GEM_Y)
+    else
+        take:SetPoint("RIGHT", self.swapButton, "LEFT", -6, 0)
+        self.takeFoot = (tonumber(take:GetWidth()) or 0) + 6
+        self.freeLabel:SetPoint("RIGHT", take, "LEFT", -10, 0)
+    end
+    take:Show()
 end
 
 --------------------------------------------------------------------------------
@@ -661,8 +697,6 @@ function BankWindow:Draw()
     local fight = InCombat()
     local used, y, index = {}, 0, 0
     for _, heading in ipairs(headings) do heading:Hide() end
-    if self.takeButton then self.takeButton:Hide() end
-    local wanted = ns.Errands and ns.Errands:WantedCount() or 0
     for _, section in ipairs(self:Sections(places)) do
         if section.label then
             index = index + 1
@@ -674,14 +708,6 @@ function BankWindow:Draw()
             heading.countLabel:SetText(section.free and "" or tostring(#section.places))
             heading.rightLabel:SetText(section.free and L.Format("Free: %s", section.free) or "")
             heading:Show()
-            if section.key == "trade" and wanted > 0 then
-                local take = self:TakeButton()
-                take:SetText(L["Take for Crafts"] .. " " .. wanted)
-                take:ClearAllPoints()
-                take:SetPoint("RIGHT", heading, "RIGHT", -6, 0)
-                take:SetFrameLevel(heading:GetFrameLevel() + 2)
-                take:Show()
-            end
             y = y + HEADING
         end
         local column = 0
@@ -713,6 +739,7 @@ function BankWindow:Draw()
     end
     self.contentHeight = y
     self.content:SetHeight(math.max(10, y))
+    self:UpdateTake()
     self:DrawFoot(places)
     self:UpdateSort()
     self:SizeScroll()

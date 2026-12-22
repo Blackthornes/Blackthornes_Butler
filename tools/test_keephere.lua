@@ -246,4 +246,16 @@ controls.keepAll:GetScript("OnClick")(controls.keepAll)
 suite.check("Keep All in Settings", KeepHere.IsAll(KeepHere:Count(901)))
 SettingsUI:Hide()
 
+-- A split can name where the part goes, such as a stack with room.
+local clicks = {}
+_G.C_Container.SplitContainerItem = function(bag, slot, count) clicks[#clicks + 1] = { bag, slot, count } end
+_G.C_Container.PickupContainerItem = function(bag, slot) clicks[#clicks + 1] = { bag, slot } end
+_G.CursorHasItem = function() return false end
+local from = ns.Bags.ReadSlot(0, 3)
+suite.check("a split goes where it was told", from and KeepHere:Split({ bag = 0, slot = 3, itemID = from.itemID,
+    count = from.count, extra = 2, toBag = 0, toSlot = 1 }) and clicks[1][3] == 2
+    and clicks[2][1] == 0 and clicks[2][2] == 1, #clicks)
+suite.check("a stack that changed is left alone", not KeepHere:Split({ bag = 0, slot = 3, itemID = from.itemID,
+    count = from.count + 1, extra = 2, toBag = 0, toSlot = 1 }) and #clicks == 2, #clicks)
+
 suite.done()

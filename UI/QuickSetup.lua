@@ -92,6 +92,7 @@ function QuickSetup:AnySet()
     local db = ns.db
     if type(db) ~= "table" then return true end
     if Text(db.bankAlt) then return true end
+    if type(db.bankAltHere) == "table" and next(db.bankAltHere) ~= nil then return true end
     if type(db.bankAltKindTo) == "table" and next(db.bankAltKindTo) ~= nil then return true end
     if db.openAtVendor == false or db.openAtMailbox == false or db.openAtBank == false then return true end
     if db.placeBar == true then return true end

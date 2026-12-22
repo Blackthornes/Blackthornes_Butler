@@ -1,7 +1,8 @@
 -- Blackthornes Butler -- UI/RightNow.lua
 -- The Right Now card (the owner said build it, 2026-11-26, from a mockup):
 -- the top of the Butler window says what to do here, in order, at most
--- four steps, each with its button. A lit dot can be done here; a dim one
+-- four steps, each with its button and the mark its group wears in the list
+-- (a coin, a letter, a bank). A bright one can be done here; a dim one
 -- waits for another place (a vendor, a mailbox). It changes with where the
 -- player stands.
 --
@@ -99,7 +100,7 @@ function RightNow:Steps()
         if atMailbox then
             if not (errands.filled and errands.filled[recipient.to]) then
                 Add({ key = "mail:" .. recipient.to, lit = true, mailTo = recipient.to,
-                    title = L.Format("Fill mail to %s", recipient.to), detail = detail })
+                    title = L.Format("Fill Mail to %s", recipient.to), detail = detail })
             end
         else
             Add({ key = "mail:" .. recipient.to, lit = false,
@@ -113,7 +114,7 @@ function RightNow:Steps()
     if atBank then
         local count = #errands:ToBank()
         if count > 0 then
-            Add({ key = "bank", lit = true, dock = "bank", title = L.Format("Move %d to bank", count) })
+            Add({ key = "bank", lit = true, dock = "bank", title = L.Format("Move %d to Bank", count) })
         end
     end
 

@@ -333,6 +333,31 @@ do
         BagWindow.wellTop == 82 + ((BagWindow.chipRows or 1) - 1) * BagWindow.CHIP_ROW)
 end
 
+-- 11. The search box says where it looks, on each tab, and a search that
+--     finds nothing says so.
+do
+    BagWindow:Show(); EndFrame()
+    local function Hint() return BagWindow.search.hint:GetText() end
+    BagWindow:SetTab("bags")
+    suite.check("on Bags it searches your bags", Hint() == "Search your bags", Hint())
+    local bankItems = BagView.BankItems
+    BagView.BankItems = function() return { { itemID = 2589, name = "Linen Cloth", count = 5, quality = 1 } } end
+    BagWindow:SetTab("bank"); EndFrame()
+    suite.check("on Bank, the bank", Hint() == "Search the bank", Hint())
+    suite.check("no note while there are items", not BagWindow.emptyLabel:IsShown())
+    BagWindow.search:SetText("zebra")
+    BagWindow:Draw()
+    suite.check("nothing found says so", BagWindow.emptyLabel:IsShown()
+        and BagWindow.emptyLabel:GetText() == 'Nothing matches "zebra".', BagWindow.emptyLabel:GetText())
+    BagWindow.search:SetText("")
+    BagWindow:Draw()
+    suite.check("and goes with the search", not BagWindow.emptyLabel:IsShown())
+    BagView.BankItems = bankItems
+    BagWindow:SetTab("everyone"); EndFrame()
+    suite.check("on Everyone, every character", Hint() == "Search all your characters", Hint())
+    BagWindow:SetTab("bags"); EndFrame()
+end
+
 -- The probe line is read without raising.
 suite.check("the probe says what it found", type(BagWindow:ProbeText()) == "string")
 

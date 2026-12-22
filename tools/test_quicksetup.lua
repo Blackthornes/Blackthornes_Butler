@@ -27,6 +27,8 @@ end
 local function Fresh()
     FakeTradeskills()
     local ns = env.Load()
+    _G.UnitGUID = function() return "Player-11-000A" end
+    _G.UnitFactionGroup = function() return "Horde" end
     env.Enable(ns)
     ns.db.quickSetupShown = nil
     ns.Errands.Characters = function() return { "Ana Stone", "Mira Vale" } end
@@ -57,7 +59,7 @@ suite.check("lists None and the characters", #Setup.bankAlt.options == 3
 suite.check("places start as saved", Setup.atVendor:GetChecked() and Setup.atMailbox:GetChecked()
     and Setup.atBank:GetChecked() and not Setup.bar:GetChecked())
 Setup:Confirm()
-suite.check("nothing touched: no bank alt", ns.db.bankAlt == nil)
+suite.check("nothing touched: no bank alt", ns.BankAlt:Name() == nil)
 suite.check("nothing touched: no disenchanter", typed == nil)
 suite.check("nothing touched: places as they were", ns.db.openAtVendor == true
     and ns.db.openAtMailbox == true and ns.db.openAtBank == true and ns.db.placeBar == false)
@@ -72,7 +74,7 @@ Setup.disenchanter:SetValue("Mira Vale")
 Setup.atBank:SetChecked(false)
 Setup.bar:SetChecked(true)
 Setup:Confirm()
-suite.check("bank alt written", ns.db.bankAlt == "Ana Stone", tostring(ns.db.bankAlt))
+suite.check("bank alt written", ns.BankAlt:Name() == "Ana Stone", tostring(ns.BankAlt:Name()))
 suite.check("disenchanter sent to Tradeskills", typed == "Mira Vale", tostring(typed))
 suite.check("bank unticked", ns.db.openAtBank == false and ns.db.openAtVendor == true)
 suite.check("the bar ticked", ns.db.placeBar == true)
@@ -83,7 +85,7 @@ Setup:Show()
 Setup.bankAlt:SetValue("Ana Stone")
 Setup.bar:SetChecked(true)
 Setup:Later()
-suite.check("Later writes nothing", ns.db.bankAlt == nil and ns.db.placeBar == false)
+suite.check("Later writes nothing", ns.BankAlt:Name() == nil and ns.db.placeBar == false)
 suite.check("Later closes it for good", not Setup:IsShown() and ns.db.quickSetupShown == true)
 
 -- 4.
@@ -113,7 +115,7 @@ Setup.bankAlt.options[#Setup.bankAlt.options + 1] = { text = "Bo Reed", value = 
 Setup.bankAlt:SetValue("Bo Reed")
 Setup.disenchanter:SetValue("Bo Reed")
 Setup:Confirm()
-suite.check("the one playing is never the bank alt", ns.db.bankAlt == nil)
+suite.check("the one playing is never the bank alt", ns.BankAlt:Name() == nil)
 suite.check("nor the disenchanter", typed == nil)
 
 ns = Fresh()

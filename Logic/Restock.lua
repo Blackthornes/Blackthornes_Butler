@@ -488,7 +488,16 @@ function Restock:Sources(low)
     if Restock.IsKind(itemID) then return sources end
     for _, entry in ipairs(ns.KeepAcross and ns.KeepAcross:Characters() or {}) do
         if entry.isCurrent then
-            local bank = entry.bank[itemID] or 0
+            -- At the bank, what it holds now: Tradeskills reads it a moment
+            -- after a take, and the row would keep the old count. Read once
+            -- for every row (SourcesFor lets go of it with the rest).
+            local errands = ns.Errands
+            if errands and errands:BankShown() then
+                self.bankNow = self.bankNow or errands:BankTotals()
+            else
+                self.bankNow = nil
+            end
+            local bank = (self.bankNow or entry.bank)[itemID] or 0
             if bank > 0 then sources[#sources + 1] = { bank = bank } end
         end
     end
@@ -757,8 +766,9 @@ end
 --- The places a low line can come from, kept while the line, the bags and
 --- the verdicts stand still (Tradeskills is asked once a look).
 function Restock:SourcesFor(low)
-    local key = ("%s:%d"):format(self.lowKey or "", ns.Verdicts and ns.Verdicts.version or 0)
-    if self.sourcesKey ~= key then self.sourcesKey, self.sources = key, {} end
+    local key = ("%s:%d:%s"):format(self.lowKey or "", ns.Verdicts and ns.Verdicts.version or 0,
+        tostring(ns.Errands and ns.Errands.bankOpen))
+    if self.sourcesKey ~= key then self.sourcesKey, self.sources, self.bankNow = key, {}, nil end
     local found = self.sources[low.item]
     if not found then
         found = self:Sources(low)
@@ -866,8 +876,9 @@ function Restock.RowReason(row)
 end
 
 --- The row's button, or nil: { label, run }. Buy at a vendor who sells
---- it; Search at the auction house; Add a Job for another character who
---- has some; Queue for a craft one of yours can make.
+--- it; Search at the auction house; Take at the bank when it holds some;
+--- Add a Job for another character who has some; Queue for a craft one of
+--- yours can make.
 function Restock.RowAction(row)
     if row.ask then return nil end
     local low, plan = row.low, row.plan
@@ -882,6 +893,14 @@ function Restock.RowAction(row)
     if find.auction and ns.Quests and ns.Quests.CanSearch() then
         return { label = L["Search"], run = function()
             return ns.Quests:Search({ { itemID = low.item, count = low.need } })
+        end }
+    end
+    if find.bank and ns.Errands and ns.Errands.bankOpen then
+        local count = math.min(low.need, find.bank.bank)
+        return { label = L.Format("Take %d", count), run = function()
+            local ok, message = ns.Errands:TakeCount(low.item, count)
+            if message then ns.Print(message) end
+            return ok
         end }
     end
     if find.alt and not ns.Restock:MyAsk(low.item) then

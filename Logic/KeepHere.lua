@@ -434,7 +434,8 @@ function KeepHere:SplitNext()
     return false
 end
 
---- Split `extra` off one stack into a free slot. True when it was done.
+--- Split `extra` off one stack into a free slot, or into `toBag`,
+--- `toSlot`. True when it was done.
 function KeepHere:Split(job)
     if not CanSplit() then return false end
     local entry = ns.Bags.ReadSlot(job.bag, job.slot)
@@ -442,7 +443,8 @@ function KeepHere:Split(job)
         return false
     end
     if not job.extra or job.extra <= 0 or job.extra >= entry.count then return false end
-    local bag, slot = self:FreeSlot()
+    local bag, slot = job.toBag, job.toSlot
+    if not bag then bag, slot = self:FreeSlot() end
     if not bag then return false end
     Items.Call({ "C_Container.SplitContainerItem", "SplitContainerItem" }, job.bag, job.slot, job.extra)
     Items.Call({ "C_Container.PickupContainerItem", "PickupContainerItem" }, bag, slot)

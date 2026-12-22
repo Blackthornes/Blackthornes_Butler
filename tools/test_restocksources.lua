@@ -80,6 +80,79 @@ suite.check("the potion is low", potion ~= nil and potion.low.need == 4)
 suite.check("your bank comes first", env.Plain(Restock.RowReason(potion)):find("^Your bank has 3%.") ~= nil,
     env.Plain(Restock.RowReason(potion)))
 
+-- 1b. At the bank the row takes them out: exactly what is short, a whole
+--     stack first and the rest split off a bigger one.
+do
+    suite.check("no Take away from the bank", Restock.RowAction(potion) == nil)
+    ns.Errands.bankOpen = true
+    local take = Restock.RowAction(potion)
+    suite.check("at the bank: Take, as many as it has", take and take.label == "Take 3", take and take.label)
+    potion.sources[1].bank = 90
+    take = Restock.RowAction(potion)
+    suite.check("never more than is short", take and take.label == "Take 4", take and take.label)
+
+    local E, bankBag, held = ns.Errands, 6, { [1] = 1, [2] = 1, [3] = 80 }
+    local saveIDs, saveRead, saveShown, saveSlots = E.BankBagIDs, ns.Bags.ReadSlot, E.BankShown, _G.C_Container.GetContainerNumSlots
+    E.BankBagIDs = function() return { bankBag } end
+    E.BankShown = function() return true end
+    _G.C_Container.GetContainerNumSlots = function(bag) return bag == bankBag and 4 or saveSlots(bag) end
+    ns.Bags.ReadSlot = function(bag, slot)
+        if bag ~= bankBag then return saveRead(bag, slot) end
+        return held[slot] and { bag = bag, slot = slot, itemID = POTION, count = held[slot] } or nil
+    end
+    local slots = E:CountSlots(POTION, 4)
+    suite.check("two small stacks go whole", #slots == 3 and not slots[1].take and not slots[2].take, #slots)
+    suite.check("and the last 2 are split off", slots[3].slot == 3 and slots[3].take == 2 and slots[3].count == 80)
+    suite.check("one that fits exactly goes whole", #E:CountSlots(POTION, 1) == 1 and not E:CountSlots(POTION, 1)[1].take)
+
+    -- The click, acted out.
+    local moves, holds, use, split = {}, ns.Bags.Holds, _G.C_Container.UseContainerItem, ns.KeepHere.Split
+    ns.Bags.Holds = function(bag, slot, itemID) return held[slot] ~= nil and itemID == POTION end
+    _G.C_Container.UseContainerItem = function(_, slot) moves[#moves + 1] = "use " .. slot held[slot] = nil end
+    ns.KeepHere.Split = function(_, job)
+        moves[#moves + 1] = "split " .. job.extra .. " of " .. job.count
+        held[job.slot] = held[job.slot] - job.extra
+        return true
+    end
+    suite.check("the click starts it", take.run() == true)
+    suite.check("two whole stacks, then 2 more", table.concat(moves, ", ") == "use 1, use 2, split 2 of 80",
+        table.concat(moves, ", "))
+    suite.check("the rest stays in the bank", held[3] == 78, held[3])
+    suite.check("and it is done", not E.moving)
+    suite.check("the open bank is counted as it is now", E:BankTotals()[POTION] == 78, E:BankTotals()[POTION])
+    ns.Bags:Scan()
+    Restock.sourcesKey = nil
+    suite.check("so the row knows", RowFor(POTION).sources[1].bank == 78, RowFor(POTION).sources[1].bank)
+    held[3] = nil
+    local reads, totals = 0, E.BankTotals
+    E.BankTotals = function(self) reads = reads + 1 return totals(self) end
+    Restock.sourcesKey = nil
+    Restock:Rows()
+    suite.check("every row shares one read of the bank", reads == 1, reads)
+    E.BankTotals = totals
+    Restock.sourcesKey = nil
+    local left = RowFor(POTION).sources[1]
+    suite.check("and an empty bank offers no Take", not (left and left.bank))
+    held[3] = 78
+
+    -- No empty slot, but a stack in the bags with room.
+    local free = ns.KeepHere.FreeSlot
+    ns.KeepHere.FreeSlot = function() return nil end
+    local bag, slot = E.RoomFor(POTION, 4)
+    suite.check("a part stack in the bags takes it", bag == 0 and slot == 1, tostring(bag) .. ":" .. tostring(slot))
+    suite.check("never past a full stack", E.RoomFor(POTION, 5) == nil)
+    ns.KeepHere.FreeSlot = free
+
+    -- Full bags: the split has nowhere to go.
+    ns.KeepHere.Split = function() return false end
+    E:TakeCount(POTION, 4)
+    suite.check("with no free slot it stops", not E.moving and held[3] == 78)
+    ns.Bags.Holds, _G.C_Container.UseContainerItem, ns.KeepHere.Split = holds, use, split
+    E.BankBagIDs, ns.Bags.ReadSlot, E.BankShown, _G.C_Container.GetContainerNumSlots = saveIDs, saveRead, saveShown, saveSlots
+    E.bankOpen = false
+    Fresh()
+end
+
 -- 2. Another character who can spare some.
 local bandage = RowFor(BANDAGE)
 suite.check("Ana can spare bandages", env.Plain(Restock.RowReason(bandage)) == "Ana Stone has 40 in the bank.",
