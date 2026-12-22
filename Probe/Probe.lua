@@ -157,8 +157,7 @@ end
 local function ForeverTables()
     local data = ns.ForeverItems
     if not data then return "missing" end
-    local prices, bags = 0, 0
-    for _ in pairs(data.SELL or {}) do prices = prices + 1 end
+    local prices, bags = tonumber(data.SELL_COUNT) or 0, 0
     for _ in pairs(data.BAGS or {}) do bags = bags + 1 end
     local parts = { ("%d sell prices, %d bag kinds"):format(prices, bags) }
     for bag = 1, tonumber(_G.NUM_BAG_SLOTS) or 4 do

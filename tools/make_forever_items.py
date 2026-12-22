@@ -70,6 +70,14 @@ def rows(table, per_line):
     return "\n".join(lines)
 
 
+def blocks(table):
+    """The prices as text, 256 item IDs to a line: "place=price ..."."""
+    found = {}
+    for key in sorted(table):
+        found.setdefault(key // 256, []).append("%d=%d" % (key % 256, table[key]))
+    return "\n".join('    [%d]="%s",' % (block, " ".join(found[block])) for block in sorted(found))
+
+
 def render(sell, bags, build):
     return """-- Blackthornes Butler -- Data/ForeverItems.lua
 -- What the Forever client's own game tables say about items, for when the
@@ -88,9 +96,29 @@ ns.ForeverItems = ForeverItems
 ForeverItems.BUILD = %d
 
 -- What a vendor pays for one, in copper, by item ID (only items it pays for).
-ForeverItems.SELL = {
+-- Kept as text, 256 IDs to a line, "place in the line=price", and a line is
+-- read the first time one of its items is asked for: as a table all of it
+-- took five times the memory and few items are ever asked for. So look an
+-- item up, SELL[itemID]; pairs() finds nothing.
+local BLOCKS = {
 %s
 }
+ForeverItems.SELL_COUNT = %d
+
+local read = {}
+ForeverItems.SELL = setmetatable({}, { __index = function(_, itemID)
+    if type(itemID) ~= "number" then return nil end
+    local block = math.floor(itemID / 256)
+    local prices = read[block]
+    if not prices then
+        local text = BLOCKS[block]
+        if not text then return nil end
+        prices = {}
+        for place, price in text:gmatch("(%%d+)=(%%d+)") do prices[tonumber(place)] = tonumber(price) end
+        read[block], BLOCKS[block] = prices, nil
+    end
+    return prices[itemID %% 256]
+end })
 
 -- Containers that hold only some things, by item ID: the bag family, the
 -- same number the client's GetContainerNumFreeSlots gives (1 arrows,
@@ -98,7 +126,7 @@ ForeverItems.SELL = {
 ForeverItems.BAGS = {
 %s
 }
-""" % (build, rows(sell, 8), rows(bags, 6))
+""" % (build, blocks(sell), len(sell), rows(bags, 6))
 
 
 def main(argv):

@@ -102,6 +102,22 @@ suite.check("the client's family wins", bag ~= nil and bag.holds == "bullet")
 -- from, and these prices fail the run if an older table comes back.
 suite.check("the table names its build", type(ns.ForeverItems.BUILD) == "number", ns.ForeverItems.BUILD)
 suite.check("read from build 71346 or newer", (tonumber(ns.ForeverItems.BUILD) or 0) >= 71346, ns.ForeverItems.BUILD)
+-- The prices are kept as text and read a line at a time as items are asked
+-- for, so a count can't be taken with pairs() (the probe's report).
+suite.check("the table says how many prices it holds", (tonumber(ns.ForeverItems.SELL_COUNT) or 0) > 10000,
+    ns.ForeverItems.SELL_COUNT)
+suite.check("an item with no price has none", ns.ForeverItems.SELL[1] == nil and ns.ForeverItems.SELL[99999999] == nil)
+suite.check("nor has a thing that is no item", ns.ForeverItems.SELL["2589"] == nil and ns.ForeverItems.SELL[2589.5] == nil)
+suite.check("asked again, the same price", ns.ForeverItems.SELL[2589] == 13, ns.ForeverItems.SELL[2589])
+
+-- The class spells are made for the class asked for only.
+local held = 0
+for _ in pairs(ns.CLASS_SPELLS) do held = held + 1 end
+suite.check("no class spells are made before they are asked for", held == 0, held)
+local mage = ns.CLASS_SPELLS.MAGE
+suite.check("a mage's list is there when asked", type(mage) == "table" and #mage > 100, mage and #mage)
+suite.check("and made once", ns.CLASS_SPELLS.MAGE == mage)
+suite.check("a class nobody has gives nothing", ns.CLASS_SPELLS.TINKER == nil)
 suite.check("Golem Heart pays 50s", ns.ForeverItems.SELL[273127] == 5000, ns.ForeverItems.SELL[273127])
 suite.check("Maker's Spark pays 50s", ns.ForeverItems.SELL[273128] == 5000, ns.ForeverItems.SELL[273128])
 Items:Forget()
