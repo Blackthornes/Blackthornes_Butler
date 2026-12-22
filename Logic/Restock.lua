@@ -529,6 +529,17 @@ local function Asks(make)
     return ns.db.restockAsks
 end
 
+--- The names a mail to the one who asked can carry: what that character is
+--- called now, by its GUID, else the name saved with the ask.
+local function AskerNamed(ask, to)
+    for _, entry in ipairs(ns.KeepAcross and ns.KeepAcross:Characters() or {}) do
+        if entry.key == ask.toGUID then
+            return ns.Errands.SameName(entry.short, to) or ns.Errands.SameName(entry.name, to)
+        end
+    end
+    return ns.Errands.SameName(ask.to, to)
+end
+
 local function AskValid(ask)
     return type(ask) == "table" and Number(ask.itemID) and Number(ask.count) and Text(ask.to)
         and Text(ask.toGUID) and (Text(ask.from) or Text(ask.fromName))
@@ -664,7 +675,7 @@ function Restock:Mailed(to, ids)
     local changed = false
     for index = #asks, 1, -1 do
         local ask = asks[index]
-        if AskValid(ask) and ForMe(ask) and ns.Errands.SameName(ask.to, to) then
+        if AskValid(ask) and ForMe(ask) and AskerNamed(ask, to) then
             local went = ids == nil or ids[ask.itemID]
             local owed = type(went) == "number" and Number(ask.count) - went or 0
             if type(went) == "number" and went > 0 and owed >= 1 then
@@ -799,13 +810,21 @@ function Restock.RowName(row)
     return L.Format("%d %s", low.need, name)
 end
 
+--- The name of the character an ask went to, as it is called now.
+function Restock.AskedName(ask)
+    for _, entry in ipairs(ns.KeepAcross and ns.KeepAcross:Characters() or {}) do
+        if Text(ask.from) and entry.key == ask.from then return entry.short or entry.name end
+    end
+    return Text(ask.fromName)
+end
+
 --- One sentence for a place the line can come from.
 function Restock.SourceText(source, low)
     if source.bank then return L.Format("Your bank has %d.", source.bank) end
     if source.alt then
         local ask = ns.Restock:MyAsk(low.item)
         local name = source.alt.short or source.alt.name
-        if ask then return L.Format("Asked %s to mail %d.", name, ask.count) end
+        if ask then return L.Format("Asked %s to mail %d.", Restock.AskedName(ask) or name, ask.count) end
         if source.inBank then return L.Format("%s has %d in the bank.", name, source.count) end
         return L.Format("%s has %d in their bags.", name, source.count)
     end

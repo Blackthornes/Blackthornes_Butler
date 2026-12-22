@@ -16,8 +16,14 @@
 -- (_G.BlackthornesTS_API.GetPrice, read in a pcall); without it the row
 -- has no price until Buy is clicked.
 --
--- Saved, account wide, never rename it: questBuy (off unless ticked).
--- Settings, Selling page, "Buy Quest Items:", and /bbutler quests buy on|off.
+-- What was bought comes by mail, so the quest log still counts it as
+-- missing. Its row then says it is in the mail and has no button, and For
+-- your quests leaves it out, until the quest has it (QuestBuy:Coming).
+--
+-- Saved, never rename them: questBuy (account wide, off unless ticked;
+-- Settings, Selling page, "Buy Quest Items:", and /bbutler quests buy
+-- on|off) and, per character, questBought
+-- ([itemID] = { count, bought, have, at }).
 
 local _, ns = ...
 local L = ns.L
@@ -30,6 +36,13 @@ local Items = ns.Items
 QuestBuy.QUOTE_WAIT = 10
 -- How long Pay waits for the game to say the buy went through.
 QuestBuy.BUY_WAIT = 15
+-- How long after a mailbox shuts the quest log can still be catching up.
+QuestBuy.MAIL_LAG = 5
+-- How long after Pay an answer still counts once the wait was given up.
+QuestBuy.LATE = 60
+
+-- A bought item waits in the mail this long, then the game takes it away.
+QuestBuy.MAIL_KEEP = 30 * 24 * 60 * 60
 
 -- Moves whenever a row's words or button change.
 QuestBuy.version = 0
@@ -67,14 +80,71 @@ function QuestBuy:Shows()
         and Items.Resolve("C_AuctionHouse.StartCommoditiesPurchase") ~= nil
 end
 
---- The rows under the For your quests line: one an item.
-function QuestBuy:Rows(step)
+--- The rows under the For your quests line: one an item still to buy,
+--- then one for each already bought and on its way.
+function QuestBuy:Rows()
     local rows = {}
-    if not (step and self:Shows()) then return rows end
-    for _, item in ipairs(step.items or {}) do
-        rows[#rows + 1] = { type = "questbuy", item = item }
-    end
+    if not self:Shows() then return rows end
+    local items, coming = ns.Quests:ToBuy()
+    for _, item in ipairs(items) do rows[#rows + 1] = { type = "questbuy", item = item } end
+    for _, item in ipairs(coming) do rows[#rows + 1] = { type = "questbuy", item = item } end
     return rows
+end
+
+--------------------------------------------------------------------------------
+-- Bought, and still in the mail
+--------------------------------------------------------------------------------
+
+local function Bought(make)
+    local char = ns.charDB
+    if not char then return {} end
+    if type(char.questBought) ~= "table" then
+        if not make then return {} end
+        char.questBought = {}
+    end
+    return char.questBought
+end
+
+local function Note(itemID)
+    local note = Bought()[itemID]
+    if type(note) ~= "table" then return nil end
+    local count, have, at = tonumber(note.count), tonumber(note.have), tonumber(note.at)
+    if not (count and have and at) or time() - at >= QuestBuy.MAIL_KEEP then return nil end
+    return note, math.floor(count), have
+end
+
+--- At a mailbox, or only just gone from it (the quest log is read a moment
+--- after the bags fill).
+function QuestBuy:AtMail()
+    if ns.Errands and ns.Errands.mailOpen then return true end
+    return self.leftMail ~= nil and Now() - self.leftMail < QuestBuy.MAIL_LAG
+end
+
+--- How many of an item were bought and are still in the mail, and how many
+--- were bought. `item` is what the quest log says of it: at a mailbox,
+--- `have` going up is the mail being opened. Anywhere else it is loot, or
+--- items put in the bank coming back, and the mail is as it was.
+function QuestBuy:Coming(item)
+    local note, count, before = Note(item.itemID)
+    if not note then return 0 end
+    if self:AtMail() then count = math.max(0, count - math.max(0, item.have - before)) end
+    return count, tonumber(note.bought) or count
+end
+
+--- The quest log was read (Quests:Read): each note keeps what is still on
+--- its way. It goes once all came or the quests have enough. An item the
+--- log doesn't name keeps its note, since names load late.
+function QuestBuy:LogRead(byItem)
+    local notes = Bought()
+    for itemID in pairs(notes) do
+        local item, note = byItem[itemID], Note(itemID)
+        if not note then
+            notes[itemID] = nil
+        elseif item then
+            note.count, note.have = self:Coming(item), item.have
+            if note.count <= 0 or item.need <= 0 then notes[itemID] = nil end
+        end
+    end
 end
 
 --- Tradeskills' price for one, in copper, or nil.
@@ -116,6 +186,7 @@ end
 
 --- The row's line under the name, and the money shown on its right.
 function QuestBuy:Text(item)
+    if item.bought then return L.Format("You bought %d. They are in the mail.", item.bought), nil end
     local pending = self:PendingFor(item.itemID)
     if pending and pending.total and (pending.phase == "quoted" or pending.phase == "buying") then
         return L.Format("%d for %s. Click Pay to buy them.", pending.count, Items.FormatMoney(pending.total)),
@@ -127,7 +198,8 @@ function QuestBuy:Text(item)
     end
     local each = QuestBuy.Estimate(item.itemID)
     if each then
-        return L.Format("%d for %s. About %s each.", item.count, quests, Items.FormatMoney(each)), each * item.count
+        return L.Format("%d for %s. About %s in all.", item.count, quests, Items.FormatMoney(each * item.count)),
+            each * item.count
     end
     return L.Format("%d for %s.", item.count, quests), nil
 end
@@ -135,6 +207,7 @@ end
 --- The row's button: its words, its hover and whether it can be clicked,
 --- or nil for no button.
 function QuestBuy:Button(item)
+    if item.bought then return nil end
     if QuestBuy.Kind(item.itemID) == "search" then
         if not ns.Quests.CanSearch() then return nil end
         return L["Search"], nil, true
@@ -162,6 +235,8 @@ function QuestBuy:Cancel()
     local pending = self.pending
     if not pending then return end
     self.pending = nil
+    -- Paid for: the game may still say it went through.
+    if pending.paid then self.late = pending end
     if pending.phase ~= "buying" then
         pcall(function()
             local cancel = Items.Resolve("C_AuctionHouse.CancelCommoditiesPurchase")
@@ -177,7 +252,7 @@ end
 
 --- The row's button was clicked.
 function QuestBuy:Click(item)
-    if not (item and item.itemID) then return end
+    if not (item and item.itemID) or item.bought then return end
     if QuestBuy.Kind(item.itemID) == "search" then
         if ns.Quests:Search({ { itemID = item.itemID, count = item.count } }) then Moved() end
         return
@@ -219,13 +294,12 @@ function QuestBuy:Pay(pending)
         ns.Print(L.Format("Couldn't buy %s. Try again.", ns.Jobs.ItemName(pending.itemID)))
         return
     end
-    pending.phase = "buying"
+    pending.phase, pending.paid = "buying", true
     pending.at = Now()
     Moved()
     After(QuestBuy.BUY_WAIT, function()
         if QuestBuy.pending == pending and pending.phase == "buying" then
-            QuestBuy.pending = nil
-            Moved()
+            QuestBuy:Cancel()
             ns.Print(L.Format("Couldn't buy %s. Try again.", ns.Jobs.ItemName(pending.itemID)))
         end
     end)
@@ -256,18 +330,41 @@ function QuestBuy:Unavailable()
     ns.Print(L.Format("Nobody is selling %d %s right now.", pending.count, ns.Jobs.ItemName(pending.itemID)))
 end
 
+--- The paid buy the game's answer is about: the one under way, else one
+--- let go a moment ago (the auction house closed right after Pay, or a slow
+--- answer).
+function QuestBuy:TakePaid()
+    local pending, late = self.pending, self.late
+    self.late = nil
+    if pending and pending.paid then
+        self.pending = nil
+        return pending
+    end
+    if late and Now() - late.at < QuestBuy.LATE then return late end
+    return nil
+end
+
 function QuestBuy:Succeeded()
-    local pending = self.pending
-    if not pending then return end
-    self.pending = nil
+    local pending = self:TakePaid()
+    if not pending then
+        -- A buy made in another window: the price asked for here is gone.
+        if self.pending then
+            self.pending = nil
+            Moved()
+        end
+        return
+    end
     ns.Print(L.Format("Bought %d %s.", pending.count, ns.Jobs.ItemName(pending.itemID)))
-    -- The bags and the quest log say it next; read them again.
+    -- It comes by mail, so the quest log goes on asking for it.
+    local quest = ns.Quests and ns.Quests:For(pending.itemID)
+    local count = (quest and self:Coming(quest) or 0) + pending.count
+    Bought(true)[pending.itemID] = { count = count, bought = count, have = quest and quest.have or 0, at = time() }
     if ns.Quests then ns.Quests:Stale() end
     Moved()
 end
 
 function QuestBuy:Failed()
-    local pending = self.pending
+    local pending = self:TakePaid() or self.pending
     if not pending then return end
     self.pending = nil
     Moved()
@@ -279,6 +376,7 @@ function QuestBuy:OnEnable()
     ns.RegisterEvent(self, "COMMODITY_PRICE_UNAVAILABLE", function() QuestBuy:Unavailable() end)
     ns.RegisterEvent(self, "COMMODITY_PURCHASE_SUCCEEDED", function() QuestBuy:Succeeded() end)
     ns.RegisterEvent(self, "COMMODITY_PURCHASE_FAILED", function() QuestBuy:Failed() end)
+    ns.RegisterEvent(self, "MAIL_CLOSED", function() QuestBuy.leftMail = Now() end)
     ns.RegisterEvent(self, "AUCTION_HOUSE_CLOSED", function() QuestBuy:Cancel() end)
 end
 

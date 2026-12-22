@@ -12,6 +12,8 @@
 --   6. Nobody selling, a failed buy or no answer: nothing is bought and
 --      chat says so. Closing the auction house lets the buy go.
 --   7. Items not sold in stacks get Search, never Buy.
+--   8. What was bought comes by mail, so until the quest has it the row
+--      says so, has no Buy, and For your quests leaves it out.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 
@@ -107,7 +109,9 @@ UI.UpdateRow(row, rows[1])
 suite.check("the row names the item", (row.name:GetText() or ""):find("Murloc Eye", 1, true) ~= nil, row.name:GetText())
 suite.check("with how many, the quest and the price",
     row.reason:GetText():find("5 for Westfall Stew. About", 1, true) ~= nil, row.reason:GetText())
-suite.check("and the total on the right", row.worth:GetText() ~= "")
+suite.check("the price is for all of them", Plain(row.reason:GetText()):find("About 12", 1, true) ~= nil
+    and row.reason:GetText():find("in all.", 1, true) ~= nil, row.reason:GetText())
+suite.check("no price under the button", row.worth:GetText() == "", row.worth:GetText())
 suite.check("and a Buy button", row.action:IsShown() and row.action.label:GetText() == "Buy")
 UI.UpdateRow(row, rows[2])
 suite.check("no price without one from Tradeskills", row.reason:GetText() == "3 for Westfall Stew.",
@@ -176,6 +180,7 @@ suite.check("closing the auction house lets it go", QuestBuy.pending == nil)
 suite.check("and the rows go", #BuyRows() == 0)
 
 -- 7. Not sold in stacks.
+ns.charDB.questBought = nil
 env.Fire("AUCTION_HOUSE_SHOW")
 status[731] = 1
 local starts = Count("start")
@@ -192,4 +197,139 @@ suite.check("Search looks it up and buys nothing", #sent == 1 and sent[1][1].ite
 ns.HandleSlash("quests buy off")
 suite.check("/bbutler quests buy off unticks it", ns.db.questBuy == false and #BuyRows() == 0)
 suite.check("nothing was deleted from the bags", #fake.used == 0)
+
+-- 8. Bought, and waiting in the mail.
+status[731] = 2
+_G.BlackthornesTS = nil
+ns.db.questBuy = true
+ns.charDB.questBought = nil
+local function BuyFirst()
+    UI.RowAction(BuyRows()[1])
+    env.Fire("COMMODITY_PRICE_UPDATED", 250, 1250)
+    UI.RowAction(BuyRows()[1])
+    env.Fire("COMMODITY_PURCHASE_SUCCEEDED")
+    RunTimers()
+end
+local function QuestLine()
+    for _, each in ipairs(Jobs:Lines()) do
+        if each.type == "job" and each.step.kind == "quest" then return each.step end
+    end
+end
+local function RowFor(id)
+    for _, each in ipairs(BuyRows()) do if each.item.itemID == id then return each end end
+end
+BuyFirst()
+UI.UpdateRow(row, RowFor(730))
+suite.check("a bought item says it is in the mail", row.reason:GetText() == "You bought 5. They are in the mail.",
+    row.reason:GetText())
+suite.check("and has no button and no price", not row.action:IsShown() and row.worth:GetText() == "")
+local before = Count("start")
+UI.RowAction(RowFor(730))
+suite.check("a click on it buys nothing", Count("start") == before)
+suite.check("it goes under what is still to buy", BuyRows()[1].item.itemID == 731)
+suite.check("For your quests leaves it out", #QuestLine().items == 1 and QuestLine().items[1].itemID == 731)
+suite.check("kept for this character over a reload", ns.charDB.questBought[730].count == 5)
+
+-- The quest wants more than was bought: only the rest is offered.
+log[1].objectives[1].numRequired = 10
+Quests:Stale()
+RunTimers()
+suite.check("only the rest is offered", RowFor(730).item.count == 2 and not RowFor(730).item.bought,
+    RowFor(730).item.count)
+log[1].objectives[1].numRequired = 8
+
+-- With both bought, the line goes and their rows stay.
+Quests:Stale()
+RunTimers()
+BuyFirst()
+suite.check("nothing left to buy, no quest line", QuestLine() == nil)
+suite.check("both rows say they are in the mail", #BuyRows() == 2 and BuyRows()[1].item.bought == 5
+    and BuyRows()[2].item.bought == 3)
+
+-- A log read before it is loaded forgets nothing.
+local full = log
+log = {}
+Quests:Stale()
+RunTimers()
+log = full
+Quests:Stale()
+RunTimers()
+suite.check("an empty log forgets nothing", RowFor(730) and RowFor(730).item.bought == 5)
+
+-- The mail is opened: the note goes, and a later need is offered again.
+log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 8, true
+Quests:Stale()
+RunTimers()
+suite.check("it goes once the quest has them", RowFor(730) == nil and ns.charDB.questBought[730] == nil)
+log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 3, false
+Quests:Stale()
+RunTimers()
+suite.check("and is offered again if they are gone", RowFor(730).item.count == 5 and not RowFor(730).item.bought)
+
+-- A second quest wants 3 of the same item while 5 are in the mail; the
+-- mail is opened after that, and the 3 are offered.
+BuyFirst()
+suite.check("bought again", RowFor(730).item.bought == 5)
+log[2] = { title = "Murloc Soup", questID = 39, objectives = {
+    { type = "item", text = "Murloc Eye: 0/3", numFulfilled = 0, numRequired = 3, finished = false } } }
+Quests:Stale()
+RunTimers()
+suite.check("the second quest's 3 are offered", RowFor(730).item.count == 3 and not RowFor(730).item.bought)
+env.Fire("MAIL_SHOW")
+log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 8, true
+Quests:Stale()
+RunTimers()
+env.Fire("MAIL_CLOSED")
+QuestBuy.leftMail = nil
+suite.check("and still are once the mail is opened", RowFor(730).item.count == 3 and not RowFor(730).item.bought)
+log[2] = nil
+log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 3, false
+Quests:Stale()
+RunTimers()
+
+-- The 3 carried go in the bank and come back: the mail is as it was.
+BuyFirst()
+for _, have in ipairs({ 0, 3 }) do
+    log[1].objectives[1].numFulfilled = have
+    Quests:Stale()
+    RunTimers()
+end
+suite.check("a trip to the bank is not the mail", RowFor(730).item.bought == 5, RowFor(730).item.count)
+ns.charDB.questBought[730] = nil
+
+-- Buy without Pay, then something else bought in another window.
+UI.RowAction(RowFor(730))
+env.Fire("COMMODITY_PRICE_UPDATED", 250, 1250)
+env.Fire("COMMODITY_PURCHASE_SUCCEEDED")
+suite.check("a buy never paid for is not written down", ns.charDB.questBought[730] == nil
+    and not RowFor(730).item.bought and QuestBuy.pending == nil)
+
+-- An objective whose name has not loaded forgets nothing.
+BuyFirst()
+local text = log[1].objectives[1].text
+log[1].objectives[1].text = " : 3/8"
+Quests:Stale()
+RunTimers()
+log[1].objectives[1].text = text
+Quests:Stale()
+RunTimers()
+suite.check("a name that loads late forgets nothing", RowFor(730).item.bought == 5)
+ns.charDB.questBought[730] = nil
+
+-- The auction house closed right after Pay, and the game says yes then.
+UI.RowAction(RowFor(730))
+env.Fire("COMMODITY_PRICE_UPDATED", 250, 1250)
+UI.RowAction(RowFor(730))
+env.Fire("AUCTION_HOUSE_CLOSED")
+env.Fire("COMMODITY_PURCHASE_SUCCEEDED")
+RunTimers()
+env.Fire("AUCTION_HOUSE_SHOW")
+RunTimers()
+suite.check("a late yes is written down", RowFor(730).item.bought == 5)
+env.Fire("COMMODITY_PURCHASE_SUCCEEDED")
+suite.check("a buy made by hand is not", ns.charDB.questBought[730].count == 5)
+
+-- Never opened: the game sends mail back after 30 days.
+ns.charDB.questBought[731].at = time() - 31 * 24 * 60 * 60
+suite.check("an old note is not read", RowFor(731) and not RowFor(731).item.bought)
 suite.done()

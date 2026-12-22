@@ -243,6 +243,7 @@ function Quests:Read()
                         byItem[itemID] = item
                     end
                     item.want = item.want + objective.want
+                    item.have = math.max(item.have, objective.have)
                     if not objective.done then
                         item.need = item.need + math.max(0, objective.want - objective.have)
                     end
@@ -252,6 +253,7 @@ function Quests:Read()
             end
         end
     end
+    if self:IsOn() and ns.QuestBuy then ns.QuestBuy:LogRead(byItem) end
     local parts, each = {}, {}
     for itemID, item in pairs(byItem) do
         local part = ("%d:%d:%d:%s:%s"):format(itemID, item.need, item.want, tostring(item.trade),
@@ -323,20 +325,29 @@ function Quests:Reason(itemID)
 end
 
 --- What is still to find that can be bought: { { itemID, count, quests } },
---- most needed first.
+--- most needed first. Then, the same way, what Buy Quest Items already
+--- bought and is still in the mail, each with `bought`, how many.
 function Quests:ToBuy()
-    local list = {}
-    if not self:IsOn() then return list end
+    local list, coming = {}, {}
+    if not self:IsOn() then return list, coming end
     for itemID, item in pairs(Fresh()) do
         if item.need > 0 and item.trade then
-            list[#list + 1] = { itemID = itemID, count = item.need, quests = item.quests }
+            local due, bought = 0, nil
+            if ns.QuestBuy then due, bought = ns.QuestBuy:Coming(item) end
+            if item.need > due then
+                list[#list + 1] = { itemID = itemID, count = item.need - due, quests = item.quests }
+            else
+                coming[#coming + 1] = { itemID = itemID, count = item.need, quests = item.quests, bought = bought }
+            end
         end
     end
-    table.sort(list, function(a, b)
+    local function MostFirst(a, b)
         if a.count ~= b.count then return a.count > b.count end
         return a.itemID < b.itemID
-    end)
-    return list
+    end
+    table.sort(list, MostFirst)
+    table.sort(coming, MostFirst)
+    return list, coming
 end
 
 --- The Jobs line, or nil with nothing to buy.
