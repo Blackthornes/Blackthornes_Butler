@@ -119,6 +119,23 @@ do
         table.concat(moves, ", "))
     suite.check("the rest stays in the bank", held[3] == 78, held[3])
     suite.check("and it is done", not E.moving)
+    suite.check("the open bank is counted as it is now", E:BankCount(POTION) == 78, E:BankCount(POTION))
+    ns.Bags:Scan()
+    Restock.sourcesKey = nil
+    suite.check("so the row knows", RowFor(POTION).sources[1].bank == 78, RowFor(POTION).sources[1].bank)
+    held[3] = nil
+    Restock.sourcesKey = nil
+    local left = RowFor(POTION).sources[1]
+    suite.check("and an empty bank offers no Take", not (left and left.bank))
+    held[3] = 78
+
+    -- No empty slot, but a stack in the bags with room.
+    local free = ns.KeepHere.FreeSlot
+    ns.KeepHere.FreeSlot = function() return nil end
+    local bag, slot = E.RoomFor(POTION, 4)
+    suite.check("a part stack in the bags takes it", bag == 0 and slot == 1, tostring(bag) .. ":" .. tostring(slot))
+    suite.check("never past a full stack", E.RoomFor(POTION, 5) == nil)
+    ns.KeepHere.FreeSlot = free
 
     -- Full bags: the split has nowhere to go.
     ns.KeepHere.Split = function() return false end

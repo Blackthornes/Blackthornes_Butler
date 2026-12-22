@@ -1771,7 +1771,7 @@ function BagWindow:DrawList(width, search)
         end
     end
     if column > 0 then y = y + size + GAP end
-    if not note and index == 0 then note = L.Format('Nothing matches "%s".', self.search:GetText() or "") end
+    if not note and index == 0 then note = L.Format("Nothing matches \"%s\".", self.search:GetText() or "") end
     if note then
         self.emptyLabel:SetText(note)
         self.emptyLabel:Show()

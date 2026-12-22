@@ -2945,7 +2945,7 @@ function UI:Refresh(force)
     elseif total == 0 then
         self.emptyLabel:SetText(L["Your bags are empty."])
     elseif search ~= "" and (self.matched or 0) == 0 then
-        self.emptyLabel:Set(L.Format('Nothing matches "%s".', self.bagSearch:GetText()), L["Clear Search"],
+        self.emptyLabel:Set(L.Format("Nothing matches \"%s\".", self.bagSearch:GetText()), L["Clear Search"],
             function() UI:ClearSearch(UI.bagSearch) end)
     else
         self.emptyLabel:SetText("")
@@ -3049,7 +3049,7 @@ function UI:RefreshAll(force)
         text = everyone:FromTradeskills() and L["No items seen yet."]
             or L["Your bags are empty. Blackthornes Tradeskills remembers your other characters' items."]
     elseif (self.shownItems or 0) == 0 then
-        text = search ~= "" and L.Format('Nothing matches "%s".', search)
+        text = search ~= "" and L.Format("Nothing matches \"%s\".", search)
             or L["Nothing matches the chips you picked."]
     end
     if text ~= "" and (self.shownItems or 0) == 0 and #everyone.sorted > 0 then

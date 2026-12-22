@@ -196,6 +196,20 @@ do
     BankWindow:Draw()
     suite.check("in the other looks left of Game Bank", take._point[1] == "RIGHT"
         and take._point[2] == BankWindow.swapButton and BankWindow.takeFoot > 0)
+    -- Twelve bag slots and long words: they still stop before the button.
+    local slots, format = BankWindow.BagSlots, ns.L.Format
+    BankWindow.BagSlots = function()
+        local many = {}
+        for i = 1, 12 do many[i] = { bag = 20 + i, invSlot = i, bought = true } end
+        return many
+    end
+    ns.L.Format = function(key, ...)
+        return key == "Take %d From Bank" and "Sortir 99 de la banque, oui" or format(key, ...)
+    end
+    BankWindow:Draw()
+    suite.check("the bag slots stop before Take", BankWindow.footEnd
+        <= 480 - 2 * 18 - BankWindow.swapButton:GetWidth() - BankWindow.takeFoot, BankWindow.footEnd)
+    BankWindow.BagSlots, ns.L.Format = slots, format
     BankWindow.glassTop = was
     BankWindow:Draw()
 end

@@ -1003,10 +1003,13 @@ function Errands:Move(slots, done, full)
 
         if not Bags.Holds(step.bag, step.slot, step.itemID) then return Next() end
         if step.take then
-            -- Part of a stack, into an empty bag slot.
+            -- Part of a stack, onto one in the bags with room or into an
+            -- empty slot.
+            local toBag, toSlot = Errands.RoomFor(step.itemID, step.take)
+            if not toBag then return Finish(full(moved)) end
             if not ns.KeepHere:Split({ bag = step.bag, slot = step.slot, itemID = step.itemID,
-                count = step.count, extra = step.take }) then
-                return Finish(full(moved))
+                count = step.count, extra = step.take, toBag = toBag, toSlot = toSlot }) then
+                return Finish()
             end
         else
             Items.Call({ "C_Container.UseContainerItem" }, step.bag, step.slot)
@@ -1035,17 +1038,50 @@ function Errands:TakeFromBank()
     return self:Move(self:FromBankSlots(), nil, function(moved) return L.Format("moved %d, then your bags are full.", moved) end)
 end
 
+--- Every stack of one item in the open bank.
+local function BankStacks(itemID)
+    local stacks = {}
+    for _, bag in ipairs(Errands.BankBagIDs()) do
+        for slot = 1, NumSlots(bag) do
+            local entry = Bags.ReadSlot(bag, slot)
+            if entry and entry.itemID == itemID then stacks[#stacks + 1] = entry end
+        end
+    end
+    return stacks
+end
+
+--- How many of one item the open bank holds now.
+function Errands:BankCount(itemID)
+    local count = 0
+    for _, entry in ipairs(BankStacks(itemID)) do count = count + (entry.count or 1) end
+    return count
+end
+
+--- Where `count` of an item can go in the bags: a stack of it with that
+--- much room, else an empty slot, else nil.
+function Errands.RoomFor(itemID, count)
+    local most = tonumber((select(8, Items.Call({ "C_Item.GetItemInfo", "GetItemInfo" }, itemID))))
+    if most and most > 1 then
+        for _, bag in ipairs(Bags.BagIDs()) do
+            for slot = 1, NumSlots(bag) do
+                local entry = Bags.ReadSlot(bag, slot)
+                if entry and entry.itemID == itemID and not entry.locked and entry.count + count <= most then
+                    return bag, slot
+                end
+            end
+        end
+    end
+    return ns.KeepHere:FreeSlot()
+end
+
 --- Take `count` of one item out of the bank (a restock row's Take, the
 --- owner's pick 2026-12-22): whole stacks, smallest first, while they fit
 --- the count, and the rest split off one more stack, so what is left over
 --- never comes out to be sold or put back.
 function Errands:CountSlots(itemID, count)
     local stacks = {}
-    for _, bag in ipairs(Errands.BankBagIDs()) do
-        for slot = 1, NumSlots(bag) do
-            local entry = Bags.ReadSlot(bag, slot)
-            if entry and entry.itemID == itemID and not entry.locked then stacks[#stacks + 1] = entry end
-        end
+    for _, entry in ipairs(BankStacks(itemID)) do
+        if not entry.locked then stacks[#stacks + 1] = entry end
     end
     table.sort(stacks, function(a, b)
         if a.count ~= b.count then return a.count < b.count end

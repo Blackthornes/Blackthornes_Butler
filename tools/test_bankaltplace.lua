@@ -14,7 +14,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("bankaltplace")
 
 local said
-local function Play(guid, side, saved)
+local function Play(guid, side, saved, char)
     local ns = env.Load()
     _G.UnitGUID = function() return guid end
     _G.UnitFactionGroup = function() return side end
@@ -37,6 +37,7 @@ local function Play(guid, side, saved)
     } }
     env.Enable(ns)
     for key, value in pairs(saved or {}) do ns.db[key] = value end
+    for key, value in pairs(char or {}) do ns.charDB[key] = value end
     ns.Verdicts:Changed(true)
     said = nil
     ns.Print = function(text) said = text end
@@ -84,5 +85,24 @@ ns = Play(nil, "Horde", { bankAlt = "Banky Vault" })
 ns.BankAlt:SetName("Ally Vault")
 suite.check("not sure who's playing: nothing kept", ns.db.bankAltHere == nil and ns.db.bankAlt == "Banky Vault")
 suite.check("and it says so", said ~= nil and said:find("can't tell", 1, true) ~= nil, said)
+
+-- 6. After a reload in a dungeon the GUID can't be read. The character's own
+--    save knows its realm and side, so its bank alt still counts there.
+ns = Play("Player-11-HORDE", "Horde", { bankAlt = "Banky Vault" })
+ns.BankAlt:SetName("Otto Farside")
+suite.check("the place is kept with the character at login", ns.charDB.bankAltPlace == "11:Horde",
+    tostring(ns.charDB.bankAltPlace))
+ns = Play(nil, "Horde", Keep(ns), { bankAltPlace = ns.charDB.bankAltPlace })
+suite.check("in a dungeon it is still the one picked", ns.BankAlt:Name() == "Otto Farside", ns.BankAlt:Name())
+ns = Play("Player-11-ALLY", "Alliance", Keep(ns), { bankAltPlace = "11:Horde" })
+suite.check("a GUID that can be read wins", ns.BankAlt:Name() == nil, ns.BankAlt:Name())
+
+-- 7. The chat command says only what happened.
+ns = Play(nil, "Horde", {})
+local lines = {}
+ns.Print = function(text) lines[#lines + 1] = tostring(text) end
+local name, why = ns.BankAlt:TypeName("Otto Farside")
+suite.check("nothing kept, nothing to name", name == nil and why == nil and #lines == 1, table.concat(lines, " / "))
+suite.check("off says it could not", ns.BankAlt:SetName(nil) == false)
 
 suite.done()

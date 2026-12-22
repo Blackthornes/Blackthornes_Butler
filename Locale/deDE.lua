@@ -1586,6 +1586,7 @@ L["Your bank has %d."] = "Deine Bank hat %d."
 
 -- The Butler Bank window (UI/BankWindow.lua)
 L["Search the bank"] = "Bank durchsuchen"
+L["Nothing matches \"%s\"."] = "Nichts passt zu „%s“."
 L["Take %d From Bank"] = "%d aus der Bank holen"
 L["Take %d"] = "%d holen"
 L["Bag Slots:"] = "Taschenplätze:"

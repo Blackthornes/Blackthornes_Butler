@@ -1585,6 +1585,7 @@ L["Your bank has %d."] = "你的银行里有 %d 个。"
 
 -- The Butler Bank window (UI/BankWindow.lua)
 L["Search the bank"] = "搜索银行"
+L["Nothing matches \"%s\"."] = "没有符合“%s”的物品。"
 L["Take %d From Bank"] = "从银行取出 %d 个"
 L["Take %d"] = "取出 %d 个"
 L["Bag Slots:"] = "背包栏位："

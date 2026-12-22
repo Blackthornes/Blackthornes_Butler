@@ -31,7 +31,8 @@
 --
 -- Saved account wide, never renamed: bankAltHere (["server:Side"] = the
 -- character's full name, false for nobody), bankAlt (the one name from
--- before 2026-12-22, read only), bankAltWhen ("first", "vendor" or "leftovers"), bankAltKinds
+-- before 2026-12-22, read only), and per character bankAltPlace (its own
+-- "server:Side"). Account wide too: bankAltWhen ("first", "vendor" or "leftovers"), bankAltKinds
 -- ([kind] = false for each kind unticked; ticked unless unticked),
 -- bankAltList (a shopping list's name, nil for none), bankAltAuctions
 -- (true while Auction Items is ticked, off unless ticked) and
@@ -136,7 +137,10 @@ local function Text(value)
 end
 
 --- "server:Side" for the character playing, or nil while the client won't
---- say. It never changes while one is played, so it is read once.
+--- say. It never changes while one is played, so it is read once, at login.
+--- A copy in the character's own save answers after a reload in a dungeon,
+--- where the GUID can't be read: with no answer there, what goes to the
+--- bank alt would show under Sell.
 local place
 local function Place()
     if place then return place end
@@ -146,8 +150,16 @@ local function Place()
         local faction = Items.Call({ "UnitFactionGroup" }, "player")
         return (faction == "Alliance" or faction == "Horde") and faction or nil
     end)
-    if server and ok and side then place = server .. ":" .. side end
-    return place
+    if server and ok and side then
+        place = server .. ":" .. side
+        if ns.charDB then ns.charDB.bankAltPlace = place end
+        return place
+    end
+    return ns.charDB and Text(ns.charDB.bankAltPlace) or nil
+end
+
+function BankAlt:OnEnable()
+    Place()
 end
 
 --- The bank alt's full name on this realm and side, or nil when there is
@@ -163,19 +175,21 @@ end
 
 --- Pick the bank alt for this realm and side (nil for nobody). A first
 --- name alone or "Ana S." is read as the full name of one of the player's
---- characters. Nothing is kept while the client won't say who is playing.
+--- characters. True once kept; nothing is while the client won't say who
+--- is playing.
 function BankAlt:SetName(name)
-    if not ns.db then return end
+    if not ns.db then return false end
     name = Text(name)
     if name and ns.Errands and ns.Errands.FullName then name = ns.Errands:FullName(name) end
     local key = Place()
     if not key then
         ns.Print(L["Butler can't tell which character you're on right now. Try again outside the dungeon."])
-        return
+        return false
     end
     if type(ns.db.bankAltHere) ~= "table" then ns.db.bankAltHere = {} end
     ns.db.bankAltHere[key] = name or false
     self:Changed()
+    return true
 end
 
 --- Is the name one of the player's characters on this account (this
@@ -203,7 +217,8 @@ function BankAlt:TypeName(name)
     if not self:IsKnown(name) and not name:find("%S%s+%S") then
         return nil, L["Type the whole name, first and last."]
     end
-    self:SetName(name)
+    -- SetName says why itself when it keeps nothing.
+    if not self:SetName(name) then return nil end
     return self:Name()
 end
 
@@ -560,15 +575,14 @@ ns.RegisterCommand("bankalt", L["mail whole kinds of items to one of your charac
     end
     local word = rest:lower()
     if word == "off" then
-        BankAlt:SetName(nil)
-        ns.Print(L["no bank alt, so nothing is mailed by kind."])
+        if BankAlt:SetName(nil) then ns.Print(L["no bank alt, so nothing is mailed by kind."]) end
     elseif TAKES[word] then
         BankAlt:SetWhen(word)
         ns.Print(L.Format("the bank alt is now set to: %s.", BankAlt.WHEN_LABELS[word]))
     else
         local name, why = BankAlt:TypeName(rest)
         if not name then
-            ns.Print(why)
+            if why then ns.Print(why) end
         elseif not BankAlt:IsKnown(name) then
             ns.Print(L.Format("%s is your bank alt. They aren't one of your characters here, so check the spelling.", name))
         elseif ns.Verdicts:IsMe(name) then

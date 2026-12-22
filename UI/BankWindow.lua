@@ -459,6 +459,11 @@ function BankWindow:DrawFoot(places)
     local swapWidth = (self.swapButton and tonumber(self.swapButton:GetWidth()) or 0) + (self.takeFoot or 0)
     local room = WIDTH - 2 * PADDING - swapWidth - 10 - x
     local size, gap = TAB_ICON, 4
+    -- With the take button at the foot too, "Bag Slots:" gives up its room
+    -- where the slots would be too small to see.
+    local tight = (self.takeFoot or 0) > 0 and #slots * (BankWindow.LEAST_ICON + 4) > room
+    if tight then x, room = 0, room + x end
+    self.bagsLabel:SetAlpha(tight and 0 or 1)
     if #slots > 0 and #slots * (size + gap) - gap > room then
         size = math.floor((room + gap) / #slots) - gap
         if size < TAB_ICON - 6 then gap = 2 size = math.floor((room + gap) / #slots) - gap end

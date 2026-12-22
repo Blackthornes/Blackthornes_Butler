@@ -537,8 +537,9 @@ playing character's GUID; the full name, or false for Nobody; never rename
 it). `bankAlt` is now read only: `BankAlt:Name` falls back to it where no
 pick was made, unless it names one of the player's own on another realm or
 side (`Errands:Elsewhere`). Always ask `BankAlt:Name()`, never `db.bankAlt`.
-While the client won't say who is playing, `SetName` keeps nothing and says
-so. The kinds' own characters are still one for the account. Tested in
+Each character's own save keeps its "server:side" (`bankAltPlace`), written
+at login, so the pick still counts after a reload in a dungeon, where the
+GUID can't be read. Without either, `SetName` keeps nothing and says so. The kinds' own characters are still one for the account. Tested in
 `tools/test_bankaltplace.lua`.
 
 Store in Bank (a player asked, the owner said build it 2026-11-17, from a
@@ -4945,7 +4946,8 @@ The owner picked all of these from mockups.
 - **Restock takes from the bank:** at the bank a low line's button is Take N
   (`Restock.RowAction`, `Errands:TakeCount`). `Errands:CountSlots` picks
   whole stacks, smallest first, and splits the rest off one more
-  (`step.take`, `KeepHere:Split`), so it brings out exactly what is short.
+  (`step.take`, `KeepHere:Split`, into `Errands.RoomFor`'s place), so it brings out exactly what is short.
+  At the bank the rows count what it holds now (`Errands:BankCount`).
 - **Butler Bags:** the search box names the tab it looks in
   (`BagWindow.SearchHint`), a search with no match says so on Bank and
   Everyone, and in glass Group By sits beside the search so the filter
