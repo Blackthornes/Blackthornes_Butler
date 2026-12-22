@@ -119,11 +119,17 @@ do
         table.concat(moves, ", "))
     suite.check("the rest stays in the bank", held[3] == 78, held[3])
     suite.check("and it is done", not E.moving)
-    suite.check("the open bank is counted as it is now", E:BankCount(POTION) == 78, E:BankCount(POTION))
+    suite.check("the open bank is counted as it is now", E:BankTotals()[POTION] == 78, E:BankTotals()[POTION])
     ns.Bags:Scan()
     Restock.sourcesKey = nil
     suite.check("so the row knows", RowFor(POTION).sources[1].bank == 78, RowFor(POTION).sources[1].bank)
     held[3] = nil
+    local reads, totals = 0, E.BankTotals
+    E.BankTotals = function(self) reads = reads + 1 return totals(self) end
+    Restock.sourcesKey = nil
+    Restock:Rows()
+    suite.check("every row shares one read of the bank", reads == 1, reads)
+    E.BankTotals = totals
     Restock.sourcesKey = nil
     local left = RowFor(POTION).sources[1]
     suite.check("and an empty bank offers no Take", not (left and left.bank))

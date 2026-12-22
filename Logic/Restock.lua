@@ -489,9 +489,15 @@ function Restock:Sources(low)
     for _, entry in ipairs(ns.KeepAcross and ns.KeepAcross:Characters() or {}) do
         if entry.isCurrent then
             -- At the bank, what it holds now: Tradeskills reads it a moment
-            -- after a take, and the row would keep the old count.
+            -- after a take, and the row would keep the old count. Read once
+            -- for every row (SourcesFor lets go of it with the rest).
             local errands = ns.Errands
-            local bank = errands and errands:BankShown() and errands:BankCount(itemID) or entry.bank[itemID] or 0
+            if errands and errands:BankShown() then
+                self.bankNow = self.bankNow or errands:BankTotals()
+            else
+                self.bankNow = nil
+            end
+            local bank = (self.bankNow or entry.bank)[itemID] or 0
             if bank > 0 then sources[#sources + 1] = { bank = bank } end
         end
     end
@@ -762,7 +768,7 @@ end
 function Restock:SourcesFor(low)
     local key = ("%s:%d:%s"):format(self.lowKey or "", ns.Verdicts and ns.Verdicts.version or 0,
         tostring(ns.Errands and ns.Errands.bankOpen))
-    if self.sourcesKey ~= key then self.sourcesKey, self.sources = key, {} end
+    if self.sourcesKey ~= key then self.sourcesKey, self.sources, self.bankNow = key, {}, nil end
     local found = self.sources[low.item]
     if not found then
         found = self:Sources(low)

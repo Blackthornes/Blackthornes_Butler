@@ -4947,7 +4947,7 @@ The owner picked all of these from mockups.
   (`Restock.RowAction`, `Errands:TakeCount`). `Errands:CountSlots` picks
   whole stacks, smallest first, and splits the rest off one more
   (`step.take`, `KeepHere:Split`, into `Errands.RoomFor`'s place), so it brings out exactly what is short.
-  At the bank the rows count what it holds now (`Errands:BankCount`).
+  At the bank the rows count what it holds now (`Errands:BankTotals`, one read for all of them).
 - **Butler Bags:** the search box names the tab it looks in
   (`BagWindow.SearchHint`), a search with no match says so on Bank and
   Everyone, and in glass Group By sits beside the search so the filter
