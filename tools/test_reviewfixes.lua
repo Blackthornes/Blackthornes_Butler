@@ -104,8 +104,15 @@ do
         for _, group in ipairs(ns.Verdicts:Groups()) do
             for _, each in ipairs(group.rows) do by[each.verdict] = each.count end
         end
-        suite.check(rule .. ": the 10 stay and the spare 2 go", by.keep == 10 and by[rule] == 2,
-            tostring(by.keep) .. " " .. tostring(by[rule]))
+        if rule == "sell" then
+            suite.check("sell: the 10 stay and the spare 2 go", by.keep == 10 and by.sell == 2,
+                tostring(by.keep) .. " " .. tostring(by.sell))
+        else
+            -- Tradeskills takes what the bank holds off the need, so a
+            -- spare put away would make the next stack look spare.
+            suite.check("bank: all of it stays while the queue needs any", by.keep == 12 and by.bank == nil,
+                tostring(by.keep) .. " " .. tostring(by.bank))
+        end
         fake.bags[0][2] = nil
         ns.Bags:Scan()
         need = 0
@@ -273,7 +280,9 @@ do
         _G.GetSendMailMoney = function() return 5000 end
         Send(to, {})
         local keys = {}
-        for key, list in pairs(ns.db.goldSent or {}) do keys[#keys + 1] = list[1].name .. " " .. list[1].amount end
+        for key, list in pairs(ns.db.goldSent or {}) do
+            keys[#keys + 1] = ((key == BANK or key == ALLY) and list[1].name or "no key") .. " " .. list[1].amount
+        end
         return table.concat(keys, ", ")
     end
     suite.check("gold sent as filled counts for Bob", Gold("Bob Reed") == "Bob Reed 5000", Gold("Bob Reed"))

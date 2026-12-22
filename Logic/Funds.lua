@@ -372,7 +372,8 @@ end
 function Funds:Filled(name, amount)
     local entry = self:For(name)
     self.waiting = {
-        to = name, amount = amount, key = entry and entry.key,
+        to = name, amount = amount,
+        key = entry and entry.key or (ns.Errands and ns.Errands:KeyOf(name)) or nil,
         before = entry and entry.have and (entry.have - (entry.sent or 0)) or nil,
     }
 end

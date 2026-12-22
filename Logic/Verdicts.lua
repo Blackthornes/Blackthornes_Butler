@@ -822,15 +822,18 @@ function STEPS.kinds(self, c)
     if verdict == "keep" then return "keep", reason, nil, true end
     -- This character's own queued crafts come first, as on the Always bank
     -- and Always sell lists: else Move to Bank puts away what Take From
-    -- Bank brings out, and Sell sells what the queue needs. Groups keeps
-    -- that many and the spare follows the rule. Past a number kept here
-    -- that is smaller than the queue's, all of it stays.
+    -- Bank brings out, and Sell sells what the queue needs. To sell, Groups
+    -- keeps that many and the spare goes. For the bank all of it stays
+    -- while the queue needs any: Tradeskills takes what the bank holds off
+    -- the need, so banking the spare made more look spare, click after
+    -- click. Past a number kept here that is smaller than the queue's, all
+    -- of it stays too.
     local queued = Sisters.Number(Sisters:Ask("ts", c.entry), "need")
     if queued and queued > 0 then
         local number = c.pastKeep and ns.KeepHere and ns.KeepHere:Effective(c.itemID)
-        if not c.pastKeep or (number and queued > number) then
+        if verdict == "bank" or not c.pastKeep or (number and queued > number) then
             return "keep", L.Format("Your craft queue needs %d", queued), nil, true,
-                not c.pastKeep and { keepHere = queued } or nil
+                verdict == "sell" and not c.pastKeep and { keepHere = queued } or nil
         end
     end
     if verdict == "sell" and (c.entry.noValue or unit == 0) then return nil end
