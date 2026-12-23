@@ -1880,34 +1880,58 @@ end
 --- For Tradeskills' Sell list and List All (read in a pcall): how many
 --- copies of the gear in this bag slot Butler sells to a vendor as common
 --- drops, and why, so they are not listed at auction too; nil when it
---- doesn't. Copies kept here or held for an alt are counted besides. Never raises.
+--- doesn't. Copies of an equipment set in the bags, kept here or held for an
+--- alt are counted besides: Tradeskills takes the biggest hold, not their
+--- sum. Never raises.
 function Verdicts:DropsToVendor(itemID, bag, slot)
     if not self:CommonDropsOn() then return nil end
     local ok, count, reason = pcall(function()
         itemID = tonumber(itemID)
         if not itemID or not bag or not slot or ns.Drops:Count(itemID) <= 0 then return nil end
-        local entry = ns.Bags.ReadSlot(bag, slot)
-        if not entry or entry.itemID ~= itemID then return nil end
-        entry.quest = ns.Bags.ReadQuest(bag, slot, itemID)
-        local held, noAlt, pastKeep = 0, nil, nil
-        for _ = 1, 3 do
-            local verdict, why, _, extra = self:Judge(entry, noAlt, pastKeep)
-            if type(extra) ~= "table" then return nil end
-            if verdict == "sell" and extra.drops then
-                return held + extra.drops, why
-            elseif extra.keepHere and not pastKeep then
-                held, pastKeep = held + extra.keepHere, true
-            elseif extra.heldFor and not noAlt then
-                held, noAlt = held + (extra.count or 1), true
-            elseif extra.upgrade and not noAlt then
-                noAlt = true
-            else
-                return nil
+        local asked = ns.Bags.ReadSlot(bag, slot)
+        if not asked or asked.itemID ~= itemID then return nil end
+        -- Tradeskills asks for one slot, but that copy can be the set's own
+        -- or an enchanted one, with the drop in another.
+        local sets, sold, reason = 0, nil, nil
+        local inSet = self:InSet(itemID) ~= nil
+        for _, bagID in ipairs(ns.Bags.BagIDs()) do
+            for at = 1, ns.Bags.NumSlots(bagID) do
+                local entry = ns.Bags.ReadSlot(bagID, at)
+                if entry and entry.itemID == itemID then
+                    if inSet and Verdicts.SetCopyHere(itemID, bagID, at) then
+                        sets = sets + 1
+                    elseif not sold and not ns.Drops.Used(entry) then
+                        entry.quest = ns.Bags.ReadQuest(bagID, at, itemID)
+                        sold, reason = self:DropsSold(entry)
+                    end
+                end
             end
         end
+        if sold then return sets + sold, reason end
     end)
     if ok then return count, reason end
     return nil
+end
+
+--- How many copies like this one are kept here, held for an alt or sold as
+--- common drops, and why they are sold; nil when none is.
+function Verdicts:DropsSold(entry)
+    local held, noAlt, pastKeep = 0, nil, nil
+    for _ = 1, 3 do
+        local verdict, why, _, extra = self:Judge(entry, noAlt, pastKeep)
+        if type(extra) ~= "table" then return nil end
+        if verdict == "sell" and extra.drops then
+            return held + extra.drops, why
+        elseif extra.keepHere and not pastKeep then
+            held, pastKeep = held + extra.keepHere, true
+        elseif extra.heldFor and not noAlt then
+            held, noAlt = held + (extra.count or 1), true
+        elseif extra.upgrade and not noAlt then
+            noAlt = true
+        else
+            return nil
+        end
+    end
 end
 
 --- Whether Butler keeps what Tradeskills' Level Up list still needs: off

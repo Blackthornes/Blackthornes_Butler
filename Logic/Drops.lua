@@ -12,11 +12,15 @@
 -- Copies leave the bags too (sold, worn, banked, mailed). The first copies
 -- to leave are taken off the count, so gear the player had before, or got
 -- another way later, is never counted as a drop. When in doubt the count is
--- too low, never too high.
+-- too low, never too high. One case is the other way round: while the
+-- auction house is open, a copy that leaves was listed, and Tradeskills
+-- lists only the copies Butler does not sell, so the drops stay counted.
 --
--- Saved for each character, never rename it:
--- BlackthornesButlerCharDB.commonDrops[itemID] = how many looted copies are
--- still in the bags. The switch is BlackthornesButlerDB.sellCommonDrops,
+-- Saved for each character, never rename them:
+-- BlackthornesButlerCharDB.commonDrops[itemID] = { n, has }: `n`, how many
+-- looted copies are still in the bags; `has`, how many copies in all the bags
+-- held at the last look, so copies that left while Butler wasn't loaded are
+-- noticed at the next login. The switch is BlackthornesButlerDB.sellCommonDrops,
 -- account wide, off to start; never rename it either.
 --
 -- Smooth play: nothing is counted while the switch is off, and the bags are
@@ -37,12 +41,13 @@ Drops.SETTLE = 0.3
 -- At login the client can still be filling the bags.
 Drops.LOGIN = 5
 
--- [itemID] = copies carried at the last look, only for items followed.
-local have = {}
--- [itemID] = when its last loot line came.
-local lootedAt = {}
-
-Drops.have = have
+-- [itemID] = when its last loot line came, and how many copies its lines
+-- named since the last look.
+local lootedAt, came = {}, {}
+-- [itemID] = copies of everything the bags held as the loot window opened.
+local before
+-- The followed items the bags hold now, read once a frame.
+local live, liveAt
 
 local function Now()
     local clock = rawget(_G, "GetTime")
@@ -53,6 +58,16 @@ local function Saved()
     local char = ns.charDB
     local list = type(char) == "table" and char.commonDrops or nil
     return type(list) == "table" and list or nil
+end
+
+--- What is saved for one item: how many are drops, and how many copies the
+--- bags held in all; or nil.
+local function Entry(list, itemID)
+    local entry = list and list[itemID]
+    if type(entry) ~= "table" then return nil end
+    local n, has = tonumber(entry.n), tonumber(entry.has)
+    if not n or not has or n <= 0 then return nil end
+    return n, has
 end
 
 --------------------------------------------------------------------------------
@@ -164,39 +179,12 @@ function Drops:Looting()
     return self.lootOpen == true or (self.lootAt ~= nil and now - self.lootAt <= self.LINE_WAIT)
 end
 
---- How many copies of an item in the bags are drops: the count kept, less
---- the copies that left since the last look, so a second click right after a
---- sale never takes a copy the player already had.
-function Drops:Count(itemID)
-    local list = Saved()
-    local count = list and tonumber(list[itemID])
-    if not count or count <= 0 then return 0 end
-    local carried = ns.Bags:Carried(itemID)
-    if have[itemID] and carried < have[itemID] then count = count - (have[itemID] - carried) end
-    return math.max(0, math.min(count, carried))
-end
-
---- A chat loot line.
-function Drops:Line(message)
-    if not (ns.db and ns.db.sellCommonDrops == true) or not ns.charDB then return end
-    if not self:Looting() then return end
-    local itemID, count = Drops.ParseLine(message)
-    if not itemID or not Drops.IsCommonGear(itemID) then return end
-    local list = Saved()
-    if not list then
-        list = {}
-        ns.charDB.commonDrops = list
-    end
-    list[itemID] = (tonumber(list[itemID]) or 0) + count
-    lootedAt[itemID] = Now()
-    self:LookSoon(self.ARRIVES)
-end
-
---- How many of each followed item the bags hold now, or nil when they show
---- nothing at all (a client still loading them) or can't be read.
+--- How many of each item in `list` (of every item, without one) the bags
+--- hold now, and whether they show anything at all; nil when they can't be
+--- read.
 local function Carried(list)
     local itemAt = Items.Resolve("C_Container.GetContainerItemID")
-    local ok, found = pcall(function()
+    local ok, found, any = pcall(function()
         local found, any = {}, false
         for _, bag in ipairs(ns.Bags.BagIDs()) do
             for slot = 1, ns.Bags.NumSlots(bag) do
@@ -210,13 +198,60 @@ local function Carried(list)
                 if id then
                     any = true
                     -- Gear never stacks: a slot is one copy.
-                    if list[id] then found[id] = (found[id] or 0) + 1 end
+                    if not list or list[id] then found[id] = (found[id] or 0) + 1 end
                 end
             end
         end
-        return any and found or nil
+        return found, any
     end)
-    return ok and found or nil
+    if ok then return found, any end
+    return nil
+end
+
+--- The drops left of `n`, when the bags held `has` copies at the last look,
+--- loot lines named `new` more since, and they hold `carried` now.
+local function Left(n, has, new, carried)
+    local gone = Drops.auctionOpen and 0 or math.max(0, has + new - carried)
+    return math.max(0, math.min(n - gone, carried))
+end
+
+--- How many copies of an item in the bags are drops. Asked of the bags
+--- themselves, not Butler's last read of them (which is old while its window
+--- is shut), so a second click right after a sale never takes a copy the
+--- player already had.
+function Drops:Count(itemID)
+    local list = Saved()
+    local n, has = Entry(list, itemID)
+    if not n then return 0 end
+    local now = Now()
+    if not live or now == 0 or liveAt ~= now then live, liveAt = Carried(list) or {}, now end
+    return Left(n, has, came[itemID] or 0, live[itemID] or 0)
+end
+
+--- A loot window opened: what the bags hold before anything in it arrives,
+--- so a new item's own older copies are known (Drops:Line).
+function Drops:Before()
+    before = ns.db and ns.db.sellCommonDrops == true and Carried() or nil
+end
+
+--- A chat loot line.
+function Drops:Line(message)
+    if not (ns.db and ns.db.sellCommonDrops == true) or not ns.charDB then return end
+    if not before or not self:Looting() then return end
+    local itemID, count = Drops.ParseLine(message)
+    if not itemID or not Drops.IsCommonGear(itemID) then return end
+    local list = Saved()
+    if not list then
+        list = {}
+        ns.charDB.commonDrops = list
+    end
+    local n, has = Entry(list, itemID)
+    if not n then came[itemID] = nil end
+    list[itemID] = { n = (n or 0) + count, has = has or before[itemID] or 0 }
+    came[itemID] = (came[itemID] or 0) + count
+    lootedAt[itemID] = Now()
+    live = nil
+    self:LookSoon(self.ARRIVES)
 end
 
 --- Look at the bags and take the copies that left off the counts. An item
@@ -225,30 +260,25 @@ end
 function Drops:Look()
     local list = Saved()
     if not list or next(list) == nil then return end
-    local found = Carried(list)
-    if not found then return end
+    local found, any = Carried(list)
+    -- Bags that show nothing at all: a client still loading them.
+    if not found or not any then return end
+    live = nil
     local now, moved, again = Now(), nil, false
-    for itemID, count in pairs(list) do
+    for itemID in pairs(list) do
         local fresh = lootedAt[itemID]
         if fresh and now - fresh < self.ARRIVES then
             again = true
         else
+            local n, has = Entry(list, itemID)
             local carried = found[itemID] or 0
-            local left = tonumber(count) or 0
-            -- A line that just came says how many arrived, before or after
-            -- the last look, so only a look with none new counts who left.
-            if not fresh and have[itemID] and carried < have[itemID] then left = left - (have[itemID] - carried) end
-            left = math.max(0, math.min(left, carried))
-            if fresh or left ~= count then
+            local left = n and Left(n, has, came[itemID] or 0, carried) or 0
+            if fresh or left ~= n then
                 moved = moved or {}
                 moved[itemID] = true
             end
-            lootedAt[itemID] = nil
-            if left > 0 then
-                list[itemID], have[itemID] = left, carried
-            else
-                list[itemID], have[itemID] = nil, nil
-            end
+            lootedAt[itemID], came[itemID] = nil, nil
+            list[itemID] = left > 0 and { n = left, has = carried } or nil
         end
     end
     if again then self:LookSoon(self.ARRIVES) end
@@ -293,12 +323,36 @@ function Drops:AskAgain(itemID)
     return true
 end
 
+--- Other gear went on, or a level came: a drop there was no use for can be
+--- an upgrade now. Its answer is dropped at once, and once more after the
+--- burst (a whole set going on).
+function Drops:JudgeAgain()
+    if self.judging or not ns.Verdicts:CommonDropsOn() then return end
+    local function Forget()
+        local ids = {}
+        for itemID in pairs(Saved() or {}) do ids[itemID] = true end
+        if next(ids) == nil then return false end
+        ns.Verdicts:ForgetItems(ids)
+        return true
+    end
+    if not Forget() then return end
+    self.judging = true
+    C_Timer.After(self.SETTLE, function()
+        Drops.judging = false
+        Forget()
+    end)
+end
+
 --------------------------------------------------------------------------------
 -- Events
 --------------------------------------------------------------------------------
 
 function Drops:OnEnable()
-    local function Opened() Drops.lootOpen, Drops.rewardOpen = true, false end
+    local function Opened()
+        -- LOOT_READY and LOOT_OPENED both come; loot can arrive in between.
+        if not Drops.lootOpen then Drops:Before() end
+        Drops.lootOpen, Drops.rewardOpen = true, false
+    end
     ns.RegisterEvent(self, "LOOT_READY", Opened)
     ns.RegisterEvent(self, "LOOT_OPENED", Opened)
     ns.RegisterEvent(self, "LOOT_CLOSED", function() Drops.lootOpen, Drops.lootAt = false, Now() end)
@@ -308,9 +362,22 @@ function Drops:OnEnable()
     end)
     ns.RegisterEvent(self, "CHAT_MSG_LOOT", function(_, _, message) Drops:Line(message) end)
     ns.RegisterEvent(self, "BAG_UPDATE_DELAYED", function()
+        live = nil
         local list = Saved()
         if Drops.ready and list and next(list) ~= nil then Drops:LookSoon(Drops.SETTLE) end
     end)
+    ns.RegisterEvent(self, "AUCTION_HOUSE_SHOW", function()
+        Drops:Look()
+        Drops.auctionOpen = true
+    end)
+    ns.RegisterEvent(self, "AUCTION_HOUSE_CLOSED", function()
+        -- What was listed last is looked at while it still counts as listed.
+        if Drops.auctionOpen then Drops:Look() end
+        Drops.auctionOpen = false
+    end)
+    for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }) do
+        ns.RegisterEvent(self, event, function() Drops:JudgeAgain() end)
+    end
     C_Timer.After(self.LOGIN, function()
         Drops.ready = true
         Drops:Look()

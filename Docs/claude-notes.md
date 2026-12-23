@@ -5069,13 +5069,22 @@ every keep and every pick of the player's wins.
   for at most 3 seconds, and never at a vendor, at a mailbox or just after a quest
   reward. A line that can't be read, or isn't clearly loot, counts nothing.
   Loot won on a roll after the window shut is missed for that reason.
-- **The count** is `BlackthornesButlerCharDB.commonDrops[itemID] = n`
-  (each character, never rename it), written only while the switch is on.
+- **The count** is `BlackthornesButlerCharDB.commonDrops[itemID] = { n, has }`
+  (each character, never rename them): `n` drops, and `has` copies in all in
+  the bags at the last look, so copies that left while Butler wasn't loaded
+  come off at the next login. A new item is added only while the switch is on.
   Copies that leave the bags come off it first, whatever took them, also
   while the switch is off. So a copy the player had, bought or made is never
   sold for being a drop. When in doubt the count is too low.
-  `Drops:Count(itemID)` is the number to ask; it already leaves out what
-  went since the last look.
+  `Drops:Count(itemID)` is the number to ask; it reads the bags themselves
+  (once a frame), as `Bags:Carried` is old while Butler's window is shut.
+  The bags are also read as a loot window opens, so a new drop is told from
+  the player's own copies of it.
+- **At the auction house** copies that leave don't come off the count: they
+  were listed, and Tradeskills lists only what Butler doesn't sell. Without
+  this, listing one's own copy had the drop listed next.
+- **Kept answers.** Other gear going on or a level drops the answers for
+  followed items (`Drops:JudgeAgain`), as a drop can be an upgrade now.
 - **Judged by Equipment.** Only `noUse == true` lets the rule sell, and only
   while `Equipment.Butler.SAYS_NO_USE` is true (`Verdicts.CanJudgeDrops`).
   Never read a missing `upgrade`, or `sell`, as no use: `sell` follows
@@ -5091,10 +5100,12 @@ every keep and every pick of the player's wins.
 - Without Equipment, or with an older one, the row is dimmed in Settings
   and on the Order page and the rule does nothing.
 - Tradeskills asks `Verdicts:DropsToVendor(itemID, bag, slot)` for its Sell
-  list, so the same gear isn't listed at auction: how many copies to hold
-  (with the ones kept or held for an alt), and why; nil for none.
+  list, so the same gear isn't listed at auction: how many copies to hold,
+  and why; nil for none. It looks at every copy in the bags, not only the
+  slot asked about, and counts the ones in an equipment set, kept here or
+  held for an alt besides, as Tradeskills takes the biggest hold.
 
 The bags are looked at only while a drop is being followed, once after a
-burst of changes. Tested in `tools/test_commondrops.lua`. Not seen in the
+burst of changes, and as a loot window opens. Tested in `tools/test_commondrops.lua`. Not seen in the
 real game: the chat lines for quest rewards, vendor buys, mail and crafts,
 and whether chat can be read in a dungeon.

@@ -15,8 +15,14 @@
 --      wore or enchanted is never one of them, also right after a sale.
 --   6. Counts are saved, survive a login that is still filling the bags and
 --      go down when copies leave.
---   7. DropsToVendor for Tradeskills.
---   8. Settings and the Order page: off to start, dimmed without Equipment.
+--      The bags count, not Butler's last read of them, which is old while
+--      its window is shut. Copies that left while Butler wasn't loaded come
+--      off at the next login.
+--   7. DropsToVendor for Tradeskills: whichever slot it asks about, with the
+--      set's own copies besides. Listing one of the player's own copies
+--      leaves the drops counted.
+--   8. Other gear going on, or a level, has Equipment asked again.
+--   9. Settings and the Order page: off to start, dimmed without Equipment.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("commondrops")
@@ -136,7 +142,10 @@ local function Clear()
     Read()
     ns.charDB.commonDrops = nil
 end
-local function Saved(id) return ns.charDB.commonDrops and ns.charDB.commonDrops[id] or 0 end
+local function Saved(id)
+    local entry = ns.charDB.commonDrops and ns.charDB.commonDrops[id]
+    return entry and entry.n or 0
+end
 
 -- 1.
 prices[VEST], prices[AXE], prices[RING] = 600, 700, 500
@@ -349,6 +358,7 @@ check("one had, one looted: one sold", got.sell == 1 and got.auction == 1)
 -- A sale: the copy left is the player's own at once, before any look.
 local soldSlot = Says(1) == "sell" and 1 or 2
 fake.bags[0][soldSlot] = nil
+Wait(0.01)
 Bags.stale = true
 Bags:Scan()
 check("right after the sale the other is not a drop", Counts(VEST).sell == nil, Counts(VEST).sell)
@@ -439,7 +449,7 @@ looks = 0
 for _ = 1, 5 do env.Fire("BAG_UPDATE_DELAYED") Wait(1) end
 check("nothing followed, nothing looked at", looks == 0, looks)
 Drops.Look = look
-for _, junk in ipairs({ "rubbish", { [AXE] = "x" } }) do
+for _, junk in ipairs({ "rubbish", { [AXE] = "x" }, { [AXE] = 2 }, { [AXE] = { n = "x" } } }) do
     ns.charDB.commonDrops = junk
     check("a spoiled save raises nothing", pcall(Read) and Drops:Count(AXE) == 0)
 end
@@ -465,7 +475,127 @@ ns.KeepHere:Set(VEST, nil)
 Verdicts:SetCommonDrops(false)
 check("off: nothing", Verdicts:DropsToVendor(VEST, 0, 2) == nil)
 
+-- Butler's window shut: only events, no read of the bags by Butler.
+Clear()
+Verdicts:SetCommonDrops(true)
+Read()
+local scan = Bags.Scan
+Bags.Scan = function() end
+env.Fire("LOOT_READY") env.Fire("LOOT_OPENED")
+Say(VEST)
+env.Fire("LOOT_CLOSED")
+Put(1, VEST)
+env.Fire("BAG_UPDATE_DELAYED")
+Wait(2)
+check("the sample: Butler's own read is old", Bags:Carried(VEST) == 0 and Saved(VEST) == 1)
+check("Tradeskills is still told of the drop", Verdicts:DropsToVendor(VEST, 0, 1) == 1, Verdicts:DropsToVendor(VEST, 0, 1))
+Bags.Scan = scan
+
+-- The slot asked about holds the set's own copy, or an enchanted one.
+Clear()
+Put(1, VEST)
+Loot(2, VEST)
+Verdicts.InSet = function(_, id2) return id2 == VEST and "Tank" or nil end
+Verdicts.SetCopyHere = function(_, _, slot) return slot == 1 end
+Verdicts:Changed(true)
+check("the set's copy asked about: it and the drop", Verdicts:DropsToVendor(VEST, 0, 1) == 2, Verdicts:DropsToVendor(VEST, 0, 1))
+check("the drop asked about: the same", Verdicts:DropsToVendor(VEST, 0, 2) == 2, Verdicts:DropsToVendor(VEST, 0, 2))
+Verdicts.InSet, Verdicts.SetCopyHere = inSet, setCopy
+Put(1, VEST, { link = Link(VEST, "41"), bound = true })
+Verdicts:Changed(true)
+check("an enchanted copy asked about: the drop alone", Verdicts:DropsToVendor(VEST, 0, 1) == 1, Verdicts:DropsToVendor(VEST, 0, 1))
+
+-- At the auction house one of the player's own copies is listed.
+Clear()
+Put(1, VEST)
+Put(2, VEST)
+Loot(3, VEST)
+env.Fire("AUCTION_HOUSE_SHOW")
+fake.bags[0][1] = nil
+Wait(0.01)
+check("a copy listed at auction: the drop still counts at once", Verdicts:DropsToVendor(VEST, 0, 2) == 1)
+Read()
+check("and after a look", Saved(VEST) == 1 and Verdicts:DropsToVendor(VEST, 0, 2) == 1, Saved(VEST))
+fake.bags[0][2] = nil
+env.Fire("AUCTION_HOUSE_CLOSED")
+Read()
+check("the last one listed as the window shut too", Saved(VEST) == 1 and Says(3) == "sell", Saved(VEST))
+env.Fire("AUCTION_HOUSE_SHOW")
+fake.bags[0][3] = nil
+Read()
+check("never more than the bags hold", Saved(VEST) == 0)
+env.Fire("AUCTION_HOUSE_CLOSED")
+
+-- The drop is worn before the bags were looked at, one of the player's own beside it.
+Clear()
+Put(1, VEST)
+Read()
+Open() Say(VEST) Shut()
+Put(2, VEST)
+Wait(0.2)
+fake.bags[0][2] = nil
+Read()
+check("a drop worn at once leaves the player's own copy alone", Saved(VEST) == 0 and Says(1) == "auction", Saved(VEST))
+-- The same with a second drop, the first followed already.
+Clear()
+Put(1, VEST)
+Loot(2, VEST)
+Open() Say(VEST) Shut()
+Wait(1.5)
+check("a drop that never reached the bags is not counted", Saved(VEST) == 1, Saved(VEST))
+
+-- Copies leave in a session Butler didn't see, and one is bought.
+Clear()
+Put(1, VEST)
+Loot(2, VEST)
+fake.bags[0][2] = nil
+Drops.ready = false
+Wait(0.01)
+check("before the first look after login the count is right already", Drops:Count(VEST) == 0, Drops:Count(VEST))
+Drops:Look()
+Drops.ready = true
+check("and the look takes it off", Saved(VEST) == 0)
+
 -- 8.
+Clear()
+Loot(1, VEST)
+Loot(2, AXE)
+check("the sample: no use for it", Says(1) == "sell")
+local asks = 0
+local advise = equipment.Butler.Advise
+equipment.Butler.Advise = function(...) asks = asks + 1 return advise(...) end
+says[VEST] = { sell = false, upgrade = "now" }
+Says(1)
+check("the answer is kept while nothing changes", asks == 0, asks)
+env.Fire("PLAYER_EQUIPMENT_CHANGED", 5, false)
+check("other gear on: asked again at once", Says(1) == "keep", Says(1))
+local forgot = 0
+local forget = Verdicts.ForgetItems
+Verdicts.ForgetItems = function(...) forgot = forgot + 1 return forget(...) end
+Wait(1)
+forgot = 0
+for slot = 1, 16 do env.Fire("PLAYER_EQUIPMENT_CHANGED", slot, false) end
+Wait(1)
+check("a whole set going on asks twice, not once a slot", forgot == 2, forgot)
+says[VEST] = NoUse()
+env.Fire("PLAYER_LEVEL_UP", 20)
+check("a level too", Says(1) == "sell", Says(1))
+Wait(1)
+forgot = 0
+Verdicts:SetCommonDrops(false)
+env.Fire("PLAYER_EQUIPMENT_CHANGED", 5, false)
+Wait(1)
+check("nothing while switched off", forgot == 0, forgot)
+Verdicts:SetCommonDrops(true)
+Clear()
+forgot = 0
+env.Fire("PLAYER_EQUIPMENT_CHANGED", 5, false)
+Wait(1)
+check("nor with no drops", forgot == 0, forgot)
+Verdicts.ForgetItems, equipment.Butler.Advise = forget, advise
+Verdicts:SetCommonDrops(false)
+
+-- 9.
 local rows = env.SettingsRows(ns, "butler", "errands")
 local settings = rows["Sell Common Gear Drops:"]
 check("the switch is on the Errands page, off", settings and settings.rowSwitch:GetChecked() == false)

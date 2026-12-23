@@ -196,7 +196,7 @@ do
     local Verdicts = ns.Verdicts
     Verdicts:SetAltUpgrades(true)
     Verdicts:SetCommonDrops(true)
-    ns.charDB.commonDrops = { [VEST] = 2 }
+    ns.charDB.commonDrops = { [VEST] = { n = 2, has = 0 } }
     ns.KeepHere:Set(VEST, 1)
     local others, wrong = {}, {}
     for _, id in ipairs(Verdicts:Order()) do
