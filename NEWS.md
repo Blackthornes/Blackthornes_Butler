@@ -31,7 +31,6 @@ Fixes and changes:
 - Class training shows the right level for Mutilate, Shred, Primal Bite, Righteous Fury and other spells whose level changed.
 - Ranks of Immolation Trap and Touch of Weakness you already know are no longer listed to train.
 - A spell you skip stays skipped when the game changes its ranks.
-- Butler knows the sell price of 76 more items.
 
 ## 1.43.0
 

@@ -13,7 +13,6 @@ For WoW: Forever (interface 16001). `/reload` is enough after updating.
 - **Fix.** Class training shows the right level for Mutilate, Shred, Primal Bite, Righteous Fury and other spells whose level changed.
 - **Fix.** Ranks of Immolation Trap and Touch of Weakness you already know are no longer listed to train.
 - **Fix.** A spell you skip stays skipped when the game changes its ranks.
-- **Fix.** Butler knows the sell price of 76 more items.
 
 ## 1.43.0
 
