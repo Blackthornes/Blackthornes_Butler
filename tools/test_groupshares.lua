@@ -11,6 +11,9 @@
 --   3. Stacks of one item going to two characters are two Mail rows, and
 --      Fill Mail sends each its own (the first name got every stack's row,
 --      capped at its share, and the second got nothing).
+--   4. Six of one piece of gear: one kept here, one for an alt, two looted
+--      ("Sell Common Gear Drops:", 2026-12-23) and two with the best price,
+--      wherever the loot rule sits.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("groupshares")
@@ -174,6 +177,47 @@ do
     local sent = Sent(ns, SILK)
     suite.check("Fill Mail sends Bob his 20", sent["Bob Stone"] == 20, tostring(sent["Bob Stone"]))
     suite.check("and the bank alt the other 20", sent["Banky Vault"] == 20, tostring(sent["Banky Vault"]))
+end
+
+-- 4. Every number at once on one piece of gear.
+do
+    local VEST, bags = 2121, {}
+    for slot = 1, 6 do
+        bags[slot] = { bag = 0, slot = slot, id = VEST, name = "Quilted Vest", quality = 1, price = 100, class = 4,
+            equipLoc = "INVTYPE_CHEST", bind = 2 }
+    end
+    local ts = SilkTS()
+    ts.Advise = function() return { auction = 600 } end
+    ts.AltLevelUp = nil
+    _G.BlackthornesEquipment = { Butler = { SAYS_NO_USE = true, Advise = function()
+        return { sell = true, noUse = true, alt = { key = "bob", gain = 12 } }
+    end } }
+    local ns = Load(bags, ts)
+    local Verdicts = ns.Verdicts
+    Verdicts:SetAltUpgrades(true)
+    Verdicts:SetCommonDrops(true)
+    ns.charDB.commonDrops = { [VEST] = 2 }
+    ns.KeepHere:Set(VEST, 1)
+    local others, wrong = {}, {}
+    for _, id in ipairs(Verdicts:Order()) do
+        if id ~= "commonDrops" then others[#others + 1] = id end
+    end
+    for place = 1, #others + 1 do
+        local order = {}
+        for i, id in ipairs(others) do
+            if i == place then order[#order + 1] = "commonDrops" end
+            order[#order + 1] = id
+        end
+        if place == #others + 1 then order[#order + 1] = "commonDrops" end
+        Verdicts:SetOrder(order)
+        local said = Said(ns, VEST)
+        if said ~= "auction=2; keep=1; mail=1 to Bob Stone; sell=2" then
+            wrong[#wrong + 1] = ("commonDrops at %d: %s"):format(place, said)
+        end
+    end
+    suite.check("one kept, one mailed, two sold, two for auction", #wrong == 0, table.concat(wrong, " | "))
+    Verdicts:SetOrder(nil)
+    _G.BlackthornesEquipment = nil
 end
 
 _G.BlackthornesTS = nil
