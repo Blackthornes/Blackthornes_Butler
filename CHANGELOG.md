@@ -9,9 +9,9 @@ the top; a release is refused if its version has no section here.
 For WoW: Forever (interface 16001). Restart the game fully after updating.
 
 - **Mail Upgrades Within:** Gear for an alt stays in your bags until they are close to the level it needs, then it goes under Mail. Pick 5 Levels, 10 Levels, 20 Levels or Any Level under Mail Upgrades to Alts on the Keep page in Settings. It starts on 10 Levels.
-- **Sell Common Gear Drops:** Turn it on and white gear you loot goes under Sell, unless it is an upgrade, in an equipment set or worth at least 1 gold more at auction. It is under Junk and Crafting on the Errands page in Settings and starts off. It needs Blackthornes Equipment.
+- **Sell Common Gear Drops:** Turn it on and white gear you loot goes under Sell, unless it is an upgrade, in an equipment set or worth at least 1 gold more at auction. It is under Junk and Crafting on the Errands page in Settings and starts off. It needs Blackthornes Equipment 2.16.0 or newer.
 - **Fix.** Butler remembers every alt it already mailed an upgrade to, not just the last one.
-- **Fix.** When you hold two versions of one item, such as of the Bear and of the Eagle, Butler counts each on its own.
+- **Fix.** When you hold two versions of one upgrade for an alt, such as of the Bear and of the Eagle, Butler counts each on its own.
 
 ## 1.43.1
 
