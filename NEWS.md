@@ -23,6 +23,15 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.43.1
+
+Fixes and changes:
+- Class training matches the spells trainers teach now. Death Mark, Prayer of Mending, Arcane Wrath and the new ranks of Lacerate, Ferocious Bite and Mana Tide Totem are in the list.
+- Class training no longer lists spells the game took out, such as Binding Heal, Lava Burst, Blessing of Light and Blessing of Salvation.
+- Class training shows the right level for Mutilate, Shred, Primal Bite, Righteous Fury and other spells whose level changed.
+- Ranks of Immolation Trap and Touch of Weakness you already know are no longer listed to train.
+- A spell you skip stays skipped when the game changes its ranks.
+
 ## 1.43.0
 
 - Keep on This Character: What the character has in the bank counts toward the number, so fewer copies stay in your bags. Count the Bank, under Keep on Each Character on the Keep page in Settings, starts on. Turn it off to keep the whole number in your bags.
