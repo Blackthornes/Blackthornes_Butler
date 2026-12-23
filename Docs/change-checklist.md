@@ -359,3 +359,12 @@ Check: The box saves to the list, row or item it was filled for, never to
   the keyboard in the box.
 Why: A list's Keep Here number typed for Herbs was saved on Cloth when
   Cloth was picked before Enter (2026-12-14).
+
+## A number guessed once and used for hours
+Files: ^(Logic/Travel\.lua|Data/Travel\.lua|tools/make_travel\.py)$
+Check: A guessed length (a ship's loop, a respawn) is never run forward for
+  hours, since a small miss grows each time round. Take it from the client's
+  tables, or stop using it after a while. A spot that stands for a thing (a
+  sign for its ship) is checked against where the thing itself is.
+Why: A zeppelin's loop was guessed at 270 seconds for 356, so its wait was
+  wrong within the hour and sent a player the long way round (2026-12-23).
