@@ -1702,7 +1702,11 @@ end
 function Verdicts:UpgradeWanted(itemID, to)
     local wants = self.Wears(itemID)
     local sent = Mailed()[itemID]
-    if type(sent) == "table" and sent.to == to and type(sent.at) == "number"
+    -- One mailed to another alt before that has its note in `others`.
+    if type(sent) == "table" and sent.to ~= to then
+        sent = type(sent.others) == "table" and sent.others[to]
+    end
+    if type(sent) == "table" and type(sent.at) == "number"
         and (time() - sent.at) < self.MAILED_KEEP then
         wants = wants - (tonumber(sent.count) or 0)
     end
@@ -1946,15 +1950,27 @@ end
 
 --- A mail Butler filled went: write down the alt upgrades in it
 --- (`upgradeMailed[itemID] = { to, count, at }`, account wide), so a copy
---- left in the bags isn't offered again.
+--- left in the bags isn't offered again. The last alt mailed is `to`; those
+--- mailed the same item before are kept in `others[name] = { count, at }`.
 function Verdicts:UpgradesMailed(to, items)
     if type(to) ~= "string" or type(items) ~= "table" or #items == 0 then return end
     local mailed = Mailed()
     for _, item in ipairs(items) do
         local sent = mailed[item.itemID]
-        local count = item.count
-        if type(sent) == "table" and sent.to == to then count = count + (tonumber(sent.count) or 0) end
-        mailed[item.itemID] = { to = to, count = count, at = time() }
+        local count, others = item.count, nil
+        if type(sent) == "table" then
+            others = type(sent.others) == "table" and sent.others or {}
+            if type(sent.to) == "string" then others[sent.to] = { count = sent.count, at = sent.at } end
+            -- Past MAILED_KEEP a note no longer counts.
+            for name, note in pairs(others) do
+                local at = type(note) == "table" and tonumber(note.at)
+                if not (at and time() - at < self.MAILED_KEEP) then others[name] = nil end
+            end
+            count = count + (others[to] and tonumber(others[to].count) or 0)
+            others[to] = nil
+            if not next(others) then others = nil end
+        end
+        mailed[item.itemID] = { to = to, count = count, at = time(), others = others }
     end
     self:Changed()
 end
@@ -2607,10 +2623,10 @@ function Verdicts:Groups()
                 end
             -- How many of each item have gone to an alt's upgrade so far, or
             -- wait here for its level: past what it wants, a copy gets its own
-            -- verdict. Counted for each alt, so "of the Bear" for one never
-            -- lets "of the Eagle" for another be sold.
+            -- verdict. Counted for each version and alt, so one "of the Bear"
+            -- never lets a better "of the Eagle" be sold.
             elseif extra and (extra.upgrade or extra.heldFor) and not noAlt then
-                local id = "u" .. tostring(entry.itemID) .. "|" .. tostring(extra.heldFor or extra.to)
+                local id = "u" .. tostring(entry.link or entry.itemID) .. "|" .. tostring(extra.heldFor or extra.to)
                 if (allotted[id] or 0) >= (extra.count or 1) then
                     noAlt, again = true, true
                 else

@@ -233,7 +233,34 @@ for _, case in ipairs({ { 5, 6, "keep Bob Stone, keep Cat Hill" }, { 25, 6, "kee
     suite.check(("two versions, alts at %d and %d"):format(case[1], case[2]), table.concat(why, ", ") == case[3],
         table.concat(why, ", "))
 end
-plain.link, _G.BlackthornesEquipment.Butler.Advise = nil, says
+-- Both versions for one alt: neither is sold for the other.
+_G.BlackthornesEquipment.Butler.Advise = says
+for _, case in ipairs({ { 5, "keep 1, keep 1" }, { 25, "mail 1, mail 1" } }) do
+    Judge(case[1], 30)
+    why = {}
+    for _, group in ipairs(Verdicts:Groups()) do
+        for _, held in ipairs(group.rows) do
+            if held.itemID == 405 then why[#why + 1] = group.verdict .. " " .. held.count end
+        end
+    end
+    table.sort(why)
+    suite.check(("two versions for one alt at %d"):format(case[1]), table.concat(why, ", ") == case[2],
+        table.concat(why, ", "))
+end
+-- Mailing one alt its copy never forgets the one mailed before.
+Verdicts:UpgradesMailed("Bob Stone", { { itemID = 405, count = 1 } })
+Verdicts:UpgradesMailed("Cat Hill", { { itemID = 405, count = 1 } })
+suite.check("both alts have theirs", Verdicts:UpgradeWanted(405, "Bob Stone") == 0
+    and Verdicts:UpgradeWanted(405, "Cat Hill") == 0)
+Verdicts:UpgradesMailed("Bob Stone", { { itemID = 405, count = 1 } })
+suite.check("a second mail adds up", ns.db.upgradeMailed[405].count == 2
+    and ns.db.upgradeMailed[405].others["Cat Hill"].count == 1)
+ns.db.upgradeMailed[405].others["Cat Hill"].at = time() - Verdicts.MAILED_KEEP - 1
+Verdicts:UpgradesMailed("Cat Hill", { { itemID = 405, count = 1 } })
+suite.check("a note past 30 days is not added in", ns.db.upgradeMailed[405].count == 1,
+    ns.db.upgradeMailed[405].count)
+ns.db.upgradeMailed = nil
+plain.link = nil
 ns.Bags:Changed()
 
 -- Tradeskills asking first never hides that an item starts a quest.

@@ -5036,7 +5036,9 @@ can't read counts as 10.
   other own marks still win.
 - Only as many copies as the alt wears are held (`extra.count`), as with
   mailed upgrades; the rest get their own verdicts. Both are
-  counted for each alt, so two versions for two alts both wait or both go.
+  counted for each version and alt, so while both are in the bags a
+  better version is never sold because a weaker one came first. `upgradeMailed[itemID]` keeps the alts mailed
+  before the last one in `others` (never rename it).
   Held ones have a row of their own beside copies kept for other reasons.
 - Equipment asks `Verdicts:PickAlt(alts, itemID)` when a piece helps more
   than one alt (`{ { key, gain, level, have } }`, best first): the first one
