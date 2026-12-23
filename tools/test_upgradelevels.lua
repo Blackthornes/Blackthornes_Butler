@@ -145,6 +145,18 @@ _, _, why = ns.VerdictTip:Line(405)
 suite.check("the same before the window has drawn", why == "Kept until Bob Stone is level 20", why)
 ns.VerdictTip.Entry = find
 
+-- A long name: the row says who it is for, and the whole reason opens.
+local long = { reason = "Bleibt, bis Brannogarth Stormhollow Stufe 20 erreicht", heldFor = "Brannogarth Stormhollow" }
+local room = ns.Theme.TextWidth("small", long.reason)
+suite.check("the whole reason when it fits", UI.Tag(long, room) == long.reason)
+suite.check("else who it is for", UI.Tag(long, room - 1) == "For Brannogarth Stormhollow", UI.Tag(long, room - 1))
+suite.check("never a cut name", UI.Tag(long, 20) == "")
+local english = rawget(ns.L, "For %s")
+ns.L["For %s"] = "Для «%s»"
+suite.check("a name wears no quote marks in Russian", UI.Tag(long, room - 1) == "Для Brannogarth Stormhollow",
+    UI.Tag(long, room - 1))
+ns.L["For %s"] = english
+
 UI:ShowMenu(kept)
 local menu = UI.menu
 suite.check("the menu offers Don't mail this, by full name",

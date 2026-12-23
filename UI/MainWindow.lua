@@ -682,14 +682,21 @@ end
 
 --- The short tag an item row shows in one line: the rule's own tag, else
 --- the reason when it fits, else its first part when that fits, else
---- nothing. Never cut short: the whole reason opens under the row the
---- mouse is on.
+--- nothing. Gear kept for an alt says who it is for. Never cut short: the
+--- whole reason opens under the row the mouse is on.
 function UI.Tag(data, width)
     if type(data.tag) == "string" and data.tag ~= "" then return data.tag end
     local reason = data.reason
     if type(reason) ~= "string" or reason == "" then return "" end
     width = width or UI.TAG_WIDTH
     if Theme.TextWidth("small", reason) <= width then return reason end
+    -- Gear kept for an alt says who it is for (the first part of "Bleibt,
+    -- bis ..." alone says nothing).
+    if data.heldFor then
+        -- Russian puts « » round it, for the quest titles it was written for.
+        local who = L.Format("For %s", data.heldFor):gsub("«", ""):gsub("»", "")
+        return Theme.TextWidth("small", who) <= width and who or ""
+    end
     local cut
     for _, mark in ipairs({ ": ", " (", ". ", ", " }) do
         local at = reason:find(mark, 1, true)
