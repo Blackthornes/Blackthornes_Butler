@@ -479,7 +479,17 @@ settings = rows["Sell Common Gear Drops:"]
 ns.OneSettings.Window:Content("butler", "errands").kit:Sync()
 check("dimmed without it, and says what it needs",
     settings:GetAlpha() < 1 and settings.hover == "Needs Blackthornes Equipment.", settings.hover)
+env.SettingsRows(ns, "butler", "order")
+local function OrderRow()
+    for _, frame in ipairs(env.Descendants(ns.OneSettings.Window:Content("butler", "order").kit.content)) do
+        if rawget(frame, "id") == "commonDrops" then return frame end
+    end
+end
+check("dimmed on the Order page too", OrderRow() and OrderRow():GetAlpha() < 1)
 _G.BlackthornesEquipment = equipment
+env.SettingsRows(ns, "butler", "order")
+ns.OneSettings.Window:Content("butler", "order").kit:Sync()
+check("and bright again with it", OrderRow():GetAlpha() == 1)
 check("the rule is on with it", Verdicts:RuleOn("commonDrops") and Verdicts:SetRuleOn("commonDrops", false)
     and ns.db.sellCommonDrops == false)
 Verdicts:SetCommonDrops(true)

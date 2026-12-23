@@ -388,8 +388,10 @@ function RuleOrderUI:Refresh(snap)
     for id, row in pairs(self.rows) do
         local on = Verdicts:RuleOn(id)
         if row.check then row.check:SetChecked(on) end
-        Shade(row, on)
-        if NEEDS[id] then row:SetAlpha(Lacks(id) and 0.4 or 1) end
+        local lacks = Lacks(id)
+        -- The whole row fades then, so its words aren't greyed twice.
+        Shade(row, on or lacks ~= nil)
+        if NEEDS[id] then row:SetAlpha(lacks and 0.4 or 1) end
     end
     for _, row in ipairs(self.fixed) do Shade(row, true) end
     self.defaultButton:SetAlpha(self:CanSetDefault() and 1 or 0.5)
