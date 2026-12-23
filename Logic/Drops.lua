@@ -254,6 +254,24 @@ function Drops:Line(message)
     self:LookSoon(self.ARRIVES)
 end
 
+--- The auction house shut. What was listed last is looked at while it still
+--- counts as listed.
+function Drops:LeftAuction()
+    if not self.auctionOpen then return end
+    self:Look()
+    self.auctionOpen = false
+end
+
+--- A followed item went on at the auction house, where copies that leave
+--- the bags stay counted: that one was worn, not listed.
+function Drops:Worn(slot)
+    if not self.auctionOpen then return end
+    local list = Saved()
+    local itemID = tonumber((Items.Call({ "GetInventoryItemID" }, "player", slot)))
+    local n, has = Entry(list, itemID)
+    if n then list[itemID] = n > 1 and { n = n - 1, has = has } or nil end
+end
+
 --- Look at the bags and take the copies that left off the counts. An item
 --- whose loot line just came waits for the next look: it may not be in the
 --- bags yet.
@@ -351,6 +369,7 @@ function Drops:OnEnable()
     local function Opened()
         -- LOOT_READY and LOOT_OPENED both come; loot can arrive in between.
         if not Drops.lootOpen then Drops:Before() end
+        Drops:LeftAuction()
         Drops.lootOpen, Drops.rewardOpen = true, false
     end
     ns.RegisterEvent(self, "LOOT_READY", Opened)
@@ -370,14 +389,20 @@ function Drops:OnEnable()
         Drops:Look()
         Drops.auctionOpen = true
     end)
-    ns.RegisterEvent(self, "AUCTION_HOUSE_CLOSED", function()
-        -- What was listed last is looked at while it still counts as listed.
-        if Drops.auctionOpen then Drops:Look() end
-        Drops.auctionOpen = false
-    end)
-    for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP" }) do
-        ns.RegisterEvent(self, event, function() Drops:JudgeAgain() end)
+    -- Forever can end a visit without its close event, as it does for the
+    -- mailbox and bank (see Errands), so the next visit ends this one too.
+    for _, event in ipairs({ "AUCTION_HOUSE_CLOSED", "MERCHANT_SHOW", "MAIL_SHOW", "BANKFRAME_OPENED" }) do
+        ns.RegisterEvent(self, event, function() Drops:LeftAuction() end)
     end
+    ns.RegisterEvent(self, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", function(_, _, kind)
+        local types = rawget(_G, "Enum") and rawget(Enum, "PlayerInteractionType")
+        if kind == (type(types) == "table" and rawget(types, "Auctioneer") or 21) then Drops:LeftAuction() end
+    end)
+    ns.RegisterEvent(self, "PLAYER_EQUIPMENT_CHANGED", function(_, _, slot)
+        Drops:Worn(slot)
+        Drops:JudgeAgain()
+    end)
+    ns.RegisterEvent(self, "PLAYER_LEVEL_UP", function() Drops:JudgeAgain() end)
     C_Timer.After(self.LOGIN, function()
         Drops.ready = true
         Drops:Look()

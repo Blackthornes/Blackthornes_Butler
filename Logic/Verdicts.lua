@@ -1892,7 +1892,7 @@ function Verdicts:DropsToVendor(itemID, bag, slot)
         if not asked or asked.itemID ~= itemID then return nil end
         -- Tradeskills asks for one slot, but that copy can be the set's own
         -- or an enchanted one, with the drop in another.
-        local sets, sold, reason = 0, nil, nil
+        local sets, copies = 0, {}
         local inSet = self:InSet(itemID) ~= nil
         for _, bagID in ipairs(ns.Bags.BagIDs()) do
             for at = 1, ns.Bags.NumSlots(bagID) do
@@ -1900,34 +1900,42 @@ function Verdicts:DropsToVendor(itemID, bag, slot)
                 if entry and entry.itemID == itemID then
                     if inSet and Verdicts.SetCopyHere(itemID, bagID, at) then
                         sets = sets + 1
-                    elseif not sold and not ns.Drops.Used(entry) then
-                        entry.quest = ns.Bags.ReadQuest(bagID, at, itemID)
-                        sold, reason = self:DropsSold(entry)
+                    else
+                        copies[#copies + 1] = entry
                     end
                 end
             end
         end
-        if sold then return sets + sold, reason end
+        for _, entry in ipairs(copies) do
+            if not ns.Drops.Used(entry) then
+                entry.quest = ns.Bags.ReadQuest(entry.bag, entry.slot, itemID)
+                local sold, reason = self:DropsSold(entry, #copies)
+                if sold then return sets + sold, reason end
+            end
+        end
     end)
     if ok then return count, reason end
     return nil
 end
 
---- How many copies like this one are kept here, held for an alt or sold as
---- common drops, and why they are sold; nil when none is.
-function Verdicts:DropsSold(entry)
-    local held, noAlt, pastKeep = 0, nil, nil
+--- Of `copies` like this one, how many are kept here, held for an alt or
+--- sold as common drops, and why they are sold; nil when none is sold. One
+--- mailed to an alt now is not sold, nor counted.
+function Verdicts:DropsSold(entry, copies)
+    local held, mailed, noAlt, pastKeep = 0, 0, nil, nil
     for _ = 1, 3 do
         local verdict, why, _, extra = self:Judge(entry, noAlt, pastKeep)
         if type(extra) ~= "table" then return nil end
         if verdict == "sell" and extra.drops then
-            return held + extra.drops, why
+            local sold = math.min(extra.drops, copies - held - mailed)
+            if sold <= 0 then return nil end
+            return held + sold, why
         elseif extra.keepHere and not pastKeep then
             held, pastKeep = held + extra.keepHere, true
         elseif extra.heldFor and not noAlt then
             held, noAlt = held + (extra.count or 1), true
         elseif extra.upgrade and not noAlt then
-            noAlt = true
+            mailed, noAlt = extra.count or 1, true
         else
             return nil
         end

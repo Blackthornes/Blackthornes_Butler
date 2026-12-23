@@ -19,7 +19,7 @@
 --      its window is shut. Copies that left while Butler wasn't loaded come
 --      off at the next login.
 --   7. DropsToVendor for Tradeskills: whichever slot it asks about, with the
---      set's own copies besides. Listing one of the player's own copies
+--      set's own copies besides and none that is mailed to an alt. Listing one of the player's own copies
 --      leaves the drops counted.
 --   8. Other gear going on, or a level, has Equipment asked again.
 --   9. Settings and the Order page: off to start, dimmed without Equipment.
@@ -525,6 +525,52 @@ fake.bags[0][3] = nil
 Read()
 check("never more than the bags hold", Saved(VEST) == 0)
 env.Fire("AUCTION_HOUSE_CLOSED")
+
+-- Leaving with no close event: the interaction ends, or the next visit starts.
+for _, last in ipairs({ { "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 21 }, { "MERCHANT_SHOW" }, { "MAIL_SHOW" },
+    { "BANKFRAME_OPENED" }, { "LOOT_OPENED" } }) do
+    Clear()
+    Put(1, VEST)
+    Loot(2, VEST)
+    env.Fire("AUCTION_HOUSE_SHOW")
+    env.Fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 5)
+    check("another window shutting changes nothing", Drops.auctionOpen == true)
+    env.Fire(last[1], last[2])
+    fake.bags[0][2] = nil
+    Read()
+    check("away from the auction house after " .. last[1] .. ", a sold drop comes off", Saved(VEST) == 0, Saved(VEST))
+    env.Fire("MERCHANT_CLOSED") env.Fire("MAIL_CLOSED") env.Fire("BANKFRAME_CLOSED") env.Fire("LOOT_CLOSED")
+    Wait(5)
+end
+-- A drop put on at the auction house was not listed.
+Clear()
+Put(1, VEST)
+Loot(2, VEST)
+env.Fire("AUCTION_HOUSE_SHOW")
+fake.bags[0][2] = nil
+local wornID = _G.GetInventoryItemID
+_G.GetInventoryItemID = function(_, slot) return slot == 5 and VEST or nil end
+env.Fire("PLAYER_EQUIPMENT_CHANGED", 5, false)
+Read()
+check("a drop put on there comes off", Saved(VEST) == 0 and Says(1) == "auction", Saved(VEST))
+_G.GetInventoryItemID = wornID
+env.Fire("AUCTION_HOUSE_CLOSED")
+
+-- One the alt can wear now is mailed: only the others are sold.
+says[VEST] = { sell = false, noUse = true, alt = { key = "bob", gain = 12 } }
+Verdicts:SetAltUpgrades(true)
+Clear()
+Loot(1, VEST)
+check("one looted, mailed: nothing goes to a vendor", Says(1) == "mail" and Verdicts:DropsToVendor(VEST, 0, 1) == nil,
+    Verdicts:DropsToVendor(VEST, 0, 1))
+Loot(2, VEST)
+check("two looted: one", Verdicts:DropsToVendor(VEST, 0, 1) == 1, Verdicts:DropsToVendor(VEST, 0, 1))
+Clear()
+Put(1, VEST)
+Loot(2, VEST)
+check("one had, one looted: one", Verdicts:DropsToVendor(VEST, 0, 1) == 1, Verdicts:DropsToVendor(VEST, 0, 1))
+Verdicts:SetAltUpgrades(false)
+says[VEST] = NoUse()
 
 -- The drop is worn before the bags were looked at, one of the player's own beside it.
 Clear()

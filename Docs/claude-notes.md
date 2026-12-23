@@ -5082,7 +5082,9 @@ every keep and every pick of the player's wins.
   the player's own copies of it.
 - **At the auction house** copies that leave don't come off the count: they
   were listed, and Tradeskills lists only what Butler doesn't sell. Without
-  this, listing one's own copy had the drop listed next.
+  this, listing one's own copy had the drop listed next. One put on there
+  does come off. Any other visit, or loot, ends this too, as Forever can
+  leave out the close event.
 - **Kept answers.** Other gear going on or a level drops the answers for
   followed items (`Drops:JudgeAgain`), as a drop can be an upgrade now.
 - **Judged by Equipment.** Only `noUse == true` lets the rule sell, and only
@@ -5103,7 +5105,8 @@ every keep and every pick of the player's wins.
   list, so the same gear isn't listed at auction: how many copies to hold,
   and why; nil for none. It looks at every copy in the bags, not only the
   slot asked about, and counts the ones in an equipment set, kept here or
-  held for an alt besides, as Tradeskills takes the biggest hold.
+  held for an alt besides, as Tradeskills takes the biggest hold. One
+  Butler mails to an alt now is not in the number.
 
 The bags are looked at only while a drop is being followed, once after a
 burst of changes, and as a loot window opens. Tested in `tools/test_commondrops.lua`. Not seen in the
