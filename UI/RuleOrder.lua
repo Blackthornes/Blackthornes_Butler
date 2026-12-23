@@ -67,6 +67,7 @@ RuleOrderUI.RULES = {
     sellHabit = { L["Things You Always Sell:"], "sell", L["You sold it by hand twice, so Butler sells it for you."] },
     greys = { L["Grey Items:"], "sell", L["Only a vendor pays for these."] },
     bankAlt = { L["Bank Alt:"], "mail", L["The kinds of items you ticked go to your bank alt."] },
+    commonDrops = { L["Common Gear Drops:"], "sell", L["White gear you loot goes under Sell unless it's an upgrade, in an equipment set or worth at least 1 gold more at auction."] },
     sellBelow = { L["Sell Below:"], "sell", L["Anything worth less than your amount goes to a vendor."] },
     best = { L["Best Price:"], "best", L["Auction, disenchant or vendor, whichever pays most. Waits when the auction house pays too little today."] },
     look = { L["Look at It:"], "look", L["Anything no rule caught waits for you to decide."] },
@@ -84,6 +85,18 @@ local CHIPS = {
     look = { L["Look"], { 0.608, 0.573, 0.486 } },
     kinds = { L["Kinds"], { 0.945, 0.831, 0.533 } },
 }
+
+-- Rules that do nothing without another addon: { can it answer, what the
+-- hover says instead }. Their rows are dimmed while it can't.
+local NEEDS = {
+    commonDrops = { function() return ns.Verdicts.CanJudgeDrops() end, L["Needs Blackthornes Equipment."] },
+}
+
+--- What a rule still needs before it does anything, or nil.
+local function Lacks(id)
+    local needs = NEEDS[id]
+    return needs and not needs[1]() and needs[2] or nil
+end
 
 -- Rules turned on on another page, where their amount or character is set.
 local OPENS = { sellBelow = "selling", bankAlt = "bankalt" }
@@ -138,7 +151,8 @@ local function Tooltip(row)
     if not (rule and GameTooltip) then return end
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:AddLine((rule[1]:gsub(":$", "")), Theme.Unpack("accentHi"))
-    if rule[3] then GameTooltip:AddLine(rule[3], Theme.Muted(true)) end
+    local words = Lacks(row.id) or rule[3]
+    if words then GameTooltip:AddLine(words, Theme.Muted(true)) end
     local Verdicts = ns.Verdicts
     if row.id == "sellBelow" then
         local below = Verdicts:SellBelow()
@@ -375,6 +389,7 @@ function RuleOrderUI:Refresh(snap)
         local on = Verdicts:RuleOn(id)
         if row.check then row.check:SetChecked(on) end
         Shade(row, on)
+        if NEEDS[id] then row:SetAlpha(Lacks(id) and 0.4 or 1) end
     end
     for _, row in ipairs(self.fixed) do Shade(row, true) end
     self.defaultButton:SetAlpha(self:CanSetDefault() and 1 or 0.5)

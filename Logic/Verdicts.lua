@@ -71,6 +71,10 @@
 --   9. Its price has not loaded yet                Look at it
 --   9b. Learned: the player sells it by hand       Sell
 --  10. Grey (worth vendor only)                    Sell
+--  10b. "Sell Common Gear Drops:" on: common (white) gear this character
+--      looted (Logic/Drops.lua) that Equipment judged and has no use for,
+--      unless the auction house pays at least 1 gold more than a
+--      vendor                                      Sell
 --  11. Worth less than the player's Sell below amount (vendor, auction
 --      and disenchant, whichever is most)          Sell
 --  12. The best of vendor, auction (marked down when it sells slowly)
@@ -335,6 +339,8 @@ end
 --- (Logic/KeepHere.lua, Verdicts:Groups).
 --- `pastWear` judges a copy of an upgrade for this character past the
 --- one it wears (two rings or trinkets): the spare gets its own verdict.
+--- `pastDrop` judges a copy past those this character looted
+--- (Logic/Drops.lua): one it had already, bought or made.
 --- Tradeskills' prices moved since the verdicts were judged (a scan, a
 --- search, a guildmate's prices): judge again. Its `Prices.changes` counts
 --- every price it writes, read without a call. Without this, Wait kept the
@@ -360,7 +366,7 @@ function Verdicts:BankMoved()
     return true
 end
 
-function Verdicts:Judge(entry, noAlt, pastKeep, pastWear)
+function Verdicts:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
     self:PricesMoved()
     self:BankMoved()
     if memoVersion ~= self.version then
@@ -375,7 +381,7 @@ function Verdicts:Judge(entry, noAlt, pastKeep, pastWear)
     -- Soulbound too: a link doesn't say it, and a bound copy of gear can't
     -- be mailed or auctioned as an unbound one beside it can.
     local key = (noAlt and "x|" or "") .. (pastKeep and "k|" or "") .. (pastWear and "w|" or "")
-        .. (entry.bound and "b|" or "")
+        .. (pastDrop and "d|" or "") .. (entry.bound and "b|" or "")
         .. tostring(entry.link or entry.itemID) .. "#" .. carried
     -- With Full Stacks Only ticked a full stack and a short one of the same
     -- item can get different answers, so each is kept apart (a short stack
@@ -389,10 +395,14 @@ function Verdicts:Judge(entry, noAlt, pastKeep, pastWear)
     if entry.itemID and self:InSet(entry.itemID) and Verdicts.SetCopyHere(entry.itemID, entry.bag, entry.slot) then
         key = key .. "|set"
     end
+    -- How many of those carried were looted: the number carried can come back
+    -- to what it was with a bought copy where a looted one had been.
+    local drops = entry.itemID and self:CommonDropsOn() and ns.Drops:Count(entry.itemID) or 0
+    if drops > 0 then key = key .. "|drops" .. drops end
     local known = memo[key]
     if known then return known[1], known[2], known[3], known[4] end
 
-    local verdict, reason, unit, final, extra = self:Decide(entry, noAlt, pastKeep, pastWear)
+    local verdict, reason, unit, final, extra = self:Decide(entry, noAlt, pastKeep, pastWear, pastDrop)
     -- An answer that waits on the client loading the item is asked again.
     if final then memo[key] = { verdict, reason, unit, extra, entry.itemID } end
     return verdict, reason, unit, extra
@@ -416,7 +426,7 @@ Verdicts.DEFAULT_ORDER = {
     "quests", "keepHere", "keepList", "bankList", "mailList", "lists", "kinds", "buyback", "noValue", "sellList", "auctionList", "disenchantList", "ammo",
     "upgrades", "altCrafts", "goals", "queue", "levelUp", "altLevelUp", "altRecipes", "learnRecipes", "altUpgrades", "petFood",
     "bought", "levelEnch", "greensHere", "disenchanter", "mailHabit",
-    "sellHabit", "greys", "bankAlt", "sellBelow",
+    "sellHabit", "greys", "bankAlt", "commonDrops", "sellBelow",
 }
 Verdicts.LAST = { "best", "look" }
 
@@ -437,6 +447,8 @@ local OWN_SWITCH = {
         set = function(on) Verdicts:SetAltRecipes(on) end },
     greensHere = { on = function() return Verdicts:DisenchantGreensOn() end,
         set = function(on) Verdicts:SetDisenchantGreens(on) end },
+    commonDrops = { on = function() return Verdicts:CommonDropsOn() end,
+        set = function(on) Verdicts:SetCommonDrops(on) end },
     -- These need an amount or a character, so their own page turns them on.
     sellBelow = { on = function() return Verdicts:SellBelow() ~= nil end },
     bankAlt = { on = function() return ns.BankAlt ~= nil and ns.BankAlt:Active() end },
@@ -1170,6 +1182,33 @@ function STEPS.bankAlt(self, c)
     if bank then return bank, why, worth, true, to end
 end
 
+-- Common gear this character looted (Logic/Drops.lua), once Equipment has
+-- judged it and has no use for it. At least this much more at auction (after
+-- the cut) than at a vendor, and it stays with the rules below.
+Verdicts.DROP_AUCTION = 10000
+
+function STEPS.commonDrops(self, c)
+    local entry = c.entry
+    if c.pastDrop or entry.quality ~= 1 or not self:CommonDropsOn() or not self.CanJudgeDrops() then return nil end
+    local drops = ns.Drops:Count(c.itemID)
+    if drops <= 0 or ns.Drops.Used(entry) then return nil end
+    local unit = Unit(c)
+    if unit == nil then return nil end
+    local eq = Eq(c)
+    if not eq then
+        -- Not loaded there yet: never read as "no use".
+        if ns.Drops:AskAgain(c.itemID) then return "look", Each(unit), unit, false end
+        return nil
+    end
+    ns.Drops.asked[c.itemID] = nil
+    if not Sisters.True(eq, "noUse") then return nil end
+    -- Kept or mailed for an alt, wherever the player put that rule.
+    if self:KeptAltUpgrade(Said(c), entry, c.noAlt) then return nil end
+    local auction = not entry.bound and Verdicts.AuctionPrice(Said(c).ts) or nil
+    if auction and auction - unit >= Verdicts.DROP_AUCTION then return nil end
+    return "sell", L["Common drop"], unit, true, { drops = drops }
+end
+
 function STEPS.sellBelow(self, c)
     local unit = Unit(c)
     if unit == nil then return nil end
@@ -1216,8 +1255,9 @@ end
 --- The rules, in the player's order. The fourth return says whether the
 --- answer will hold (false while the price is still loading); the fifth
 --- is who a Mail row goes to and how many ({ to, count }).
-function Verdicts:Decide(entry, noAlt, pastKeep, pastWear)
-    local c = { entry = entry, itemID = entry.itemID, noAlt = noAlt, pastKeep = pastKeep, pastWear = pastWear }
+function Verdicts:Decide(entry, noAlt, pastKeep, pastWear, pastDrop)
+    local c = { entry = entry, itemID = entry.itemID, noAlt = noAlt, pastKeep = pastKeep, pastWear = pastWear,
+        pastDrop = pastDrop }
     if entry.itemID and self.keptForNow[entry.itemID] then
         return "keep", L["Kept until you log out."], nil, true
     end
@@ -1815,6 +1855,58 @@ function Verdicts:HeldForAlt(itemID, bag, slot)
         return here + extra.count, why, extra.heldFor
     end)
     if ok then return count, reason, to end
+    return nil
+end
+
+--- "Sell Common Gear Drops:" (`sellCommonDrops`, account wide, 2026-12-23):
+--- off unless ticked.
+function Verdicts:CommonDropsOn()
+    return ns.db ~= nil and ns.db.sellCommonDrops == true
+end
+
+function Verdicts:SetCommonDrops(on)
+    if not ns.db then return end
+    ns.db.sellCommonDrops = on and true or false
+    self:Changed(true)
+end
+
+--- Can Equipment say it judged a piece and has no use for it (`noUse`)?
+--- Without it, or with an older one, the rule sells nothing.
+function Verdicts.CanJudgeDrops()
+    local equipment = Sisters.Butler("equipment")
+    return equipment ~= nil and rawget(equipment, "SAYS_NO_USE") == true
+end
+
+--- For Tradeskills' Sell list and List All (read in a pcall): how many
+--- copies of the gear in this bag slot Butler sells to a vendor as common
+--- drops, and why, so they are not listed at auction too; nil when it
+--- doesn't. Copies kept here or held for an alt are counted besides. Never raises.
+function Verdicts:DropsToVendor(itemID, bag, slot)
+    if not self:CommonDropsOn() then return nil end
+    local ok, count, reason = pcall(function()
+        itemID = tonumber(itemID)
+        if not itemID or not bag or not slot or ns.Drops:Count(itemID) <= 0 then return nil end
+        local entry = ns.Bags.ReadSlot(bag, slot)
+        if not entry or entry.itemID ~= itemID then return nil end
+        entry.quest = ns.Bags.ReadQuest(bag, slot, itemID)
+        local held, noAlt, pastKeep = 0, nil, nil
+        for _ = 1, 3 do
+            local verdict, why, _, extra = self:Judge(entry, noAlt, pastKeep)
+            if type(extra) ~= "table" then return nil end
+            if verdict == "sell" and extra.drops then
+                return held + extra.drops, why
+            elseif extra.keepHere and not pastKeep then
+                held, pastKeep = held + extra.keepHere, true
+            elseif extra.heldFor and not noAlt then
+                held, noAlt = held + (extra.count or 1), true
+            elseif extra.upgrade and not noAlt then
+                noAlt = true
+            else
+                return nil
+            end
+        end
+    end)
+    if ok then return count, reason end
     return nil
 end
 
@@ -2555,16 +2647,17 @@ function Verdicts:Groups()
     for _, entry in ipairs(entries) do
         local verdict, reason, unit, extra = self:Judge(entry)
         -- What this copy is past, so far: its alt's share (`noAlt`), the
-        -- number kept here (`pastKeep`), the copies worn (`pastWear`).
-        -- Each time one is found the copy is judged again with all three,
+        -- number kept here (`pastKeep`), the copies worn (`pastWear`), the
+        -- copies looted (`pastDrop`).
+        -- Each time one is found the copy is judged again with all four,
         -- and the counts below look at the new verdict from the top: a
         -- copy past an alt's share can land on a rule that keeps a number
         -- (a recipe to learn here, pet food), and that number must still
         -- be counted (every spare recipe was kept, 2026-12-12). A verdict
         -- carries one count at most, so a pass either settles or judges
-        -- again, and three things to be past end it.
-        local noAlt, pastKeep, pastWear
-        for _ = 1, 4 do
+        -- again, and four things to be past end it.
+        local noAlt, pastKeep, pastWear, pastDrop
+        for _ = 1, 5 do
             local again = false
             -- Kept on this character: only enough stacks for the number; the
             -- rest are judged past it. A stack holding more is split.
@@ -2632,9 +2725,18 @@ function Verdicts:Groups()
                 else
                     allotted[id] = (allotted[id] or 0) + entry.count
                 end
+            -- Common gear looted: as many copies as were looted go under
+            -- Sell. The rest were here already, bought or made.
+            elseif extra and extra.drops and not pastDrop then
+                local id = "d" .. tostring(entry.itemID)
+                if (allotted[id] or 0) >= extra.drops then
+                    pastDrop, again = true, true
+                else
+                    allotted[id] = (allotted[id] or 0) + entry.count
+                end
             end
             if not again then break end
-            verdict, reason, unit, extra = self:Judge(entry, noAlt, pastKeep, pastWear)
+            verdict, reason, unit, extra = self:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
         end
         slotVerdicts[entry.bag .. ":" .. entry.slot] = { key = entry.key, verdict = verdict }
         judged[entry] = true
