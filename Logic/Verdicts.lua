@@ -1798,6 +1798,7 @@ function Verdicts:HeldForAlt(itemID, bag, slot)
         if type(equipLoc) ~= "string" or equipLoc == "" then return nil end
         local entry = ns.Bags.ReadSlot(bag, slot)
         if not entry or entry.itemID ~= itemID then return nil end
+        entry.quest = ns.Bags.ReadQuest(bag, slot, itemID)
         local here = 0
         local verdict, why, _, extra = self:Judge(entry)
         -- Keep on This Character comes first: these are kept besides.
@@ -2605,9 +2606,10 @@ function Verdicts:Groups()
                 end
             -- How many of each item have gone to an alt's upgrade so far, or
             -- wait here for its level: past what it wants, a copy gets its own
-            -- verdict.
+            -- verdict. Held ones are counted by link, so "of the Bear" waiting
+            -- for one alt never lets "of the Eagle" for another be sold.
             elseif extra and (extra.upgrade or extra.heldFor) and not noAlt then
-                local id = entry.itemID
+                local id = extra.heldFor and "h" .. tostring(entry.link or entry.itemID) or entry.itemID
                 if (allotted[id] or 0) >= (extra.count or 1) then
                     noAlt, again = true, true
                 else
@@ -2629,6 +2631,9 @@ function Verdicts:Groups()
         -- (2026-12-14).
         if verdict == "mail" and extra and type(extra.to) == "string" then
             key = key .. "|to|" .. extra.to
+        -- A copy kept for an alt says so on a row of its own.
+        elseif verdict == "keep" and extra and extra.heldFor then
+            key = key .. "|for|" .. extra.heldFor
         end
         local row = rowsByKey[key]
         if not row then

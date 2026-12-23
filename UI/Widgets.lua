@@ -796,8 +796,10 @@ local function NewPickBar(parent, onPick)
                     -- The glass look (UI/GlassLook.lua): a gold tint.
                     Glass.PaintPicked(segment.fill, segment.label, greyed)
                 elseif picked then
-                    segment.fill:SetColorTexture(Theme.Unpack("accent", greyed and 0.45 or 1))
-                    segment.label:SetTextColor(Theme.Unpack("ink"))
+                    -- Greyed, a faint fill and light words: dark words on
+                    -- dim gold could not be read (2026-12-23).
+                    segment.fill:SetColorTexture(Theme.Unpack("accent", greyed and 0.18 or 1))
+                    segment.label:SetTextColor(Theme.Unpack(greyed and "text" or "ink"))
                 else
                     segment.fill:SetColorTexture(Theme.Unpack("accent", 0.15 * hover))
                     segment.label:SetTextColor(Motion.Mix(greyed and "dim" or "muted", "accentHi", hover))

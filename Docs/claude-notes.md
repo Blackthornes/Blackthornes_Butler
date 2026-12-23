@@ -5035,7 +5035,9 @@ can't read counts as 10.
   the verdict, or skip what has `heldFor`. Always Sell and the player's
   other own marks still win.
 - Only as many copies as the alt wears are held (`extra.count`), as with
-  mailed upgrades; the rest get their own verdicts.
+  mailed upgrades; the rest get their own verdicts. Held ones are counted
+  by link, so two versions for two alts both wait, and have a row of their
+  own beside copies kept for other reasons.
 - Equipment asks `Verdicts:PickAlt(alts, itemID)` when a piece helps more
   than one alt (`{ { key, gain, level, have } }`, best first): the first one
   within the limit, else the closest. It skips the one playing and anyone

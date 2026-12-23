@@ -406,9 +406,14 @@ function Page.keep(kit)
             { text = L["20 Levels"], value = 20 }, { text = L["Any Level"], value = "any" },
         }, function() return Verdicts:AltUpgradeReach() end,
         function(reach) Verdicts:SetAltUpgradeReach(reach) end, { maxWidth = 420 })
-    -- Dimmed while nothing is mailed: it changes nothing then.
+    -- Greyed while nothing is mailed: it changes nothing then.
     controls.upgradeReach = reach
-    kit:OnSync(function() within:SetAlpha(Verdicts:AltUpgradesOn() and 1 or 0.4) end)
+    kit:OnSync(function()
+        local on = Verdicts:AltUpgradesOn()
+        within.label:SetAlpha(on and 1 or 0.5)
+        reach:SetAlpha(on and 1 or 0.6)
+        reach:SetEnabled(on)
+    end)
     kit:Row(L["Characters That Get Them:"], L["Turn one off to leave them out."])
     controls.upgradeList = ListFrame(kit, flex, 22)
     kit:Space(6)
