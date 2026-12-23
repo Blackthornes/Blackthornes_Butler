@@ -89,7 +89,7 @@ end
 --- too (bug hunt 2026-12-15); one character's own gold amount
 --- (`goldMinimumFor`) stays.
 SettingsUI.SETTING_KEYS = {
-    "altLevelUp", "altRecipes", "altsLeftOut", "altUpgrades", "arrowBy", "arrowCorpse", "arrowDanger", "arrowRoute", "arrowTeleports", "arrowTrail", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
+    "altLevelUp", "altRecipes", "altsLeftOut", "altUpgradeReach", "altUpgrades", "arrowBy", "arrowCorpse", "arrowDanger", "arrowRoute", "arrowTeleports", "arrowTrail", "auctionMargin", "bagGroupBy", "bagItemLevel", "bagItemSize",
     "bagMarks", "bagNewGlow", "bagWindow", "bankAltAuctions", "bankWindow",
     "bankAltFullStacks", "bankAltStore", "bankAltWhen", "buyMany",
     "classTraining", "craftDetails", "craftPays", "disenchantAnyPrice",

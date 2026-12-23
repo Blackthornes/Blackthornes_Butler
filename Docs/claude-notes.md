@@ -149,7 +149,8 @@ _G.BlackthornesTS.Butler:SetDisenchanter(name)
   -- types it there; true, or false (the one playing is refused)
 _G.BlackthornesEquipment.Butler:Advise(link, bag, slot)
   -- { upgrade = "now" | "later" | nil, gain, sell (its bag coin), tool,
-  --   alt = { key (a GUID), gain, level } when it is an upgrade for
+  --   alt = { key (a GUID), gain, level, have (that character's level when
+  --   last played, since 2026-12-23) } when it is an upgrade for
   --   another character instead: a Mail row to the name
   --   Errands:NameOf(key) reads from Tradeskills' Holdings }
   -- nil for anything that is not gear; bag and slot let it see soulbound
@@ -5013,3 +5014,40 @@ The owner picked all of these from mockups.
   now 4.62; a loot with Butler Bags open 1.85 ms, now 1.55, and 4 calls to
   the game's square functions, not 400; a bag event that changed nothing
   0.32 ms, now 0.20, and 73 KB of throwaway memory, not 160.
+
+## Mail Upgrades Within (2026-12-23)
+
+A player asked: a level 30 piece was mailed to a level 5 alt. Settings has
+"Mail Upgrades Within:" under "Mail Upgrades to Alts:": 5 Levels, 10
+Levels, 20 Levels or Any Level. Saved as `altUpgradeReach` (5, 10, 20 or
+"any", account wide, never rename it). Everyone starts on 10; anything it
+can't read counts as 10.
+
+- `KeptAltUpgrade` says Keep ("Kept until NAME is level N") while the alt
+  is more than that many levels under what the piece needs
+  (`Verdicts:LevelsShort`). Gear with no level need always goes. A level
+  nobody knows gives "Kept until NAME logs in".
+- The alt's level is Equipment's `alt.have`; an older Equipment sends
+  none, and then Butler's own gold goals record answers, if it has one.
+- **Held gear is never sold, broken down, auctioned or thrown away.** Its
+  verdict is "keep", and its `extra` and its row carry `heldFor` (the
+  alt's name). Anything new that sells or throws away by itself must go by
+  the verdict, or skip what has `heldFor`. Always Sell and the player's
+  other own marks still win.
+- Only as many copies as the alt wears are held (`extra.count`), as with
+  mailed upgrades; the rest get their own verdicts. Both are
+  counted for each version and alt, so while both are in the bags a
+  better version is never sold because a weaker one came first. `upgradeMailed[itemID]` keeps the alts mailed
+  before the last one in `others` (never rename it).
+  Held ones have a row of their own beside copies kept for other reasons.
+- Equipment asks `Verdicts:PickAlt(alts, itemID)` when a piece helps more
+  than one alt (`{ { key, gain, level, have } }`, best first): the first one
+  within the limit, else the closest. It skips the one playing and anyone
+  held back from the item, and answers nil while upgrades aren't mailed.
+- Tradeskills asks `Verdicts:HeldForAlt(itemID, bag, slot)` for its Sell
+  list: how many copies to hold, why, and for whom; nil for none.
+
+Each piece is still judged once per change, with no new timer or bag scan.
+Any mix of older and newer Equipment and Tradeskills works; an older
+Tradeskills may still list held gear. Tested in
+`tools/test_upgradelevels.lua`.

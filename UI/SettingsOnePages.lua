@@ -396,7 +396,30 @@ function Page.keep(kit)
 
     kit:Section(L["Upgrades for Your Characters"])
     kit:Switch(L["Mail Upgrades to Alts:"], L["Needs Blackthornes Equipment."],
-        function() return Verdicts:AltUpgradesOn() end, function(on) Verdicts:SetAltUpgrades(on) end)
+        function() return Verdicts:AltUpgradesOn() end, function(on)
+            Verdicts:SetAltUpgrades(on)
+            kit:Sync()
+        end)
+    local within, reach = kit:Pick(L["Mail Upgrades Within:"],
+        L["Gear stays in your bags until your alt is this close to the level it needs."], {
+            { text = L["5 Levels"], value = 5 }, { text = L["10 Levels"], value = 10 },
+            { text = L["20 Levels"], value = 20 }, { text = L["Any Level"], value = "any" },
+        }, function() return Verdicts:AltUpgradeReach() end,
+        function(reach) Verdicts:SetAltUpgradeReach(reach) end, { maxWidth = 420 })
+    -- Greyed while nothing is mailed: it changes nothing then.
+    controls.upgradeReach = reach
+    kit:OnSync(function()
+        local on = Verdicts:AltUpgradesOn()
+        -- Glass fades the whole row, its gold pick with it. On the solid
+        -- gold of the other looks faded words can't be read, so there the
+        -- choices draw their own greyed look.
+        local fade = ns.GlassLook and ns.GlassLook.On() or false
+        within:SetAlpha((on or not fade) and 1 or 0.4)
+        within.label:SetAlpha((on or fade) and 1 or 0.5)
+        reach:SetAlpha((on or fade) and 1 or 0.8)
+        reach:SetEnabled(on or fade)
+        for _, choice in ipairs(reach.segments or {}) do choice:EnableMouse(on) end
+    end)
     kit:Row(L["Characters That Get Them:"], L["Turn one off to leave them out."])
     controls.upgradeList = ListFrame(kit, flex, 22)
     kit:Space(6)

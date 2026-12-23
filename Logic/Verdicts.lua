@@ -1421,6 +1421,7 @@ function Verdicts:Waiting(itemID, bag, slot)
         if not itemID or not bag or not slot or not ns.Bags or not ns.Bags.ReadSlot then return nil end
         local entry = ns.Bags.ReadSlot(bag, slot)
         if not entry or entry.itemID ~= itemID then return nil end
+        entry.quest = ns.Bags.ReadQuest(bag, slot, itemID)
         local cache = self.groupCache
         local known = cache and cache.slots and cache.slots[bag .. ":" .. slot]
         if known and known.key == entry.key and known.verdict ~= "wait" then return nil end
@@ -1587,6 +1588,9 @@ end
 --- alt's upgrade (a player was told to mail one, 2026-10-13): step 8b.
 --- Off unless the player ticks "Mail upgrades to your characters" (the
 --- owner, 2026-10-13): Verdicts:AltUpgradesOn.
+--- An alt still too many levels short of it ("Mail Upgrades Within:",
+--- 2026-12-23) gets it later: until then it is Keep, with who it is for in
+--- `heldFor`. Said here, so no later rule can sell, auction or break it.
 function Verdicts:KeptAltUpgrade(said, entry, noAlt)
     local Number = Sisters.Number
     local eq = said.equipment
@@ -1598,6 +1602,12 @@ function Verdicts:KeptAltUpgrade(said, entry, noAlt)
         local to = ns.Errands and ns.Errands.NameOf and ns.Errands:NameOf(alt.key)
         local wanted = to and Verdicts:UpgradeWanted(entry.itemID, to) or 0
         if to and not Verdicts:IsMe(to) and wanted > 0 and not Verdicts:UpgradeHeld(entry.itemID, to) then
+            local short = Verdicts:LevelsShort(alt)
+            if short > 0 then
+                return "keep", short == math.huge and L.Format("Kept until %s logs in", to)
+                    or L.Format("Kept until %s is level %d", to, Number(alt, "level") - Verdicts:AltUpgradeReach()),
+                    nil, { heldFor = to, count = wanted }
+            end
             local gain = Number(alt, "gain")
             local level = Number(alt, "level")
             local reason
@@ -1692,7 +1702,11 @@ end
 function Verdicts:UpgradeWanted(itemID, to)
     local wants = self.Wears(itemID)
     local sent = Mailed()[itemID]
-    if type(sent) == "table" and sent.to == to and type(sent.at) == "number"
+    -- One mailed to another alt before that has its note in `others`.
+    if type(sent) == "table" and sent.to ~= to then
+        sent = type(sent.others) == "table" and sent.others[to]
+    end
+    if type(sent) == "table" and type(sent.at) == "number"
         and (time() - sent.at) < self.MAILED_KEEP then
         wants = wants - (tonumber(sent.count) or 0)
     end
@@ -1717,6 +1731,91 @@ function Verdicts:SetAltUpgrades(on)
     if not ns.db then return end
     ns.db.altUpgrades = on and true or false
     self:Changed(true)
+end
+
+--- How many levels short of an upgrade an alt may be and still be mailed
+--- it ("Mail Upgrades Within:", a player asked, the owner said build it
+--- 2026-12-23): 5, 10, 20 or "any". Saved account wide as
+--- `altUpgradeReach` (never rename it); none saved means 10.
+Verdicts.REACHES = { 5, 10, 20, "any" }
+
+function Verdicts:AltUpgradeReach()
+    local saved = ns.db and ns.db.altUpgradeReach
+    for _, reach in ipairs(self.REACHES) do
+        if saved == reach then return reach end
+    end
+    return 10
+end
+
+function Verdicts:SetAltUpgradeReach(reach)
+    if not ns.db then return end
+    ns.db.altUpgradeReach = reach
+    self:Changed(true)
+end
+
+--- How many levels the alt in Equipment's answer ({ key, level it needs,
+--- have, the level it is }) must still gain before it is mailed the item:
+--- 0 when it can go now, math.huge when its level isn't known. An older
+--- Equipment leaves `have` out; then the level Butler wrote down for that
+--- character's gold goals counts.
+function Verdicts:LevelsShort(alt)
+    local reach, needs = self:AltUpgradeReach(), Sisters.Number(alt, "level")
+    -- Every character is level 1 at least, so a low piece needs no asking.
+    if not needs or reach == "any" or needs - reach <= 1 then return 0 end
+    local have = Sisters.Number(alt, "have")
+    if not have and ns.GoldGoals then
+        local notes = ns.GoldGoals:Data().characters
+        have = Sisters.Number(type(notes) == "table" and notes[alt.key], "level")
+    end
+    if not have then return math.huge end
+    return math.max(0, needs - reach - have)
+end
+
+--- For Equipment (read in a pcall): which of the characters an item helps
+--- gets it. `alts` is a list of { key, gain, level, have }, the best first.
+--- The first one within Mail Upgrades Within:, else the one with the fewest
+--- levels to go. Nobody the player left out. Returns that character's key,
+--- or nil when Butler mails no upgrades or none of them can get it.
+function Verdicts:PickAlt(alts, itemID)
+    if not self:AltUpgradesOn() or type(alts) ~= "table" or not ns.Errands then return nil end
+    local closest, fewest
+    for _, alt in ipairs(alts) do
+        local to = type(alt) == "table" and ns.Errands:NameOf(alt.key)
+        if to and not self:IsMe(to) and not self:UpgradeHeld(itemID, to) then
+            local short = self:LevelsShort(alt)
+            if short == 0 then return alt.key end
+            if not fewest or short < fewest then closest, fewest = alt.key, short end
+        end
+    end
+    return closest
+end
+
+--- For Tradeskills' Sell list (read in a pcall): is gear in this bag slot
+--- kept for an alt who is still too many levels short of it? Returns how
+--- many copies to leave in the bags, why, and the alt's full name; nil when
+--- it isn't. One judged slot, kept with the other verdicts. Never raises.
+function Verdicts:HeldForAlt(itemID, bag, slot)
+    if not self:AltUpgradesOn() or self:AltUpgradeReach() == "any" then return nil end
+    local ok, count, reason, to = pcall(function()
+        itemID = tonumber(itemID)
+        if not itemID or not bag or not slot then return nil end
+        local _, _, _, equipLoc = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+        if type(equipLoc) ~= "string" or equipLoc == "" then return nil end
+        local entry = ns.Bags.ReadSlot(bag, slot)
+        if not entry or entry.itemID ~= itemID then return nil end
+        entry.quest = ns.Bags.ReadQuest(bag, slot, itemID)
+        local here = 0
+        local verdict, why, _, extra = self:Judge(entry)
+        -- Keep on This Character comes first: these are kept besides.
+        if type(extra) == "table" and extra.keepHere then
+            here = extra.keepHere
+            verdict, why, _, extra = self:Judge(entry, nil, true)
+        end
+        if verdict ~= "keep" or type(extra) ~= "table" or not extra.heldFor then return nil end
+        return here + extra.count, why, extra.heldFor
+    end)
+    if ok then return count, reason, to end
+    return nil
 end
 
 --- Whether Butler keeps what Tradeskills' Level Up list still needs: off
@@ -1851,15 +1950,27 @@ end
 
 --- A mail Butler filled went: write down the alt upgrades in it
 --- (`upgradeMailed[itemID] = { to, count, at }`, account wide), so a copy
---- left in the bags isn't offered again.
+--- left in the bags isn't offered again. The last alt mailed is `to`; those
+--- mailed the same item before are kept in `others[name] = { count, at }`.
 function Verdicts:UpgradesMailed(to, items)
     if type(to) ~= "string" or type(items) ~= "table" or #items == 0 then return end
     local mailed = Mailed()
     for _, item in ipairs(items) do
         local sent = mailed[item.itemID]
-        local count = item.count
-        if type(sent) == "table" and sent.to == to then count = count + (tonumber(sent.count) or 0) end
-        mailed[item.itemID] = { to = to, count = count, at = time() }
+        local count, others = item.count, nil
+        if type(sent) == "table" then
+            others = type(sent.others) == "table" and sent.others or {}
+            if type(sent.to) == "string" then others[sent.to] = { count = sent.count, at = sent.at } end
+            -- Past MAILED_KEEP a note no longer counts.
+            for name, note in pairs(others) do
+                local at = type(note) == "table" and tonumber(note.at)
+                if not (at and time() - at < self.MAILED_KEEP) then others[name] = nil end
+            end
+            count = count + (others[to] and tonumber(others[to].count) or 0)
+            others[to] = nil
+            if not next(others) then others = nil end
+        end
+        mailed[item.itemID] = { to = to, count = count, at = time(), others = others }
     end
     self:Changed()
 end
@@ -2510,10 +2621,12 @@ function Verdicts:Groups()
                 else
                     allotted[id] = (allotted[id] or 0) + entry.count
                 end
-            -- How many of each item have gone to an alt's upgrade so far:
-            -- past what it wants, a copy gets its own verdict.
-            elseif extra and extra.upgrade and not noAlt then
-                local id = entry.itemID
+            -- How many of each item have gone to an alt's upgrade so far, or
+            -- wait here for its level: past what it wants, a copy gets its own
+            -- verdict. Counted for each version and alt, so one "of the Bear"
+            -- never lets a better "of the Eagle" be sold.
+            elseif extra and (extra.upgrade or extra.heldFor) and not noAlt then
+                local id = "u" .. tostring(entry.link or entry.itemID) .. "|" .. tostring(extra.heldFor or extra.to)
                 if (allotted[id] or 0) >= (extra.count or 1) then
                     noAlt, again = true, true
                 else
@@ -2535,6 +2648,9 @@ function Verdicts:Groups()
         -- (2026-12-14).
         if verdict == "mail" and extra and type(extra.to) == "string" then
             key = key .. "|to|" .. extra.to
+        -- A copy kept for an alt says so on a row of its own.
+        elseif verdict == "keep" and extra and extra.heldFor then
+            key = key .. "|for|" .. extra.heldFor
         end
         local row = rowsByKey[key]
         if not row then
@@ -2543,7 +2659,7 @@ function Verdicts:Groups()
                 itemID = entry.itemID, link = entry.link, icon = entry.icon,
                 quality = entry.quality, bound = entry.bound,
                 mailTo = extra and extra.to, mailCount = extra and extra.count,
-                upgrade = extra and extra.upgrade or nil,
+                upgrade = extra and extra.upgrade or nil, heldFor = extra and extra.heldFor or nil,
                 forDisenchant = extra and extra.forDisenchant or nil,
                 bought = extra and extra.bought,
                 craft = extra and extra.craft, wait = extra and extra.wait,

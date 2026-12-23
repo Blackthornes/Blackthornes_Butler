@@ -126,15 +126,17 @@ function VerdictTip:Line(itemID, tooltip)
     local entry = itemID and self:Entry(itemID, tooltip)
     if not entry then return nil end
     ns.Verdicts:ForgetIfOld()
-    local verdict, unit, to, reason, craft
+    local verdict, unit, to, reason, craft, heldFor
     local row = KeptRow(entry)
     if row then
         verdict, unit, to, reason, craft = row.verdict, row.unit, row.mailTo, row.reason, row.craft
+        heldFor = row.heldFor
     else
         local extra
         verdict, reason, unit, extra = ns.Verdicts:Judge(entry)
         to = type(extra) == "table" and extra.to or nil
         craft = type(extra) == "table" and extra.craft or nil
+        heldFor = type(extra) == "table" and extra.heldFor or nil
     end
     local label = verdict and ns.Verdicts.LABELS[verdict]
     if not label then return nil end
@@ -151,9 +153,10 @@ function VerdictTip:Line(itemID, tooltip)
     local right = (type(unit) == "number" and unit > 0) and L.Format("%s each", ns.Items.FormatMoney(unit)) or nil
     -- A mail says why under it (to disenchant, an upgrade, your list), so
     -- "Mail to NAME" is never read as "NAME can wear it". The words are
-    -- the window's own reason, already in every language.
+    -- the window's own reason, already in every language. Gear kept until
+    -- an alt is close to its level says so the same way.
     local why = nil
-    if verdict == "mail" and type(reason) == "string" and reason ~= "" then why = reason end
+    if (verdict == "mail" or heldFor) and type(reason) == "string" and reason ~= "" then why = reason end
     if details then why = VerdictTip.CraftWhy(craft) end
     return left, right, why, answer, verdict
 end

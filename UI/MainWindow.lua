@@ -682,14 +682,21 @@ end
 
 --- The short tag an item row shows in one line: the rule's own tag, else
 --- the reason when it fits, else its first part when that fits, else
---- nothing. Never cut short: the whole reason opens under the row the
---- mouse is on.
+--- nothing. Gear kept for an alt says who it is for. Never cut short: the
+--- whole reason opens under the row the mouse is on.
 function UI.Tag(data, width)
     if type(data.tag) == "string" and data.tag ~= "" then return data.tag end
     local reason = data.reason
     if type(reason) ~= "string" or reason == "" then return "" end
     width = width or UI.TAG_WIDTH
     if Theme.TextWidth("small", reason) <= width then return reason end
+    -- Gear kept for an alt says who it is for (the first part of "Bleibt,
+    -- bis ..." alone says nothing).
+    if data.heldFor then
+        -- Russian puts « » round it, for the quest titles it was written for.
+        local who = L.Format("For %s", data.heldFor):gsub("«", ""):gsub("»", "")
+        return Theme.TextWidth("small", who) <= width and who or ""
+    end
     local cut
     for _, mark in ipairs({ ": ", " (", ". ", ", " }) do
         local at = reason:find(mark, 1, true)
@@ -1312,12 +1319,19 @@ function UI:BagSearch()
     return (text:lower():gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+--- The character a row's gear is an upgrade for: mailed to them, or kept
+--- until they are close enough to its level. Nil for any other row.
+function UI.UpgradeTo(row)
+    if type(row.heldFor) == "string" then return row.heldFor end
+    return row.upgrade and type(row.mailTo) == "string" and row.mailTo or nil
+end
+
 --- An item row as the search reads it (Logic/SearchWords.lua).
 function UI.SearchItem(row)
     local first = row.slots and row.slots[1] or nil
     return {
         itemID = row.itemID, name = row.name, link = row.link, quality = row.quality,
-        bound = row.bound, upgrade = row.upgrade, quest = first and first.quest or nil,
+        bound = row.bound, upgrade = row.upgrade or row.heldFor ~= nil, quest = first and first.quest or nil,
         bag = first and first.bag or nil, slot = first and first.slot or nil,
     }
 end
@@ -2090,12 +2104,14 @@ function UI:BuildMenu()
     menu.hold = UI.MenuRow(menu, L["Don't mail this"], function()
         local data = UI.menu.data
         UI:HideMenu()
-        if data and data.mailTo then ns.Verdicts:HoldUpgrade(data.itemID, data.mailTo, true) end
+        local to = data and UI.UpgradeTo(data)
+        if to then ns.Verdicts:HoldUpgrade(data.itemID, to, true) end
     end)
     menu.holdAll = UI.MenuRow(menu, L["Never mail upgrades"], function()
         local data = UI.menu.data
         UI:HideMenu()
-        if data and data.mailTo then ns.Verdicts:HoldAllUpgrades(data.mailTo, true) end
+        local to = data and UI.UpgradeTo(data)
+        if to then ns.Verdicts:HoldAllUpgrades(to, true) end
     end)
 
     -- The characters page: one button a character, made as needed, and Back.
@@ -2365,7 +2381,7 @@ function UI:ShowMenu(data, stay)
     menu.mail:SetPoint("TOPLEFT", canMark and menu.bought or above, "BOTTOMLEFT", 0, 0)
 
     local last = canMail and menu.mail or (canMark and menu.bought or above)
-    local upgradeTo = data.upgrade and type(data.mailTo) == "string" and data.mailTo or nil
+    local upgradeTo = UI.UpgradeTo(data)
     menu.hold:SetShown(upgradeTo ~= nil)
     menu.holdAll:SetShown(upgradeTo ~= nil)
     if upgradeTo then
