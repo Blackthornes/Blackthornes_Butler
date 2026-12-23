@@ -369,7 +369,10 @@ function Drops:OnEnable()
     local function Opened()
         -- LOOT_READY and LOOT_OPENED both come; loot can arrive in between.
         if not Drops.lootOpen then Drops:Before() end
-        Drops:LeftAuction()
+        -- A clam opened at the auction house is no walk away from it.
+        local house = rawget(_G, "AuctionHouseFrame")
+        local ok, shown = pcall(function() return house:IsShown() end)
+        if not (ok and shown) then Drops:LeftAuction() end
         Drops.lootOpen, Drops.rewardOpen = true, false
     end
     ns.RegisterEvent(self, "LOOT_READY", Opened)

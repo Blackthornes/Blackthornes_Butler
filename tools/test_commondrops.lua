@@ -263,6 +263,12 @@ check("not judged yet: Look at it", Says(1) == "look", Says(1))
 says[VEST] = NoUse()
 Wait(2.5)
 check("asked again by itself", Says(1) == "sell", Says(1))
+says[VEST] = { sell = true, loading = true }
+Verdicts:Changed(true)
+check("other gear it is weighed against loading: Look at it", Says(1) == "look", Says(1))
+says[VEST] = NoUse()
+Wait(2.5)
+check("and asked again by itself too", Says(1) == "sell", Says(1))
 says[VEST] = nil
 Verdicts:Changed(true)
 for _ = 1, 8 do Says(1) Wait(2.5) end
@@ -542,6 +548,13 @@ for _, last in ipairs({ { "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 21 }, { "MERC
     env.Fire("MERCHANT_CLOSED") env.Fire("MAIL_CLOSED") env.Fire("BANKFRAME_CLOSED") env.Fire("LOOT_CLOSED")
     Wait(5)
 end
+-- A clam opened there is no walk away.
+_G.AuctionHouseFrame = { IsShown = function() return true end }
+env.Fire("AUCTION_HOUSE_SHOW")
+env.Fire("LOOT_OPENED") env.Fire("LOOT_CLOSED")
+check("loot while the auction house shows: still there", Drops.auctionOpen == true)
+env.Fire("AUCTION_HOUSE_CLOSED")
+_G.AuctionHouseFrame = nil
 -- A drop put on at the auction house was not listed.
 Clear()
 Put(1, VEST)
@@ -564,11 +577,11 @@ Loot(1, VEST)
 check("one looted, mailed: nothing goes to a vendor", Says(1) == "mail" and Verdicts:DropsToVendor(VEST, 0, 1) == nil,
     Verdicts:DropsToVendor(VEST, 0, 1))
 Loot(2, VEST)
-check("two looted: one", Verdicts:DropsToVendor(VEST, 0, 1) == 1, Verdicts:DropsToVendor(VEST, 0, 1))
+check("two looted: both, one of them mailed", Verdicts:DropsToVendor(VEST, 0, 1) == 2, Verdicts:DropsToVendor(VEST, 0, 1))
 Clear()
 Put(1, VEST)
 Loot(2, VEST)
-check("one had, one looted: one", Verdicts:DropsToVendor(VEST, 0, 1) == 1, Verdicts:DropsToVendor(VEST, 0, 1))
+check("one had, one looted: both too", Verdicts:DropsToVendor(VEST, 0, 1) == 2, Verdicts:DropsToVendor(VEST, 0, 1))
 Verdicts:SetAltUpgrades(false)
 says[VEST] = NoUse()
 

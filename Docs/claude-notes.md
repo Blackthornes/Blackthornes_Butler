@@ -5092,7 +5092,8 @@ every keep and every pick of the player's wins.
   Never read a missing `upgrade`, or `sell`, as no use: `sell` follows
   Equipment's own Sell Coins setting. No answer yet is Look at it, asked
   again every 2 seconds while someone looks, 4 times at most, then the usual
-  rules take it.
+  rules take it. The same while Equipment says `loading`: other gear it
+  weighs the drop against isn't loaded.
 - **Left to the other rules:** at least 1 gold more at auction after the
   cut than at a vendor (`Verdicts.DROP_AUCTION`), an upgrade for an alt while
   "Mail Upgrades to Alts:" is on (also with the rule moved first), and a copy
@@ -5106,7 +5107,7 @@ every keep and every pick of the player's wins.
   and why; nil for none. It looks at every copy in the bags, not only the
   slot asked about, and counts the ones in an equipment set, kept here or
   held for an alt besides, as Tradeskills takes the biggest hold. One
-  Butler mails to an alt now is not in the number.
+  Butler mails to an alt now is in the number only beside one it sells.
 
 The bags are looked at only while a drop is being followed, once after a
 burst of changes, and as a loot window opens. Tested in `tools/test_commondrops.lua`. Not seen in the

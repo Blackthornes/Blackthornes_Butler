@@ -1195,8 +1195,9 @@ function STEPS.commonDrops(self, c)
     local unit = Unit(c)
     if unit == nil then return nil end
     local eq = Eq(c)
-    if not eq then
-        -- Not loaded there yet: never read as "no use".
+    if not eq or Sisters.True(eq, "loading") then
+        -- It, or gear Equipment weighs it against, is not loaded there yet:
+        -- never read as "no use".
         if ns.Drops:AskAgain(c.itemID) then return "look", Each(unit), unit, false end
         return nil
     end
@@ -1920,7 +1921,8 @@ end
 
 --- Of `copies` like this one, how many are kept here, held for an alt or
 --- sold as common drops, and why they are sold; nil when none is sold. One
---- mailed to an alt now is not sold, nor counted.
+--- mailed to an alt now is not sold, but counted beside one that is:
+--- Tradeskills takes the biggest hold, not their sum.
 function Verdicts:DropsSold(entry, copies)
     local held, mailed, noAlt, pastKeep = 0, 0, nil, nil
     for _ = 1, 3 do
@@ -1929,7 +1931,7 @@ function Verdicts:DropsSold(entry, copies)
         if verdict == "sell" and extra.drops then
             local sold = math.min(extra.drops, copies - held - mailed)
             if sold <= 0 then return nil end
-            return held + sold, why
+            return held + mailed + sold, why
         elseif extra.keepHere and not pastKeep then
             held, pastKeep = held + extra.keepHere, true
         elseif extra.heldFor and not noAlt then
