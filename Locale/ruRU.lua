@@ -1698,3 +1698,10 @@ L["Other"] = "Прочее"
 L["about 1 minute"] = "около 1 минуты"
 L["about %d minutes"] = "около %d мин."
 L["%s, %s"] = "%s, %s"
+
+-- Sell Common Gear Drops (2026-12-23)
+L["Sell Common Gear Drops:"] = "Продавать обычную экипировку из добычи:"
+L["White gear you loot goes under Sell unless it's an upgrade, in an equipment set or worth at least 1 gold more at auction."] =
+    "Белая экипировка из добычи идёт в «Продать», кроме улучшений, вещей из твоих комплектов экипировки и тех, что на аукционе стоят хотя бы на 1 золотой дороже."
+L["Common drop"] = "Обычная добыча"
+L["Common Gear Drops:"] = "Белая экипировка:"

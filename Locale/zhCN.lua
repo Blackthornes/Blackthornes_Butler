@@ -1740,3 +1740,10 @@ L["Other"] = "其他"
 L["about 1 minute"] = "大约 1 分钟"
 L["about %d minutes"] = "大约 %d 分钟"
 L["%s, %s"] = "%s，%s"
+
+-- Sell Common Gear Drops (2026-12-23)
+L["Sell Common Gear Drops:"] = "出售拾取的普通装备："
+L["White gear you loot goes under Sell unless it's an upgrade, in an equipment set or worth at least 1 gold more at auction."] =
+    "你拾取的白色装备会放到出售下面，除非它是升级、在你的装备方案里，或在拍卖行至少多卖 1 金。"
+L["Common drop"] = "普通掉落"
+L["Common Gear Drops:"] = "白色装备："

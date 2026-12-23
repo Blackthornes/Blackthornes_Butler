@@ -153,6 +153,9 @@ _G.BlackthornesEquipment.Butler:Advise(link, bag, slot)
   --   last played, since 2026-12-23) } when it is an upgrade for
   --   another character instead: a Mail row to the name
   --   Errands:NameOf(key) reads from Tradeskills' Holdings }
+  -- noUse (since 2026-12-23, when Butler.SAYS_NO_USE is true): judged and
+  --   no use here, whatever Sell Coins is set to. Missing means useful or
+  --   not judged (see "Sell Common Gear Drops")
   -- nil for anything that is not gear; bag and slot let it see soulbound
 _G.BlackthornesFarmer.Butler:Advise(itemID)
   -- { goal, have, target, need }: the character playing's own goals
@@ -1934,7 +1937,7 @@ where it always sat, and its switch is the Keep page's Quest Items switch
 items are still kept). Tested in `tools/test_ruleorder.lua`. The rules between (`Verdicts.DEFAULT_ORDER`, each a
 step in `Verdicts.STEPS`) are dragged by their grip, the others sliding
 out of the way, and each has a tick box. A rule with a setting of its own
-(`Verdicts.OWN_SWITCH`: alt upgrades, Disenchant greens here) ticks that
+(`Verdicts.OWN_SWITCH`: alt upgrades, common gear drops, Disenchant greens here) ticks that
 setting; Sell below and the bank alt have an Open button to their pages
 instead. Saved account wide, never rename either: `ruleOrder` (the ids in
 order, nil while it is the usual one; `Verdicts:Order` drops unknown and
@@ -5051,3 +5054,62 @@ Each piece is still judged once per change, with no new timer or bag scan.
 Any mix of older and newer Equipment and Tradeskills works; an older
 Tradeskills may still list held gear. Tested in
 `tools/test_upgradelevels.lua`.
+
+## Sell Common Gear Drops (2026-12-23)
+
+"Sell Common Gear Drops:" on the Errands page (`sellCommonDrops`, account
+wide, off to start, never rename it): common (white) armor and weapons this
+character looted go under Sell as "Common drop". The player still clicks
+Sell. The rule is `commonDrops`, after `bankAlt` and before `sellBelow`, so
+every keep and every pick of the player's wins.
+
+- **What counts as a drop** (`Logic/Drops.lua`): an item doesn't say where
+  it came from, so the chat line does. Only "You receive loot"
+  (`LOOT_ITEM_SELF`, `_MULTIPLE`) counts, with a loot window open or shut
+  for at most 3 seconds, and never at a vendor, at a mailbox or just after a quest
+  reward. A line that can't be read, or isn't clearly loot, counts nothing.
+  Loot won on a roll after the window shut is missed for that reason.
+- **The count** is `BlackthornesButlerCharDB.commonDrops[itemID] = { n, has }`
+  (each character, never rename them): `n` drops, and `has` copies in all in
+  the bags at the last look, so copies that left while Butler wasn't loaded
+  come off at the next login. A new item is added only while the switch is on.
+  Copies that leave the bags come off it first, whatever took them, also
+  while the switch is off. So a copy the player had, bought or made is never
+  sold for being a drop. When in doubt the count is too low.
+  `Drops:Count(itemID)` is the number to ask; it reads the bags themselves
+  (once a frame), as `Bags:Carried` is old while Butler's window is shut.
+  The bags are also read as a loot window opens, so a new drop is told from
+  the player's own copies of it.
+- **At the auction house** copies that leave don't come off the count: they
+  were listed, and Tradeskills lists only what Butler doesn't sell. Without
+  this, listing one's own copy had the drop listed next. One put on there
+  does come off. Any other visit, or loot, ends this too, as Forever can
+  leave out the close event.
+- **Kept answers.** Other gear going on or a level drops the answers for
+  followed items (`Drops:JudgeAgain`), as a drop can be an upgrade now.
+- **Judged by Equipment.** Only `noUse == true` lets the rule sell, and only
+  while `Equipment.Butler.SAYS_NO_USE` is true (`Verdicts.CanJudgeDrops`).
+  Never read a missing `upgrade`, or `sell`, as no use: `sell` follows
+  Equipment's own Sell Coins setting. No answer yet is Look at it, asked
+  again every 2 seconds while someone looks, 4 times at most, then the usual
+  rules take it. The same while Equipment says `loading`: other gear it
+  weighs the drop against isn't loaded.
+- **Left to the other rules:** at least 1 gold more at auction after the
+  cut than at a vendor (`Verdicts.DROP_AUCTION`), an upgrade for an alt while
+  "Mail Upgrades to Alts:" is on (also with the rule moved first), and a copy
+  worn or enchanted since it dropped.
+- Copies past the count are judged again with `pastDrop` (Groups), as if
+  the rule weren't there. `extra.drops` is the count.
+- Without Equipment, or with an older one, the row is dimmed in Settings
+  and on the Order page and the rule does nothing.
+- Tradeskills asks `Verdicts:DropsToVendor(itemID, bag, slot)` for its Sell
+  list, so the same gear isn't listed at auction: how many copies to hold,
+  and why; nil for none. It looks at every copy in the bags, not only the
+  slot asked about, and counts the ones in an equipment set, kept here or
+  held for an alt besides, as Tradeskills takes the biggest hold. One
+  Butler mails to an alt now is in the number only beside one it sells.
+
+The bags are looked at only while a drop is being followed, once after a
+burst of changes, and as a loot window opens. Tested in `tools/test_commondrops.lua`. Not seen in the
+real game: the chat lines for quest rewards, vendor buys, mail and crafts,
+and whether chat can be read in a dungeon.

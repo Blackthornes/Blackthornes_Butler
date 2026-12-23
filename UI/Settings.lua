@@ -97,7 +97,7 @@ SettingsUI.SETTING_KEYS = {
     "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "learn", "learnBuybacks",
     "mailContents", "mailRunsOut", "namePicker", "openAtBank",
     "openAtMailbox", "openAtVendor", "placeBar", "questBuy", "questItems", "rightNow",
-    "sellBelow", "settingsDescriptions", "skillUpLine", "swapWhenFull", "tooltipShift", "trashCan",
+    "sellBelow", "sellCommonDrops", "settingsDescriptions", "skillUpLine", "swapWhenFull", "tooltipShift", "trashCan",
     "useTomTom", "vendorPrice", "verdictTip", "verdictTop", "voice", "wayArrowSize",
     "whoHas", "windowScale",
 }

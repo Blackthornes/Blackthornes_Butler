@@ -1741,3 +1741,10 @@ L["Other"] = "Anderes"
 L["about 1 minute"] = "etwa 1 Minute"
 L["about %d minutes"] = "etwa %d Minuten"
 L["%s, %s"] = "%s, %s"
+
+-- Sell Common Gear Drops (2026-12-23)
+L["Sell Common Gear Drops:"] = "Gewöhnliche Ausrüstung aus Beute verkaufen:"
+L["White gear you loot goes under Sell unless it's an upgrade, in an equipment set or worth at least 1 gold more at auction."] =
+    "Weiße Ausrüstung, die du erbeutest, kommt unter Verkaufen, außer sie ist eine Verbesserung, gehört zu einem deiner Ausrüstungssets oder bringt im Auktionshaus mindestens 1 Gold mehr."
+L["Common drop"] = "Gewöhnliche Beute"
+L["Common Gear Drops:"] = "Weiße Ausrüstung:"

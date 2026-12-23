@@ -43,6 +43,8 @@ local function NumSlots(bag)
     return tonumber(count) or 0
 end
 
+Bags.NumSlots = NumSlots
+
 local ITEM_INFO = { "C_Container.GetContainerItemInfo" }
 
 --- Whether the client's info says what an entry read before says: what goes

@@ -352,6 +352,16 @@ function Page.errands(kit)
     kit:Section(L["Junk and Crafting"])
     Money(kit, L["Sell Below:"], L["0 turns it off."], function() return Verdicts:SellBelow() end,
         function(copper) Verdicts:SetSellBelow(copper) end)
+    local drops = kit:Switch(L["Sell Common Gear Drops:"], nil,
+        function() return Verdicts:CommonDropsOn() end, function(on) Verdicts:SetCommonDrops(on) end)
+    -- Dimmed without Equipment, which says what is an upgrade: it does
+    -- nothing then.
+    kit:OnSync(function()
+        local can = Verdicts.CanJudgeDrops()
+        drops:SetAlpha(can and 1 or 0.4)
+        drops.hover = can and L["White gear you loot goes under Sell unless it's an upgrade, in an equipment set or worth at least 1 gold more at auction."]
+            or L["Needs Blackthornes Equipment."]
+    end)
     kit:Switch(L["Craft When It Pays More:"], L["Needs Blackthornes Tradeskills."],
         function() return Verdicts:CraftPaysOn() end, function(on) Verdicts:SetCraftPays(on) end)
 end
