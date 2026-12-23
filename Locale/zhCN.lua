@@ -870,6 +870,14 @@ L["Anything worth less than this goes under Sell. 0 turns it off."] =
 L["Learn From You:"] = "向你学习："
 L["Butler learns what you keep, sell and mail. Your right-click picks always win."] =
     "Butler 会学你保留、出售和邮寄什么。你右键点击选的永远优先。"
+L["Mail Upgrades Within:"] = "最大等级差："
+L["Gear stays in your bags until your alt is this close to the level it needs."] = "装备会留在背包里，直到你的小号与所需等级的差距在这个范围内。"
+L["5 Levels"] = "5 级"
+L["10 Levels"] = "10 级"
+L["20 Levels"] = "20 级"
+L["Any Level"] = "不限"
+L["Kept until %s is level %d"] = "保留到 %s 达到 %d 级"
+L["Kept until %s logs in"] = "保留到 %s 登录"
 L["Mail Upgrades to Alts:"] = "把升级寄给小号："
 L["Gear that's an upgrade for another of your characters goes under Mail. Needs Blackthornes Equipment."] =
     "对你另一个角色是升级的装备会放到邮寄下面。需要 Blackthornes Equipment。"

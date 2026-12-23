@@ -872,6 +872,14 @@ L["Anything worth less than this goes under Sell. 0 turns it off."] =
 L["Learn From You:"] = "Apprendre de toi :"
 L["Butler learns what you keep, sell and mail. Your right-click picks always win."] =
     "Butler apprend ce que tu gardes, vends et envoies. Tes choix au clic droit gagnent toujours."
+L["Mail Upgrades Within:"] = "Écart de niveau maximal :"
+L["Gear stays in your bags until your alt is this close to the level it needs."] = "L'équipement reste dans tes sacs jusqu'à ce que ton personnage soit aussi près du niveau requis."
+L["5 Levels"] = "5 niveaux"
+L["10 Levels"] = "10 niveaux"
+L["20 Levels"] = "20 niveaux"
+L["Any Level"] = "Tous"
+L["Kept until %s is level %d"] = "Gardé jusqu'à ce que %s soit niveau %d"
+L["Kept until %s logs in"] = "Gardé jusqu'à la connexion de %s"
 L["Mail Upgrades to Alts:"] = "Envoyer les améliorations :"
 L["Gear that's an upgrade for another of your characters goes under Mail. Needs Blackthornes Equipment."] =
     "L'équipement qui est une amélioration pour un autre de tes personnages va dans Courrier. Il faut Blackthornes Equipment."

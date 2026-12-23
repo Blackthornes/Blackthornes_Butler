@@ -396,7 +396,19 @@ function Page.keep(kit)
 
     kit:Section(L["Upgrades for Your Characters"])
     kit:Switch(L["Mail Upgrades to Alts:"], L["Needs Blackthornes Equipment."],
-        function() return Verdicts:AltUpgradesOn() end, function(on) Verdicts:SetAltUpgrades(on) end)
+        function() return Verdicts:AltUpgradesOn() end, function(on)
+            Verdicts:SetAltUpgrades(on)
+            kit:Sync()
+        end)
+    local within, reach = kit:Pick(L["Mail Upgrades Within:"],
+        L["Gear stays in your bags until your alt is this close to the level it needs."], {
+            { text = L["5 Levels"], value = 5 }, { text = L["10 Levels"], value = 10 },
+            { text = L["20 Levels"], value = 20 }, { text = L["Any Level"], value = "any" },
+        }, function() return Verdicts:AltUpgradeReach() end,
+        function(reach) Verdicts:SetAltUpgradeReach(reach) end, { maxWidth = 420 })
+    -- Dimmed while nothing is mailed: it changes nothing then.
+    controls.upgradeReach = reach
+    kit:OnSync(function() within:SetAlpha(Verdicts:AltUpgradesOn() and 1 or 0.4) end)
     kit:Row(L["Characters That Get Them:"], L["Turn one off to leave them out."])
     controls.upgradeList = ListFrame(kit, flex, 22)
     kit:Space(6)

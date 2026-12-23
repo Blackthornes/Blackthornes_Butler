@@ -328,6 +328,10 @@ local DEFAULTS = {
     -- the owner asked 2026-10-13 for it off by default). Never rename it.
     altUpgrades = false,
 
+    -- How many levels short of that gear the character may be: 5, 10, 20 or
+    -- "any" (Verdicts:AltUpgradeReach). Never rename it.
+    altUpgradeReach = 10,
+
     -- Materials an orange or yellow craft on Tradeskills' Level Up list
     -- still uses stay under Keep only when this is ticked
     -- (Verdicts:KeepLevelUpOn; the owner, 2026-11-17, off by default).

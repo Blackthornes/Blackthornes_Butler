@@ -558,7 +558,7 @@ verdict, reason, _, _, extra = ns.Verdicts:Decide(gear)
 suite.check("an upgrade for an alt is mailed to them", verdict == "mail" and extra and extra.to == "Bob",
     tostring(verdict))
 suite.check("saying by how much", reason == "An upgrade for Bob (+12%)", tostring(reason))
-altSays = { alt = { key = "bob", level = 25 } }
+altSays = { alt = { key = "bob", level = 25, have = 20 } }
 ns.Verdicts:Forget()
 _, reason = ns.Verdicts:Decide(gear)
 suite.check("an empty slot and a level to wait for", reason == "An upgrade for Bob (an empty slot) at level 25",
