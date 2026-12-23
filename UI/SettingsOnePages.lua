@@ -410,9 +410,15 @@ function Page.keep(kit)
     controls.upgradeReach = reach
     kit:OnSync(function()
         local on = Verdicts:AltUpgradesOn()
-        within.label:SetAlpha(on and 1 or 0.5)
-        reach:SetAlpha(on and 1 or 0.6)
-        reach:SetEnabled(on)
+        -- Glass fades the whole row, its gold pick with it. On the solid
+        -- gold of the other looks faded words can't be read, so there the
+        -- choices draw their own greyed look.
+        local fade = ns.GlassLook and ns.GlassLook.On() or false
+        within:SetAlpha((on or not fade) and 1 or 0.4)
+        within.label:SetAlpha((on or fade) and 1 or 0.5)
+        reach:SetAlpha((on or fade) and 1 or 0.8)
+        reach:SetEnabled(on or fade)
+        for _, choice in ipairs(reach.segments or {}) do choice:EnableMouse(on) end
     end)
     kit:Row(L["Characters That Get Them:"], L["Turn one off to leave them out."])
     controls.upgradeList = ListFrame(kit, flex, 22)

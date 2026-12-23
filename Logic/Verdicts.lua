@@ -1421,6 +1421,7 @@ function Verdicts:Waiting(itemID, bag, slot)
         if not itemID or not bag or not slot or not ns.Bags or not ns.Bags.ReadSlot then return nil end
         local entry = ns.Bags.ReadSlot(bag, slot)
         if not entry or entry.itemID ~= itemID then return nil end
+        entry.quest = ns.Bags.ReadQuest(bag, slot, itemID)
         local cache = self.groupCache
         local known = cache and cache.slots and cache.slots[bag .. ":" .. slot]
         if known and known.key == entry.key and known.verdict ~= "wait" then return nil end
@@ -2606,10 +2607,10 @@ function Verdicts:Groups()
                 end
             -- How many of each item have gone to an alt's upgrade so far, or
             -- wait here for its level: past what it wants, a copy gets its own
-            -- verdict. Held ones are counted by link, so "of the Bear" waiting
-            -- for one alt never lets "of the Eagle" for another be sold.
+            -- verdict. Counted for each alt, so "of the Bear" for one never
+            -- lets "of the Eagle" for another be sold.
             elseif extra and (extra.upgrade or extra.heldFor) and not noAlt then
-                local id = extra.heldFor and "h" .. tostring(entry.link or entry.itemID) or entry.itemID
+                local id = "u" .. tostring(entry.itemID) .. "|" .. tostring(extra.heldFor or extra.to)
                 if (allotted[id] or 0) >= (extra.count or 1) then
                     noAlt, again = true, true
                 else

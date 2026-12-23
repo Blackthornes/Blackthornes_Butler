@@ -206,26 +206,33 @@ suite.check("a copy kept here and one held for an alt are two rows",
     table.concat(why, ", ") == "1 Bob Stone, 1 nil", table.concat(why, ", "))
 ns.KeepHere:Set(405, 0)
 
--- Two versions of one item, for two alts: both wait.
+-- Two versions of one item, for two alts: each waits or goes on its own.
 local plain = env.bags.bags[0][2]
 plain.link = "|cffffffff|Hitem:405::::::1200::|h[Heavy Woolen Pants of the Eagle]|h|r"
 local says = _G.BlackthornesEquipment.Butler.Advise
+local cat
 _G.BlackthornesEquipment.Butler.Advise = function(self, link)
-    if tostring(link):find("1200", 1, true) then return { alt = { key = "cat", level = 30, have = 6 } } end
+    if tostring(link):find("1200", 1, true) then return { alt = { key = "cat", level = 30, have = cat } } end
     return says(self, link)
 end
 ns.Bags:Changed()
-Judge(5, 30)
-UI:Show("bags")
-why = {}
-for _, group in ipairs(Verdicts:Groups()) do
-    for _, held in ipairs(group.rows) do
-        if held.itemID == 405 then why[#why + 1] = group.verdict .. " " .. tostring(held.heldFor) end
+for _, case in ipairs({ { 5, 6, "keep Bob Stone, keep Cat Hill" }, { 25, 6, "keep Cat Hill, mail Bob Stone" },
+    { 5, 26, "keep Bob Stone, mail Cat Hill" }, { 25, 26, "mail Bob Stone, mail Cat Hill" } }) do
+    cat = case[2]
+    Judge(case[1], 30)
+    UI:Show("bags")
+    why = {}
+    for _, group in ipairs(Verdicts:Groups()) do
+        for _, held in ipairs(group.rows) do
+            if held.itemID == 405 then
+                why[#why + 1] = group.verdict .. " " .. tostring(held.heldFor or held.mailTo)
+            end
+        end
     end
+    table.sort(why)
+    suite.check(("two versions, alts at %d and %d"):format(case[1], case[2]), table.concat(why, ", ") == case[3],
+        table.concat(why, ", "))
 end
-table.sort(why)
-suite.check("two versions for two alts both wait", table.concat(why, ", ") == "keep Bob Stone, keep Cat Hill",
-    table.concat(why, ", "))
 plain.link, _G.BlackthornesEquipment.Butler.Advise = nil, says
 ns.Bags:Changed()
 
@@ -233,12 +240,14 @@ ns.Bags:Changed()
 UI.frame:Hide()
 env.bags.bags[0][1].quest, env.bags.bags[0][2].quest = "starts", "starts"
 alt = nil
-Verdicts:Changed(true)
-Verdicts:HeldForAlt(405, 0, 1)
-local starts = ns.Bags.ReadSlot(0, 1)
-starts.quest = ns.Bags.ReadQuest(0, 1, 405)
-suite.check("an item that starts a quest is still kept for it", (Verdicts:Judge(starts)) == "keep",
-    (Verdicts:Judge(starts)))
+for _, ask in ipairs({ "HeldForAlt", "Waiting" }) do
+    Verdicts:Changed(true)
+    Verdicts[ask](Verdicts, 405, 0, 1)
+    local starts = ns.Bags.ReadSlot(0, 1)
+    starts.quest = ns.Bags.ReadQuest(0, 1, 405)
+    suite.check("an item that starts a quest is kept for it after " .. ask, (Verdicts:Judge(starts)) == "keep",
+        (Verdicts:Judge(starts)))
+end
 env.bags.bags[0][1].quest, env.bags.bags[0][2].quest = nil, nil
 ns.Bags:Changed()
 
@@ -264,14 +273,19 @@ ns.HandleSlash("settings")
 ns.SettingsUI:Show("keep")
 local reach = env.ListControls(ns).upgradeReach
 local row = reach:GetParent()
-suite.check("lit while upgrades are mailed", row.label:GetAlpha() == 1 and reach:IsEnabled())
+local clicks = {}
+for index, choice in ipairs(reach.segments) do choice.EnableMouse = function(_, on) clicks[index] = on end end
+ns.SettingsUI:Show("keep")
+local function Takes() return clicks[1] and clicks[2] and clicks[3] and clicks[4] end
+suite.check("lit while upgrades are mailed", row:GetAlpha() == 1 and Takes() == true)
 reach.choose("any")
 suite.check("a click saves the choice", ns.db.altUpgradeReach == "any" and Judge(5, 30) == "mail")
 reach.choose(10)
 suite.check("and 10 Levels holds it again", ns.db.altUpgradeReach == 10 and Judge(5, 30) == "keep")
 Verdicts:SetAltUpgrades(false)
 ns.SettingsUI:Show("keep")
-suite.check("greyed while the switch is off", row.label:GetAlpha() < 1 and not reach:IsEnabled())
+suite.check("dimmed while the switch is off, and takes no clicks",
+    (row:GetAlpha() < 1 or row.label:GetAlpha() < 1) and Takes() == false)
 
 _G.BlackthornesEquipment = nil
 _G.BlackthornesTS = nil
