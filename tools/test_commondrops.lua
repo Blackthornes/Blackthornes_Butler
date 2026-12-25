@@ -677,4 +677,29 @@ Verdicts:SetCommonDrops(true)
 ns.SettingsUI:RestoreDefaults()
 check("Set Default turns it off", ns.db.sellCommonDrops == false)
 
+-- A Keep on This Character number the bank already covers (bug check,
+-- 2026-12-25): the copies past it are judged by the usual rules, and those
+-- must still tell the looted copy from the player's own. All three went
+-- under Sell.
+Verdicts:SetCommonDrops(true)
+Clear()
+prices[AXE] = 700
+Put(1, AXE) Put(2, AXE)
+Loot(3, AXE)
+local function Tally()
+    local sold, listed = 0, 0
+    for slot = 1, 3 do
+        local says_ = Says(slot)
+        if says_ == "sell" then sold = sold + 1 elseif says_ == "auction" then listed = listed + 1 end
+    end
+    return sold .. " sold, " .. listed .. " to auction"
+end
+check("one looted and two of your own: one sold", Tally() == "1 sold, 2 to auction", Tally())
+ns.BagView:KeepBank({ { itemID = AXE, count = 1 } }, true)
+ns.KeepHere:Set(AXE, 1)
+Read()
+check("the same with a number the bank covers", Tally() == "1 sold, 2 to auction", Tally())
+ns.KeepHere:Set(AXE, 0)
+Verdicts:SetCommonDrops(false)
+
 suite.done()

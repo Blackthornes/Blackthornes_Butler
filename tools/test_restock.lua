@@ -223,4 +223,26 @@ list.rows[1].keep:SetText("0")
 list.rows[1].keep.editBox:GetScript("OnEnterPressed")(list.rows[1].keep.editBox)
 suite.check("typing 0 takes a line off", Restock:Count("food") == nil, Restock:Count("food"))
 
+-- Water whose spell the game hasn't loaded yet (bug check, 2026-12-25): it
+-- is asked for, and the line is right once it comes. It said 20 short with
+-- 20 in the bags until the bags next changed.
+Restock:Set("water", 20)
+fake.bags[0] = { { id = 1179, name = NAMES[1179], count = 20, price = 1, stack = 20, class = 0, subclass = 5 } }
+Restock.Forget()
+local loadedInfo, asked = C_Item.GetItemInfo, {}
+C_Item.GetItemInfo = function(id) if id ~= 1179 then return loadedInfo(id) end end
+C_Item.RequestLoadItemDataByID = function(id) asked[id] = true end
+CASTS[1179] = nil
+ns.Bags.stale = true
+ns.Bags:Scan()
+local function Short()
+    for _, line in ipairs(Restock:Low()) do if line.item == "water" then return line.need end end
+    return 0
+end
+suite.check("not loaded: the water can't be told", Short() == 20, Short())
+suite.check("and it is asked for", asked[1179] == true)
+CASTS[1179], C_Item.GetItemInfo = 430, loadedInfo
+env.Fire("GET_ITEM_INFO_RECEIVED", 1179, true)
+suite.check("loaded: twenty in the bags, none short", Short() == 0, Short())
+
 suite.done()

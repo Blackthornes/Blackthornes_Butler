@@ -72,6 +72,13 @@ writ, writGroup = Find("Craftsman's Writ: Linen Bag")
 suite.check("Writs: Sell puts a writ under Sell", writ.verdict == "sell", writ.verdict)
 suite.check("saying it is the player's rule", writ.reason == "Your rule for Writs", writ.reason)
 suite.check("saved account wide", ns.db.kindRules.writs == "sell")
+-- The whole word only (bug check, 2026-12-25).
+for name, want in pairs({ ["Writhing Haunt Cauldron Key"] = false, ["Torn Writings"] = false,
+    ["Craftsman's Writ"] = true, ["Bundle of Writs"] = true }) do
+    local entry = { itemID = 990, count = 1, link = ("|cffffffff|Hitem:990::::::::|h[%s]|h|r"):format(name) }
+    suite.check(name .. (want and " is a writ" or " is no writ"), (ns.Kinds:Of(entry) == "writs") == want,
+        ns.Kinds:Of(entry))
+end
 
 ns.Kinds:SetRule("crates", "bank")
 suite.check("Crates and Lockboxes: Bank banks an openable box", Find("Battered Junkbox").verdict == "bank")
