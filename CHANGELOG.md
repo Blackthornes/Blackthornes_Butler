@@ -4,6 +4,19 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.45.1
+
+**This round of updates is all about making the Blackthornes addons faster and lighter on memory.** Here is what got better, along with a few fixes.
+
+For WoW: Forever (interface 16001). Restart the game fully after updating.
+
+- **Mailbox:** A visit uses up about 33% less memory.
+- **Butler's window:** It does over 40% less work each time your gold changes.
+- **Bags:** Looting with Butler Bags open takes about 20% less work.
+- **Memory:** Butler was already small, and now uses about 5% less.
+- **Fix.** On the Order page, you can drop a rule anywhere in the list.
+- **Fix.** Clicking a rule on the Order page no longer moves it.
+
 ## 1.45.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
