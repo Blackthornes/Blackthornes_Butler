@@ -183,8 +183,11 @@ function KeepAcrossUI:Open(itemID, title)
     self.itemBox:SetText("")
     self:ShowItem(itemID, title)
     if self.bankBox.SetChecked then self.bankBox:SetChecked(ns.KeepAcross:CountsBank()) end
-    self.frame:ClearAllPoints()
-    self.frame:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
+    -- Dragged somewhere before: it opens, or stays, there (UI/Boxes.lua).
+    if not (ns.Boxes and ns.Boxes.Kept("butler.keepacross")) then
+        self.frame:ClearAllPoints()
+        self.frame:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
+    end
     self.frame:Show()
     if ns.Boxes then ns.Boxes.Settle(self.frame, "butler.keepacross") end
     if self.asking then

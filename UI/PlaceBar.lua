@@ -41,23 +41,6 @@ Bar.HEIGHT = 32
 local PAD = 10
 local GAP = 6
 
---- The words under the mouse that a bar button carries in `tooltipText`.
-local function Tip(button)
-    local enter, leave = button:GetScript("OnEnter"), button:GetScript("OnLeave")
-    button:SetScript("OnEnter", function(self, ...)
-        if enter then enter(self, ...) end
-        if self.tooltipText and GameTooltip then
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(self.tooltipText, 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end
-    end)
-    button:SetScript("OnLeave", function(self, ...)
-        if leave then leave(self, ...) end
-        if GameTooltip then GameTooltip:Hide() end
-    end)
-end
-
 function Bar:IsOn()
     return ns.db ~= nil and ns.db.placeBar == true
 end
@@ -129,7 +112,7 @@ function Bar:Build()
         Bar:Changed()
     end, { height = 22, primary = true })
     self.restock:Hide()
-    for _, button in ipairs({ self.mail, self.toBank, self.fromBank, self.buy, self.restock }) do Tip(button) end
+    for _, button in ipairs({ self.mail, self.toBank, self.fromBank, self.buy, self.restock }) do Widgets.ButtonTip(button) end
 
     self.frame = frame
     return frame

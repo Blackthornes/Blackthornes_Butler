@@ -267,11 +267,12 @@ function BankWindow:Sort()
 end
 
 --- Shown in One Grid only, greyed in a fight.
-function BankWindow:UpdateSort()
+--- `fighting` as a fight starts, a moment before the game says so.
+function BankWindow:UpdateSort(fighting)
     local sort = self.sortButton
     if not sort then return end
     sort:SetShown(BankWindow.CanSort() and self.GROUPS[self:GroupIndex()] == "grid")
-    if sort.SetEnabled then sort:SetEnabled(not InCombat()) end
+    if sort.SetEnabled then sort:SetEnabled(not (fighting or InCombat())) end
 end
 
 -- The well scrolls as Butler Bags' does.
@@ -754,7 +755,7 @@ function BankWindow:OnEnable()
     for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYERBANKSLOTS_CHANGED", "ITEM_LOCK_CHANGED" }) do
         ns.RegisterEvent(self, event, Soon)
     end
-    ns.RegisterEvent(self, "PLAYER_REGEN_DISABLED", function() BankWindow:UpdateSort() end)
+    ns.RegisterEvent(self, "PLAYER_REGEN_DISABLED", function() BankWindow:UpdateSort(true) end)
     ns.RegisterEvent(self, "PLAYER_REGEN_ENABLED", function()
         BankWindow:UpdateSort()
         -- Not while Butler's window is back up over the game's bank.

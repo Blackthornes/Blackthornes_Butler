@@ -53,4 +53,17 @@ ns.BuyManyUI:Build()
 ns.KeepAcrossUI:Build()
 suite.check("nothing kept at first", Boxes.Kept("butler.buymany") == false)
 
+-- Keep Across Characters, dragged aside and up, stays there as another
+-- item is picked (bug check, 2026-12-25): it jumped back to the middle.
+local keep = ns.KeepAcrossUI
+keep:Open(4306, "Silk Cloth")
+suite.check("never dragged, it opens in the middle", keep.frame._point[1] == "CENTER")
+ns.db.windowSpots = { ["butler.keepacross"] = { x = 300, y = 500 } }
+keep.frame:ClearAllPoints()
+keep.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 300, 500)
+keep:Open(4338, "Mageweave Cloth")
+suite.check("dragged, it stays", keep.frame._point[1] == "TOPLEFT" and keep.frame._point[4] == 300,
+    keep.frame._point[1])
+ns.db.windowSpots = nil
+
 suite.done()

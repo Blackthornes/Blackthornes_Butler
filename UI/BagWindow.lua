@@ -949,7 +949,8 @@ function BagWindow:Sort()
     pcall(C_Container.SortBags)
 end
 
-function BagWindow:UpdateFoot()
+--- `fighting` as a fight starts, a moment before the game says so.
+function BagWindow:UpdateFoot(fighting)
     local free = ns.BagView.Free()
     -- Label: Value, the label dim and the count in its warning color.
     local count = free and tostring(free) or ""
@@ -963,7 +964,7 @@ function BagWindow:UpdateFoot()
     local gold = ns.BagView.Gold()
     self.goldLabel:SetText(gold and L.Format("All Characters: %s", Items.FormatCoins(gold)) or "")
     self.sortButton:SetShown(BagWindow.CanSort() and self.tab == "bags")
-    if self.sortButton.SetEnabled then self.sortButton:SetEnabled(not InCombat()) end
+    if self.sortButton.SetEnabled then self.sortButton:SetEnabled(not (fighting or InCombat())) end
 end
 
 --------------------------------------------------------------------------------
@@ -2026,13 +2027,14 @@ function BagWindow:OnEnable()
         if BagWindow.coverWaiting then BagWindow:CoverGame() end
         if BagWindow.uncoverWaiting then BagWindow:UncoverGame() end
         if BagWindow.layoutWaiting then BagWindow:Changed() end
+        if BagWindow.sortButton then BagWindow:UpdateFoot() end
     end)
     ns.RegisterEvent(self, "PLAYER_REGEN_DISABLED", function()
         -- Still allowed as the fight starts: the close gem's secure cover,
         -- and squares not yet laid out since the bags last changed.
         if BagWindow.closeCover then BagWindow.closeCover:Show() end
         if BagWindow.prepareSoon or BagWindow.prepared == false then BagWindow:Prepare() end
-        if BagWindow.sortButton then BagWindow:UpdateFoot() end
+        if BagWindow.sortButton then BagWindow:UpdateFoot(true) end
     end)
     for _, event in ipairs({ "MAIL_SHOW", "MAIL_CLOSED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
         ns.RegisterEvent(self, event, function() C_Timer.After(0.1, function() BagWindow:Changed() end) end)

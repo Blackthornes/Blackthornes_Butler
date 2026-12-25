@@ -540,6 +540,25 @@ do
     env.Fire("PLAYER_REGEN_ENABLED")
     EndFrame()
 
+    -- Sort greys as a fight starts, when the game still says there is none,
+    -- and comes back after it, though nothing waited to be laid out (bug
+    -- check, 2026-12-25).
+    do
+        local sort, on = BagWindow.sortButton, nil
+        local setEnabled = sort.SetEnabled
+        sort.SetEnabled = function(_, value) on = value end
+        env.Fire("PLAYER_REGEN_DISABLED")
+        suite.check("Sort greys as a fight starts", on == false, tostring(on))
+        _G.InCombatLockdown = function() return true end
+        BagWindow:UpdateFoot()
+        BagWindow.layoutWaiting = nil
+        _G.InCombatLockdown = function() return false end
+        env.Fire("PLAYER_REGEN_ENABLED")
+        suite.check("and comes back after it", on == true, tostring(on))
+        sort.SetEnabled = setEnabled
+        EndFrame()
+    end
+
     -- Closed on the Bank tab, it is back on Your bags, laid out.
     BagWindow:SetTab("bank")
     Unplace()

@@ -105,6 +105,20 @@ suite.check("and shorter again", Swap.frame:GetHeight() <= oneLine)
 suite.check("beside the loot window", Swap.frame._point and Swap.frame._point[2] == _G.LootFrame)
 env.Fire("LOOT_CLOSED")
 suite.check("closing the loot window hides it", not Showing())
+-- A fight that starts while the bags are read (bug check, 2026-12-25).
+do
+    local fresh, read = ns.Bags.Fresh, nil
+    ns.Bags.Fresh = function(_, done) read = done end
+    Open({ { id = 801, name = "Ringed Helm", quality = 2 } })
+    env.Fire("PLAYER_REGEN_DISABLED")
+    _G.InCombatLockdown = function() return true end
+    if read then read() end
+    suite.check("a fight started during the read: no popup", read ~= nil and not Showing())
+    _G.InCombatLockdown = nil
+    ns.Bags.Fresh = fresh
+    env.Fire("PLAYER_REGEN_ENABLED")
+    env.Fire("LOOT_CLOSED")
+end
 
 -- 4.
 Open({ { id = 802, name = "Tiny Pebble", quality = 0 } })

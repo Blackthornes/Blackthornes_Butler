@@ -568,6 +568,7 @@ function ArrowUI:Refresh()
         ArrowUI.Wins(false)
         ns.Polestar:Clear()
         if self.frame then self.frame:Hide() end
+        if ns.TravelCard then ns.TravelCard:Hide() end
         return
     end
     if self.driver then self.driver:Show() end

@@ -344,7 +344,7 @@ do
         one:SetClampRectInsets(0, 0, 0, 0)
         for _ = 1, 7 do
             ns.ButlerTabs:HoldTabsOnScreen(one)
-            check("with Butler in, its tabs are held on screen", one.clamp[4] == -ns.ButlerTabs.REACH,
+            check("with Butler in, its tabs are along the top: nothing is held below", one.clamp[4] == 0,
                 one.clamp[4])
             ns.ButlerTabs:LetTabsGo()
         end
@@ -392,7 +392,7 @@ do
     check("the one window opens on Butler", ok and one and rawget(one, "clamp") ~= nil, err)
     if one and rawget(one, "clamp") then
         check("it goes up to the bar", one.clamp[3] == drop, one.clamp[3])
-        check("Butler's tabs are held on screen", one.clamp[4] == -ns.ButlerTabs.REACH, one.clamp[4])
+        check("Butler's tabs are along the top: no gap is kept below", one.clamp[4] == 0, one.clamp[4])
         ns.SharedWindow:Join({ key = "farmer", order = 1, name = "Farmer", db = function() return {} end,
             host = { enter = function() end, leave = function() end } })
         for _ = 1, 7 do
