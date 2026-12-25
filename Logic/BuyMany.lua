@@ -268,21 +268,47 @@ function BuyMany:Start(plan, onDone)
     local item = plan.item
     self.run = (self.run or 0) + 1
     local run = self.run
-    self.running = { plan = plan, bought = 0, spent = 0 }
+    self.running = { plan = plan, bought = 0 }
     local state = self.running
     local startCount = CountOf(item.itemID)
     local waitingSince
 
+    local startMoney = Purse()
+
+    --- How many of those asked for came. The vendor can refuse a buy a
+    --- moment after the call went through, so the bags or the purse say it,
+    --- whichever shows more: a drink drunk meanwhile was still paid for.
+    local function Came()
+        local have, money = startCount and CountOf(item.itemID), item.price > 0 and startMoney and Purse()
+        if not have and not money then return state.bought end
+        local came = have and have - startCount or 0
+        if money then came = math.max(came, math.floor((startMoney - money) / item.price) * item.perBuy) end
+        return math.max(0, math.min(state.bought, came))
+    end
+
+    local function Finish(reason)
+        self.running = nil
+        local came = Came()
+        if came > 0 then
+            ns.Print(L.Format("bought %s %s for %s.", ns.Ammo.Thousands(came),
+                item.name and Items:ColorName(item.name, item.itemID) or L["items"],
+                Items.FormatMoney(came / item.perBuy * item.price)))
+        end
+        if not reason and came < state.bought then reason = state.reason or "stuck" end
+        if reason and STOPPED[reason] then ns.Print(STOPPED[reason]) end
+        if onDone then onDone(came, reason) end
+    end
+
     local function Done(reason)
         if self.run ~= run then return end
         self.run = self.run + 1
-        self.running = nil
-        if state.bought > 0 then
-            ns.Print(L.Format("bought %s %s for %s.", ns.Ammo.Thousands(state.bought),
-                item.name and Items:ColorName(item.name, item.itemID) or L["items"], Items.FormatMoney(state.spent)))
+        -- The last buys may still be on their way.
+        local since = Now()
+        local function Wait()
+            if Came() >= state.bought or Now() - since > self.STUCK then return Finish(reason) end
+            C_Timer.After(self.GAP, Wait)
         end
-        if reason and STOPPED[reason] then ns.Print(STOPPED[reason]) end
-        if onDone then onDone(state.bought, reason) end
+        Wait()
     end
     state.Done = Done
 
@@ -314,23 +340,21 @@ function BuyMany:Start(plan, onDone)
         local fn = Items.Resolve("BuyMerchantItem")
         if not fn then return Done("stuck") end
         local purse = Purse() or 0
-        local ok, units, cost
+        local ok, units
         if item.perBuy > 1 then
             -- Lots go one a buy: what a quantity means for them differs
             -- between clients.
             if purse < item.price then return Done("gold") end
-            units, cost = item.perBuy, item.price
+            units = item.perBuy
             ok = pcall(fn, item.index)
         else
             units = math.min(left, item.perCall, item.stack)
             if item.price > 0 then units = math.min(units, math.floor(purse / item.price)) end
             if units < 1 then return Done("gold") end
-            cost = units * item.price
             ok = pcall(fn, item.index, units)
         end
         if not ok then return Done("stuck") end
         state.bought = state.bought + units
-        state.spent = state.spent + cost
         C_Timer.After(self.GAP, Step)
     end
 
@@ -349,7 +373,8 @@ function BuyMany:Running()
     return self.running ~= nil
 end
 
---- The game said the bags are full: stop at the next step.
+--- The game refused a buy (full bags, no gold, sold out, no more of this
+--- item allowed): stop at the next step.
 function BuyMany:HeardError(...)
     local state = self.running
     if not state then return end
@@ -363,8 +388,10 @@ function BuyMany:HeardError(...)
     for i = 1, select("#", ...) do
         local ok, key = pcall(function() return full[args[i]] end)
         if ok and key then
+            -- "limit" has no line of its own: the game's own message says it.
             state.reason = (key == "ERR_NOT_ENOUGH_MONEY" and "gold")
-                or (key == "ERR_VENDOR_SOLD_OUT" and "stock") or "room"
+                or (key == "ERR_VENDOR_SOLD_OUT" and "stock")
+                or (key == "ERR_ITEM_MAX_COUNT" and "limit") or "room"
             return
         end
     end
