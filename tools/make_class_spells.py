@@ -213,8 +213,7 @@ def kept_prices(path):
         text = Path(path).read_text(encoding="utf-8")
     except FileNotFoundError:
         return {}
-    block = text.partition("ns.CLASS_SPELL_PRICES = {")[2].partition("}")[0]
-    return {int(spell): int(cost) for spell, cost in re.findall(r"\[(\d+)\] = (\d+)", block)}
+    return {int(spell): int(cost) for spell, cost in re.findall(r"^(\d+) \d+ \d+ (\d+) ", text, re.M) if int(cost)}
 
 
 def write(spells, out, build_name, prices=None):
@@ -229,47 +228,63 @@ def write(spells, out, build_name, prices=None):
         "",
         "local _, ns = ...",
         "",
-        "-- [CLASS] = { { spell ID, level, rank (0 for none), English name, races or nil,",
-        "-- the rank before's spell ID }, ... }, by level. `races` lists the race IDs that",
-        "-- learn it (a mage's teleports); the rank before is learned first.",
-        "-- Each class is a function until its list is asked for: a player needs one",
-        "-- class, not nine. Ask for a class, CLASS_SPELLS[class]; pairs() finds",
-        "-- only the ones asked for.",
-        "local BUILD = {",
+        "-- CLASS_SPELLS[CLASS] = { { spell ID, level, rank (0 for none), English name,",
+        "-- races or nil, the rank before's spell ID }, ... }, by level. `races` lists the",
+        "-- race IDs that learn it (a mage's teleports); the rank before is learned first.",
+        "-- CLASS_SPELL_PRICES[spell ID] = copper: Classic's trainer price, until a",
+        "-- trainer says.",
+        "-- Each class is kept as text until its list is asked for: a player needs one",
+        "-- class, not nine. Ask for a class or a spell; pairs() finds only what was",
+        "-- asked for. A line is: spell ID, level, rank, price (0 for none), the rank",
+        "-- before (0 for none), races (- for all), name.",
+        "local TEXT = {",
     ]
+    prices = prices or {}
     for token in sorted(spells):
-        parts.append(f"    {token} = function() return {{")
+        parts.append(f"{token} = [[")
         entries = sorted(spells[token].items(), key=lambda item: (item[1][0], item[1][2], item[1][1], item[0]))
         for spell, (level, rank, name, races, before) in entries:
-            races_text = "{ " + ", ".join(str(race) for race in races) + " }" if races else "nil"
-            tail = f", {before}" if before else ""
-            parts.append(f"        {{ {spell}, {level}, {rank}, {lua_string(name)}, {races_text}{tail} }},")
-        parts.append("    } end,")
+            races_text = ",".join(str(race) for race in races) if races else "-"
+            parts.append(f"{spell} {level} {rank} {prices.get(spell, 0)} {before or 0} {races_text} {name}")
+        parts.append("]],")
     parts += [
         "}",
+        "",
+        "local prices = {}",
         "ns.CLASS_SPELLS = setmetatable({}, { __index = function(lists, class)",
-        "    local build = class ~= nil and BUILD[class]",
-        "    if not build then return nil end",
-        "    local list = build()",
+        "    local text = class ~= nil and TEXT[class]",
+        "    if not text then return nil end",
+        "    local list = {}",
+        '    for id, level, rank, price, before, races, name in text:gmatch("(%d+) (%d+) (%d+) (%d+) (%d+) (%S+) ([^\\n]+)") do',
+        "        id = tonumber(id)",
+        "        local who",
+        '        if races ~= "-" then',
+        "            who = {}",
+        '            for race in races:gmatch("%d+") do who[#who + 1] = tonumber(race) end',
+        "        end",
+        '        list[#list + 1] = { id, tonumber(level), tonumber(rank), name, who, before ~= "0" and tonumber(before) or nil }',
+        '        if price ~= "0" then prices[id] = tonumber(price) end',
+        "    end",
         "    rawset(lists, class, list)",
-        "    BUILD[class] = nil",
+        "    TEXT[class] = nil",
         "    return list",
         "end })",
+        "",
+        "-- A spell of a class not asked for yet is looked for in the text, once.",
+        "local none = {}",
+        "ns.CLASS_SPELL_PRICES = setmetatable(prices, { __index = function(_, id)",
+        '    if type(id) ~= "number" or none[id] then return nil end',
+        "    for _, text in pairs(TEXT) do",
+        '        local price = text:match("%f[^\\n%z]" .. id .. " %d+ %d+ (%d+) ")',
+        '        if price and price ~= "0" then',
+        "            prices[id] = tonumber(price)",
+        "            return prices[id]",
+        "        end",
+        "    end",
+        "    none[id] = true",
+        "    return nil",
+        "end })",
     ]
-    if prices:
-        parts.append("")
-        parts.append("-- [spell ID] = copper: Classic's trainer price, until a trainer says.")
-        parts.append("ns.CLASS_SPELL_PRICES = {")
-        ids = sorted({spell for token in spells for spell in spells[token] if spell in prices})
-        line = []
-        for spell in ids:
-            line.append(f"[{spell}] = {prices[spell]},")
-            if len(line) == 6:
-                parts.append("    " + " ".join(line))
-                line = []
-        if line:
-            parts.append("    " + " ".join(line))
-        parts.append("}")
     Path(out).write_text("\n".join(parts) + "\n", encoding="utf-8")
 
 

@@ -358,7 +358,7 @@ local NOT_WORN = { [""] = true, INVTYPE_NON_EQUIP = true, INVTYPE_NON_EQUIP_IGNO
 function SearchWords.Facts(itemID)
     local known = facts[itemID]
     if known then return known end
-    local _, _, _, equipLoc, _, classID, subclassID = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+    local _, _, _, equipLoc, _, classID, subclassID = Items.Call(Items.INSTANT, itemID)
     local fact = { classID = tonumber(classID), subclassID = tonumber(subclassID),
         equipLoc = type(equipLoc) == "string" and equipLoc or "" }
     local name, _, quality, itemLevel, level, _, _, _, _, _, _, _, _, bind =

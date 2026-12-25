@@ -1250,9 +1250,10 @@ item the log doesn't name keeps its note, since names load late.
 
 The owner said build it (2026-10-13), in Butler and Equipment: which class
 spells the character (and the other characters) can train now and soon,
-and what they cost. `Logic/ClassTraining.lua`, `Data/ClassSpells.lua` and
-`tools/make_class_spells.py` are the same files in both addons (a fix to
-one belongs in both); neither calls the other for it. The data is
+and what they cost. `Logic/ClassTraining.lua` is the same file in both addons (a fix
+to one belongs in both). `Data/ClassSpells.lua` and
+`tools/make_class_spells.py` hold the same spells in both, but Butler keeps
+them as text ("Fewer asks and lighter reads"); neither calls the other for it. The data is
 generated from the Forever client's game tables (`make_class_spells.py
 <tables folder> --build <build>`; never edit it by hand, never commit the
 tables): each class's trainable spells with level, rank, races and the rank
@@ -5043,6 +5044,32 @@ The owner picked all of these from mockups.
   now 4.62; a loot with Butler Bags open 1.85 ms, now 1.55, and 4 calls to
   the game's square functions, not 400; a bag event that changed nothing
   0.32 ms, now 0.20, and 73 KB of throwaway memory, not 160.
+
+## Fewer asks and lighter reads (2026-12-25)
+
+- Tradeskills weighs prices and queues for each `Butler:Advise` and
+  `CraftFor`, and that is most of the time a Butler window takes to open.
+  `Sisters:Ask("ts", entry)` and `Sisters:CraftFor(id, carried, entry)` use
+  an answer again for `Sisters.SOON` (1 second), while `Verdicts.version`
+  and `forgot` stand and as many are carried. Only an entry
+  `Verdicts:Judge` has given a `judgeKey` gets this; anything else is asked
+  plainly. A verdict still waiting on the client drops its answer
+  (`AskAgain`).
+- `Sisters:CraftWants(entry)` is all the bag window's marks need from
+  Tradeskills. It is remembered from the verdict's own answer for as long as
+  the verdicts stand.
+- An entry in `Bags.slots` never changes; a slot that changed gets a new
+  one. So `judgeKey`, `judgeCount` and `marksKey` are kept on it.
+- `Verdicts:Groups` sorts numbers, not entries, and `groupCache.rowOf` holds
+  each entry's row (`Verdicts:KeptRow`).
+- `BagWindow` puts a square in place only when its size or spot changes
+  (`placed`, forgotten by `DrawAgain` with `drawn`).
+- `Restock:AsksHere` reads everyone's counts only when there is an ask.
+- `Data/QuestItems.lua` and all of `Data/ClassSpells.lua` are text read when
+  asked for, written by their `tools/` scripts.
+- `Items.INSTANT` and `Items.NUM_SLOTS` are the call lists asked for most.
+  A list written inside a call that runs for every item is thrown away each
+  time.
 
 ## Mail Upgrades Within (2026-12-23)
 

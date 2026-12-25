@@ -178,23 +178,29 @@ function BagView:Marks(entry)
     if marksVersion ~= verdicts.version then
         marks, marksItem, marksVersion = {}, {}, verdicts.version
     end
-    local key = tostring(entry.link or entry.itemID) .. "|" .. tostring(entry.count or 1)
-        .. "|" .. entry.bag .. ":" .. entry.slot
+    -- An entry never changes (Bags.ReadSlot makes a new one), so its key is
+    -- put together once.
+    local key = entry.marksKey
+    if not key then
+        key = tostring(entry.link or entry.itemID) .. "|" .. tostring(entry.count or 1)
+            .. "|" .. entry.bag .. ":" .. entry.slot
+        entry.marksKey = key
+    end
     local known = marks[key]
     if known then return known end
 
     local verdict = verdicts:VerdictOf(entry)
-    local said = ns.Sisters:AskAll(entry)
     local Sisters = ns.Sisters
+    local equipment, farmer = Sisters:Ask("equipment", entry), Sisters:Ask("farmer", entry)
     local result = {
         verdict = verdict,
-        upgrade = Sisters.String(said.equipment, "upgrade") == "now",
-        backup = Sisters.True(said.equipment, "backup"),
+        upgrade = Sisters.String(equipment, "upgrade") == "now",
+        backup = Sisters.True(equipment, "backup"),
         sell = verdict == "sell" or verdict == "auction",
         vendor = verdict == "sell",
         mail = verdict == "mail",
-        goal = (Sisters.Number(said.farmer, "need") or 0) > 0,
-        craft = (Sisters.Number(said.ts, "need") or 0) > 0 or (Sisters.Number(said.ts, "mailCount") or 0) > 0,
+        goal = (Sisters.Number(farmer, "need") or 0) > 0,
+        craft = Sisters:CraftWants(entry),
         quest = entry.quest ~= nil,
         -- The lock: only what the player marked Keep, never what Butler
         -- keeps on its own (the owner, 2026-12-04).
@@ -315,7 +321,7 @@ end
 
 function BagView:IsNew(entry)
     if not (entry and entry.itemID) then return false end
-    if self.looked[LookKey(entry)] then return false end
+    if next(self.looked) and self.looked[LookKey(entry)] then return false end
     local game = BagView.GameSaysNew(entry.bag, entry.slot)
     if game ~= nil then return game end
     if not self.seen then return false end
@@ -369,7 +375,7 @@ end
 function BagView.TypeOf(entry)
     if entry.quest then return "quest" end
     if entry.quality == 0 then return "sell" end
-    local _, _, _, _, _, classID, subclassID = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, entry.itemID)
+    local _, _, _, _, _, classID, subclassID = Items.Call(Items.INSTANT, entry.itemID)
     classID, subclassID = tonumber(classID), tonumber(subclassID)
     if classID == 4 then return "armor" end
     if classID == 2 then return "weapons" end
@@ -383,7 +389,7 @@ end
 function BagView.AllSlots()
     local list = {}
     for _, bag in ipairs(ns.Bags.BagIDs()) do
-        local count = tonumber(Items.Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag)) or 0
+        local count = tonumber(Items.Call(Items.NUM_SLOTS, bag)) or 0
         for slot = 1, count do
             list[#list + 1] = { bag = bag, slot = slot, entry = ns.Bags.slots[bag .. ":" .. slot] }
         end
@@ -568,7 +574,7 @@ end
 local function ReadBank(errands)
     local list, sawSlots = {}, false
     for _, bag in ipairs(errands.BankBagIDs()) do
-        local count = tonumber(Items.Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag)) or 0
+        local count = tonumber(Items.Call(Items.NUM_SLOTS, bag)) or 0
         if count > 0 then sawSlots = true end
         for slot = 1, count do
             local entry = ns.Bags.ReadSlot(bag, slot)
@@ -720,20 +726,20 @@ end
 -- Item level
 --------------------------------------------------------------------------------
 
--- [link] = item level or false.
+-- [link] = item level, or false for what shows none.
 local levels = {}
 
 --- The item level shown on gear (armor and weapons), or nil.
 function BagView.ItemLevel(entry)
     if not (entry and entry.itemID) then return nil end
-    local kind = BagView.TypeOf(entry)
-    if kind ~= "armor" and kind ~= "weapons" then
-        local classID = Items.ClassID(entry.itemID)
-        if classID ~= 2 and classID ~= 4 then return nil end
-    end
     local key = entry.link or entry.itemID
     local known = levels[key]
     if known ~= nil then return known or nil end
+    local classID = Items.ClassID(entry.itemID)
+    if classID ~= 2 and classID ~= 4 then
+        if classID then levels[key] = false end
+        return nil
+    end
     local level = Items.Call({ "C_Item.GetDetailedItemLevelInfo", "GetDetailedItemLevelInfo" }, key)
     level = tonumber(level)
     if not level or level <= 1 then

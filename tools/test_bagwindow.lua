@@ -445,6 +445,26 @@ do
     EndFrame()
 end
 
+-- A redraw puts a square in place only when its spot moved (2026-12-25).
+do
+    BagWindow:SetOn(true)
+    BagWindow:Show()
+    EndFrame()
+    BagWindow:Draw()
+    local square = BagWindow.SquareAt(0, 1)
+    local moves, realPoint = 0, square.SetPoint
+    square.SetPoint = function(...) moves = moves + 1 return realPoint(...) end
+    BagWindow:Draw()
+    suite.check("a square that stays put is left alone", moves == 0, moves)
+    BagWindow.DrawAgain(square)
+    BagWindow:Draw()
+    suite.check("one coming back into view is placed again", moves == 1, moves)
+    square.SetPoint = realPoint
+    BagWindow:Hide()
+    BagWindow:SetOn(false)
+    EndFrame()
+end
+
 -- It opens full in a fight (a player's report, 2026-11-21: in combat the
 -- window opened empty, so no potion could be used from it). Its squares are
 -- laid out while it is closed, out of a fight, so they are in place.
@@ -457,7 +477,10 @@ do
     local function Unplace()
         for _, place in ipairs(ns.BagView.AllSlots()) do
             local square = BagWindow.SquareAt(place.bag, place.slot)
-            if square then square._point = nil end
+            if square then
+                square._point = nil
+                BagWindow.DrawAgain(square)
+            end
         end
     end
     local function Placed()

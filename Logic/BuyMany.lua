@@ -170,7 +170,7 @@ function BuyMany.Room(itemID, stack)
             family = Number(read) or Items.TableBagFamily(bag) or 0
         end
         if Takes(family, itemFamily) then
-            local slots = tonumber((Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag))) or 0
+            local slots = tonumber((Call(Items.NUM_SLOTS, bag))) or 0
             for slot = 1, slots do
                 local entry = ns.Bags.ReadSlot(bag, slot)
                 if not entry then

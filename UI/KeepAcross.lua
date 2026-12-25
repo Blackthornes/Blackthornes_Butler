@@ -51,7 +51,7 @@ function KeepAcrossUI.Find(text)
         local name = Items.NameFromLink(entry.link)
         if name and name:lower() == wanted then return entry.itemID end
     end
-    local found = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, text)
+    local found = Items.Call(ns.Items.INSTANT, text)
     found = tonumber(found)
     if found and found > 0 then return found end
     return nil

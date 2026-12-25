@@ -795,7 +795,7 @@ function Errands.BankBagIDs()
 end
 
 local function NumSlots(bag)
-    return tonumber(Items.Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag)) or 0
+    return tonumber(Items.Call(Items.NUM_SLOTS, bag)) or 0
 end
 
 --- The Bank group's carried slots: { bag, slot, itemID } in bag order.
@@ -892,7 +892,7 @@ function Errands:BankUpgrades()
             if entry and entry.link and not entry.locked and ns.Verdicts:Choice(entry.itemID) ~= "bank" then
                 local answer = ns.Sisters:Ask("equipment", entry)
                 if answer and answer.upgrade == "now" then
-                    local _, _, _, equipLoc = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, entry.itemID)
+                    local _, _, _, equipLoc = Items.Call(Items.INSTANT, entry.itemID)
                     local group = (type(equipLoc) == "string" and equipLoc ~= "") and equipLoc or entry.itemID
                     bySlot[group] = bySlot[group] or {}
                     -- An empty slot (no percent) beats any percent.

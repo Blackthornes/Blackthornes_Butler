@@ -7,9 +7,10 @@
 -- or answers something other than a table is simply not asked: its steps
 -- in Logic/Verdicts.lua are skipped and Butler judges as it did on its own.
 --
--- Answers are not kept here. Verdicts:Judge keeps its verdict per item
--- until Verdicts.version moves, which it does whenever the Butler window
--- opens, so each sister is asked about an item once per look.
+-- Verdicts:Judge keeps its verdict per item until Verdicts.version moves,
+-- which it does whenever the Butler window opens. Only Tradeskills' answers
+-- are kept here, for a moment (Sisters.SOON), so each sister is asked about
+-- an item once per look.
 
 local _, ns = ...
 
@@ -38,8 +39,81 @@ function Sisters.Butler(key)
     return butler
 end
 
+-- What Tradeskills said a moment ago. It weighs prices and queues for each
+-- answer, and one look asks several times for the same item: a rule, the
+-- next rule, a second copy, the bag window's marks. An answer is used again
+-- for SOON seconds, while the verdicts stand and as many are carried, and
+-- only for an item being judged (Verdicts:Judge gives its entry `judgeKey`).
+-- The values are weak, so nothing is held for longer than it is of use.
+Sisters.SOON = 1
+local soon, soonAt, soonVersion, soonForgot = nil, 0, nil, nil
+-- [the entry's key] = does a craft want it, for as long as the verdicts
+-- stand, as the verdicts themselves do.
+local wants, wantsVersion, wantsForgot = {}, nil, nil
+
+local function Wants()
+    local verdicts = ns.Verdicts
+    if wantsVersion ~= verdicts.version or wantsForgot ~= verdicts.forgot then
+        wants, wantsVersion, wantsForgot = {}, verdicts.version, verdicts.forgot
+    end
+    return wants
+end
+
+local function CraftWants(answer)
+    return (Sisters.Number(answer, "need") or 0) > 0 or (Sisters.Number(answer, "mailCount") or 0) > 0
+end
+
+local function Soon(entry)
+    local base = entry.judgeKey
+    local clock = base and rawget(_G, "GetTime")
+    if type(clock) ~= "function" or entry.judgeCount ~= ns.Bags:Carried(entry.itemID) then return nil end
+    local now, verdicts = clock(), ns.Verdicts
+    if not soon or now - soonAt > Sisters.SOON or now < soonAt
+        or soonVersion ~= verdicts.version or soonForgot ~= verdicts.forgot then
+        soon = setmetatable({}, { __mode = "v" })
+        soonAt, soonVersion, soonForgot = now, verdicts.version, verdicts.forgot
+    end
+    return soon, base
+end
+
+--- The verdict is not settled yet (Verdicts:Judge): ask afresh next time.
+function Sisters.AskAgain(entry)
+    if entry.judgeKey then wants[entry.judgeKey] = nil end
+    if soon and entry.judgeKey then
+        soon[entry.judgeKey], soon["craft|" .. entry.judgeKey] = nil, nil
+    end
+end
+
 --- What one sister says about a carried item (`entry` from Bags), or nil.
 function Sisters:Ask(key, entry)
+    if key == "ts" then
+        local kept, base = Soon(entry)
+        if kept then
+            local answer = kept[base]
+            if answer == nil then
+                answer = self:AskNow(key, entry) or false
+                kept[base] = answer
+                Wants()[base] = CraftWants(answer)
+            end
+            return answer or nil
+        end
+    end
+    return self:AskNow(key, entry)
+end
+
+--- Does a craft or craft order want this carried item? Known from the
+--- answer its verdict was made of, so nothing is asked twice.
+function Sisters:CraftWants(entry)
+    local base = entry.judgeKey
+    if base and entry.judgeCount == ns.Bags:Carried(entry.itemID) then
+        local known = Wants()[base]
+        if known ~= nil then return known end
+    end
+    return CraftWants(self:Ask("ts", entry))
+end
+
+--- The same, asked now whatever was said before.
+function Sisters:AskNow(key, entry)
     local butler = Sisters.Butler(key)
     if not butler then return nil end
     -- Tradeskills takes the link too once it says so (TAKES_LINK), so a
@@ -99,7 +173,21 @@ end
 --- The known craft that makes one of an item worth the most, from
 --- Tradeskills, or nil. `carried` is how many the bags hold. The answer is
 --- checked field by field: { recipeID, name, crafts, per, perItem, needs, others }.
-function Sisters:CraftFor(itemID, carried)
+--- With the `entry` being judged, an answer from a moment ago is used again.
+function Sisters:CraftFor(itemID, carried, entry)
+    local kept, base = nil, nil
+    if entry then kept, base = Soon(entry) end
+    if not kept then return self:CraftNow(itemID, carried) end
+    base = "craft|" .. base
+    local answer = kept[base]
+    if answer == nil then
+        answer = self:CraftNow(itemID, carried) or false
+        kept[base] = answer
+    end
+    return answer or nil
+end
+
+function Sisters:CraftNow(itemID, carried)
     local butler = Sisters.Butler("ts")
     if not (butler and type(butler.CraftFor) == "function") then return nil end
     local ok, answer = pcall(butler.CraftFor, butler, itemID, carried)

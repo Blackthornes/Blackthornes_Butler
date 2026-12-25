@@ -200,7 +200,7 @@ function Quests:Resolve(questID, name, onlyItem)
         local known = Items.NameFromLink(entry.link)
         if known and Lower(known) == wanted then return entry.itemID, nil end
     end
-    local itemID = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, name)
+    local itemID = Items.Call(Items.INSTANT, name)
     if type(itemID) == "number" then return itemID, nil end
     return nil
 end

@@ -380,9 +380,16 @@ function Verdicts:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
     local carried = entry.itemID and ns.Bags.Carried and ns.Bags:Carried(entry.itemID) or 0
     -- Soulbound too: a link doesn't say it, and a bound copy of gear can't
     -- be mailed or auctioned as an unbound one beside it can.
-    local key = (noAlt and "x|" or "") .. (pastKeep and "k|" or "") .. (pastWear and "w|" or "")
-        .. (pastDrop and "d|" or "") .. (entry.bound and "b|" or "")
-        .. tostring(entry.link or entry.itemID) .. "#" .. carried
+    -- The entry keeps this part of the key: a slot that changed is a new entry.
+    if entry.judgeCount ~= carried then
+        entry.judgeKey = tostring(entry.link or entry.itemID) .. "#" .. carried
+        entry.judgeCount = carried
+    end
+    local key = entry.judgeKey
+    if noAlt or pastKeep or pastWear or pastDrop or entry.bound then
+        key = (noAlt and "x|" or "") .. (pastKeep and "k|" or "") .. (pastWear and "w|" or "")
+            .. (pastDrop and "d|" or "") .. (entry.bound and "b|" or "") .. key
+    end
     -- With Full Stacks Only ticked a full stack and a short one of the same
     -- item can get different answers, so each is kept apart (a short stack
     -- judged after a full one was mailed with it, 2026-11-05).
@@ -404,7 +411,7 @@ function Verdicts:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
 
     local verdict, reason, unit, final, extra = self:Decide(entry, noAlt, pastKeep, pastWear, pastDrop)
     -- An answer that waits on the client loading the item is asked again.
-    if final then memo[key] = { verdict, reason, unit, extra, entry.itemID } end
+    if final then memo[key] = { verdict, reason, unit, extra, entry.itemID } else Sisters.AskAgain(entry) end
     return verdict, reason, unit, extra
 end
 
@@ -702,9 +709,9 @@ end
 -- judges the rest again past this rule.
 function STEPS.keepHere(self, c)
     if c.pastKeep or not ns.KeepHere then return nil end
-    local count, listName, across, shown = ns.KeepHere:Effective(c.itemID)
     local whole = ns.KeepHere:Whole(c.itemID)
     if not whole then return nil end
+    local count, listName, across, shown = ns.KeepHere:Effective(c.itemID)
     -- Pets' Food to Keep keeps its own number of this food: a smaller
     -- number here leaves it to Pets, so the copies past this one are not
     -- mailed as extra pet food (bug hunt 2026-12-15).
@@ -1359,7 +1366,7 @@ local function SetCopyPlaces(itemID)
     if Bags.stale or Bags.scanning or copyPlacesVersion ~= Bags.version or not copyPlaces then
         copyPlaces = {}
         for _, bag in ipairs(Bags.BagIDs()) do
-            local slots = tonumber((ns.Items.Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag))) or 0
+            local slots = tonumber((ns.Items.Call(ns.Items.NUM_SLOTS, bag))) or 0
             for slot = 1, slots do
                 local entry = Bags.ReadSlot(bag, slot)
                 local id = entry and tonumber(entry.itemID)
@@ -1463,9 +1470,8 @@ function Verdicts:Waiting(itemID, bag, slot)
         local entry = ns.Bags.ReadSlot(bag, slot)
         if not entry or entry.itemID ~= itemID then return nil end
         entry.quest = ns.Bags.ReadQuest(bag, slot, itemID)
-        local cache = self.groupCache
-        local known = cache and cache.slots and cache.slots[bag .. ":" .. slot]
-        if known and known.key == entry.key and known.verdict ~= "wait" then return nil end
+        local known = self:KeptRow(entry)
+        if known and known.verdict ~= "wait" then return nil end
         local verdict, reason, _, extra = self:Judge(entry)
         if verdict ~= "wait" then return nil end
         local wait = type(extra) == "table" and extra.wait or {}
@@ -1712,7 +1718,7 @@ local PAIRS = { INVTYPE_FINGER = true, INVTYPE_TRINKET = true }
 
 --- How many of an item an alt wears at once: 2 for rings and trinkets.
 function Verdicts.Wears(itemID)
-    local _, _, _, equipLoc = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+    local _, _, _, equipLoc = Items.Call(Items.INSTANT, itemID)
     return PAIRS[equipLoc] and 2 or 1
 end
 
@@ -1840,7 +1846,7 @@ function Verdicts:HeldForAlt(itemID, bag, slot)
     local ok, count, reason, to = pcall(function()
         itemID = tonumber(itemID)
         if not itemID or not bag or not slot then return nil end
-        local _, _, _, equipLoc = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+        local _, _, _, equipLoc = Items.Call(Items.INSTANT, itemID)
         if type(equipLoc) ~= "string" or equipLoc == "" then return nil end
         local entry = ns.Bags.ReadSlot(bag, slot)
         if not entry or entry.itemID ~= itemID then return nil end
@@ -2601,7 +2607,7 @@ end
 function Verdicts:CraftPays(entry, value)
     if not self:CraftPaysOn() or not entry.itemID then return nil end
     local carried = ns.Bags.Carried and ns.Bags:Carried(entry.itemID) or entry.count
-    local craft = Sisters:CraftFor(entry.itemID, carried)
+    local craft = Sisters:CraftFor(entry.itemID, carried, entry)
     if not craft then return nil end
     value = value or 0
     if craft.perItem <= value * Verdicts.CRAFT_MARGIN or craft.perItem <= value then return nil end
@@ -2634,6 +2640,9 @@ end
 -- Groups
 --------------------------------------------------------------------------------
 
+-- Room for 1,000 slots a bag and 1,000 bags in Groups' order.
+Verdicts.BAG_AT, Verdicts.UNBOUND_AT = 1000, 1000000
+
 --- The bags as groups, in Verdicts.ORDER: { verdict, label, rows, count,
 --- worth }, each row one item (stacks of the same link put together) with
 --- its slots. Kept until the bags or a verdict change.
@@ -2649,20 +2658,25 @@ function Verdicts:Groups()
     -- What was sent here to be broken and has left the bags since.
     if self:SettleSent() then self.version = self.version + 1 end
 
-    local byVerdict, rowsByKey = {}, {}
+    local byVerdict, boundRows, freeRows = {}, {}, {}
     for _, verdict in ipairs(self.ORDER) do
         byVerdict[verdict] = { verdict = verdict, label = self.LABELS[verdict], rows = {}, count = 0, worth = 0 }
+        boundRows[verdict], freeRows[verdict] = {}, {}
     end
 
-    local entries = {}
-    for _, entry in pairs(ns.Bags.slots) do entries[#entries + 1] = entry end
     -- Soulbound copies first, so the copy of an upgrade kept to wear is
-    -- one that can't be sold anyway.
-    table.sort(entries, function(a, b)
-        if (a.bound and true or false) ~= (b.bound and true or false) then return a.bound and true or false end
-        if a.bag ~= b.bag then return a.bag < b.bag end
-        return a.slot < b.slot
-    end)
+    -- one that can't be sold anyway; then bag by bag, slot by slot. Each
+    -- entry's place in that order is one number, quicker to sort than the
+    -- entries themselves.
+    local entries, bySlot, order, byOrder = {}, {}, {}, {}
+    for place, entry in pairs(ns.Bags.slots) do
+        bySlot[place] = entry
+        local at = (entry.bound and 0 or Verdicts.UNBOUND_AT) + entry.bag * Verdicts.BAG_AT + entry.slot
+        order[#order + 1] = at
+        byOrder[at] = entry
+    end
+    table.sort(order)
+    for i, at in ipairs(order) do entries[i] = byOrder[at] end
 
     -- Each item's slots, for what the player keeps on this character.
     local byItem = {}
@@ -2677,7 +2691,7 @@ function Verdicts:Groups()
 
     -- How many of each item have gone to each count so far (copies worn,
     -- an alt's share), by a key of the count's own.
-    local allotted, slotVerdicts, judged = {}, {}, {}
+    local allotted, judged = {}, {}
     for _, entry in ipairs(entries) do
         local verdict, reason, unit, extra = self:Judge(entry)
         -- What this copy is past, so far: its alt's share (`noAlt`), the
@@ -2772,12 +2786,11 @@ function Verdicts:Groups()
             if not again then break end
             verdict, reason, unit, extra = self:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
         end
-        slotVerdicts[entry.bag .. ":" .. entry.slot] = { key = entry.key, verdict = verdict }
-        judged[entry] = true
         -- Kept for a quest: its own group, first (the row is still Keep).
         local groupKey = (verdict == "keep" and extra and extra.quest) and "quest" or verdict
         local group = byVerdict[groupKey]
-        local key = groupKey .. "|" .. (entry.bound and "b|" or "") .. tostring(entry.link or entry.itemID)
+        local key = entry.link or entry.itemID
+        local rowsByKey = entry.bound and boundRows[groupKey] or freeRows[groupKey]
         -- A Mail row goes to one character: stacks of one item going to
         -- two (an alt's share, then the bank alt) are two rows, or Fill
         -- Mail sent the first name all of it, capped at its share
@@ -2794,22 +2807,28 @@ function Verdicts:Groups()
                 type = "item", verdict = verdict, reason = reason, unit = unit,
                 itemID = entry.itemID, link = entry.link, icon = entry.icon,
                 quality = entry.quality, bound = entry.bound,
-                mailTo = extra and extra.to, mailCount = extra and extra.count,
-                upgrade = extra and extra.upgrade or nil, heldFor = extra and extra.heldFor or nil,
-                forDisenchant = extra and extra.forDisenchant or nil,
-                bought = extra and extra.bought,
-                craft = extra and extra.craft, wait = extra and extra.wait,
-                -- A short tag for the one-line row; the full reason shows
-                -- under the row the mouse is on (UI/MainWindow.lua).
-                tag = extra and extra.tag,
                 name = Items:Name(entry.link, entry.itemID) or L.Format("item %s", tostring(entry.itemID)),
                 count = 0, slots = {},
             }
+            -- Set only when there is one: a table made with room for all of
+            -- these takes twice the memory, and most rows have none.
+            if extra then
+                row.mailTo, row.mailCount = extra.to, extra.count
+                row.upgrade, row.heldFor = extra.upgrade or nil, extra.heldFor or nil
+                row.forDisenchant, row.bought = extra.forDisenchant or nil, extra.bought
+                row.craft, row.wait = extra.craft, extra.wait
+                -- A short tag for the one-line row; the full reason shows
+                -- under the row the mouse is on (UI/MainWindow.lua).
+                row.tag = extra.tag
+            end
             rowsByKey[key] = row
             group.rows[#group.rows + 1] = row
         end
         row.count = row.count + entry.count
+        -- Slots in bag order, as the entries come (a row is all bound or all
+        -- not), so a sale goes through the bags as the player reads them.
         row.slots[#row.slots + 1] = entry
+        judged[entry] = row
         group.count = group.count + 1
     end
 
@@ -2821,12 +2840,6 @@ function Verdicts:Groups()
             -- the whole stack.
             row.worth = row.craft and row.craft.gain or (row.unit or 0) * row.count
             group.worth = group.worth + row.worth
-            -- Slots in bag order, so a sale goes through the bags as the
-            -- player reads them.
-            table.sort(row.slots, function(a, b)
-                if a.bag ~= b.bag then return a.bag < b.bag end
-                return a.slot < b.slot
-            end)
         end
         -- Bought to disenchant first, then most valuable, then by name.
         table.sort(group.rows, function(a, b)
@@ -2839,18 +2852,24 @@ function Verdicts:Groups()
     end
 
     self.groupCache = { bags = bagsVersion, verdicts = self.version, groups = groups,
-        slots = slotVerdicts }
+        slots = bySlot, rowOf = judged }
     if #splits > 0 and ns.KeepHere then ns.KeepHere:SplitSoon(splits) end
     return groups
+end
+
+--- The row a slot was last given (Groups), while it holds the same item.
+function Verdicts:KeptRow(entry)
+    local cache = self.groupCache
+    local known = cache and cache.slots[entry.bag .. ":" .. entry.slot]
+    return known and known.key == entry.key and cache.rowOf[known] or nil
 end
 
 --- The verdict a slot shows in the window: a copy past an alt's upgrade
 --- has its own (Groups). Asked again before a click acts on a slot.
 function Verdicts:VerdictOf(entry)
     self:Groups()
-    local cache = self.groupCache
-    local known = cache and cache.slots and cache.slots[entry.bag .. ":" .. entry.slot]
-    if known and known.key == entry.key then return known.verdict end
+    local row = self:KeptRow(entry)
+    if row then return row.verdict end
     return (self:Judge(entry))
 end
 

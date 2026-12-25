@@ -19,12 +19,26 @@ local COPPER_PER_GOLD = 100 * 100
 -- Client calls
 --------------------------------------------------------------------------------
 
+-- [path] = its names in order, so a path is taken apart once. What they
+-- lead to is looked up each time, as another addon may replace it.
+local pathParts = {}
+
+-- The calls asked for most, made once.
+Items.INSTANT = { "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }
+Items.NUM_SLOTS = { "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }
+
 --- The function at a dotted path ("C_Container.GetContainerItemInfo"), or nil.
 function Items.Resolve(path)
+    local parts = pathParts[path]
+    if not parts then
+        parts = {}
+        for part in path:gmatch("[^.]+") do parts[#parts + 1] = part end
+        pathParts[path] = parts
+    end
     local value = _G
-    for part in path:gmatch("[^.]+") do
+    for i = 1, #parts do
         if type(value) ~= "table" then return nil end
-        value = value[part]
+        value = value[parts[i]]
     end
     return type(value) == "function" and value or nil
 end
@@ -42,8 +56,8 @@ end
 --- Call the first of `paths` the client has, inside a pcall. Returns what it
 --- returned, or nothing when none is there or it raised.
 function Items.Call(paths, ...)
-    for _, path in ipairs(paths) do
-        local fn = Items.Resolve(path)
+    for i = 1, #paths do
+        local fn = Items.Resolve(paths[i])
         if fn then
             return Items.Answers(pcall(fn, ...))
         end
@@ -169,7 +183,7 @@ local QUEST_CLASS = 12
 
 --- The item's class ID, read from what the client always has (no loading).
 function Items.ClassID(itemID)
-    local _, _, _, _, _, classID = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+    local _, _, _, _, _, classID = Items.Call(Items.INSTANT, itemID)
     return tonumber(classID)
 end
 

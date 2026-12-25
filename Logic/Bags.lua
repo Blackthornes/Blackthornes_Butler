@@ -39,7 +39,7 @@ function Bags.BagIDs()
 end
 
 local function NumSlots(bag)
-    local count = Items.Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag)
+    local count = Items.Call(Items.NUM_SLOTS, bag)
     return tonumber(count) or 0
 end
 
