@@ -5067,6 +5067,9 @@ The owner picked all of these from mockups.
 - `Jobs:Lines` asks for the spells to train now only
   (`Jobs:TrainingLines(true)`); the other characters are looked up once a
   draw, for Later.
+- `Logic/ClassTraining.lua` (the same in Equipment) keeps another
+  character's realm and side for the session once both are known
+  (`keptSides`). A missing or half answer is asked for again.
 - `Restock:AsksHere` reads everyone's counts only when there is an ask.
 - `Data/QuestItems.lua` and all of `Data/ClassSpells.lua` are text read when
   asked for, written by their `tools/` scripts.
