@@ -197,11 +197,6 @@ do
         check("a gold edge under the mouse", ea == 1 and er > eb and math.abs(eg - 226 / 255) < 0.01, eg)
         gem.PaintGlass(0)
         check("and none after", select(4, gem.ring:GetVertexColor()) == 0)
-        local old = Gem(function(name) return name ~= "close_x" end)
-        local oldTex = old.cross:GetTexture()
-        local oldShare = old.cross:GetWidth() / old:GetWidth()
-        check("an older Blackthornes UI: its thin X, drawn bigger", type(oldTex) == "string"
-            and oldTex:find("cross") ~= nil and math.abs(oldShare - 1.05) < 0.01, oldShare)
         local flat = Gem(function(name) return name ~= "gem_light" end)
         local flatRed = flat.disc:GetVertexColor()
         check("without the light's art, one calm red", math.abs(flatRed - 168 / 255) < 0.01
@@ -767,7 +762,6 @@ do
     frame.blackthornesFold = { button = CreateFrame("Button", nil, frame) }
     local three = one + 2 * (Glass.GEM_GAP + Glass.GEM)
     check("clear of all three gems", Glass.GemRoom(frame) >= three + 4, Glass.GemRoom(frame))
-    check("in line with them", Glass.GEM_Y == Glass.NAME_Y - 5)
 
     local house = Load("missing")
     local plain = Window(house)

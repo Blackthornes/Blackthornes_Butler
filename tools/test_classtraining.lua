@@ -115,7 +115,7 @@ ids = ReadyIds()
 suite.check("a spell skipped in Equipment leaves the list", not table.concat(ids, ","):find("3")
     and #plan.skipped == 1, table.concat(ids, ","))
 suite.check("and the cost the gold goal counts", plan.cost < cost or plan.unknown < 3, plan.cost .. " " .. cost)
-CT:SetSkipped(3, false)
+CT:SetLineSkipped(3, false)
 _G.BlackthornesEquipment = nil
 suite.check("brought back here, it is ready again", CT:IsSkipped(3) == false and #CT:Plan().skipped == 0)
 
