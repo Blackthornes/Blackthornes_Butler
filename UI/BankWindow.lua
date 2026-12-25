@@ -65,7 +65,7 @@ local function InCombat()
 end
 
 local function NumSlots(bag)
-    return tonumber(ns.Items.Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag)) or 0
+    return tonumber(ns.Items.Call(ns.Items.NUM_SLOTS, bag)) or 0
 end
 
 --- Its own box, "Butler Bank:" under BAGS, off unless ticked (saved

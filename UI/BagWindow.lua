@@ -1360,6 +1360,11 @@ end
 -- as they are. A square that comes back into view is drawn in full.
 local drawn = {}
 
+-- Where each bag square was last put: { size, x, y }. Nothing else moves
+-- them, and most stay put when an item comes in, so the game is asked to
+-- lay out only the ones that move.
+local placed = {}
+
 --- How a square looks: the item, its count and colour, its mark, item
 --- level, the new glow and whether the search or chip leaves it dim.
 function BagWindow:Paint(button, entry, search)
@@ -1424,9 +1429,9 @@ function BagWindow:Paint(button, entry, search)
     button:SetAlpha(lit and 1 or 0.25)
 end
 
---- Draw this square in full next time.
+--- Draw this square, and put it in its place, in full next time.
 function BagWindow.DrawAgain(button)
-    drawn[button] = nil
+    drawn[button], placed[button] = nil, nil
 end
 
 --------------------------------------------------------------------------------
@@ -1653,6 +1658,20 @@ function BagWindow:PlaceDisenchant(heading)
     button:Show()
 end
 
+local function PlaceSquare(button, size, x, y)
+    local was = placed[button]
+    if was and was[1] == size and was[2] == x and was[3] == y then return end
+    button:SetSize(size, size)
+    BagWindow.FitSquare(button, size)
+    button:ClearAllPoints()
+    button:SetPoint("TOPLEFT", BagWindow.content, "TOPLEFT", x, -y)
+    if was then
+        was[1], was[2], was[3] = size, x, y
+    else
+        placed[button] = { size, x, y }
+    end
+end
+
 function BagWindow:DrawBags(width, search)
     local size = ns.BagView:Pixels()
     local columns = Columns(width, size)
@@ -1736,10 +1755,7 @@ function BagWindow:DrawBags(width, search)
             local key = place.bag .. ":" .. place.slot
             local button = buttons[key]
             if button then
-                button:SetSize(size, size)
-                BagWindow.FitSquare(button, size)
-                button:ClearAllPoints()
-                button:SetPoint("TOPLEFT", self.content, "TOPLEFT", column * (size + GAP), -y)
+                PlaceSquare(button, size, column * (size + GAP), y)
                 self:Paint(button, place.entry, search)
                 button:Show()
                 used[key] = true

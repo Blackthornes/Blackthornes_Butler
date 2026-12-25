@@ -82,10 +82,13 @@ end
 -- The list
 --------------------------------------------------------------------------------
 
+-- Only ever read: what is given when there is no list.
+local NONE = {}
+
 local function All(make)
-    if not ns.db then return {} end
+    if not ns.db then return make and {} or NONE end
     if type(ns.db.restock) ~= "table" then
-        if not make then return {} end
+        if not make then return NONE end
         ns.db.restock = {}
     end
     return ns.db.restock
@@ -114,8 +117,9 @@ local function Copy(lines)
     return copy
 end
 
---- The character playing's lines, { { item, keep } }, in the order added.
-function Restock:MyLines()
+--- The character playing's saved lines as they stand, good or not: only
+--- to read, never to change.
+local function SavedLines()
     local guid = ns.KeepHere.PlayerGUID()
     local lines
     if guid then
@@ -124,8 +128,13 @@ function Restock:MyLines()
     else
         lines = ns.charDB and ns.charDB.restock
     end
+    return type(lines) == "table" and lines or NONE
+end
+
+--- The character playing's lines, { { item, keep } }, in the order added.
+function Restock:MyLines()
     local list = {}
-    for _, line in ipairs(type(lines) == "table" and lines or {}) do
+    for _, line in ipairs(SavedLines()) do
         if Valid(line) then list[#list + 1] = line end
     end
     return list
@@ -220,7 +229,7 @@ function Restock.KindOf(itemID)
     if not itemID then return nil end
     local known = kindOf[itemID]
     if known ~= nil then return known or nil end
-    local _, _, _, _, _, classID, subclassID = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+    local _, _, _, _, _, classID, subclassID = Items.Call(Items.INSTANT, itemID)
     if Number(classID) ~= CONSUMABLE or Number(subclassID) ~= FOOD_AND_DRINK then
         kindOf[itemID] = false
         return nil
@@ -303,11 +312,11 @@ end
 function Restock:Keep(itemID)
     if not itemID then return nil end
     local best
-    for _, line in ipairs(self:MyLines()) do
-        local keep = Clean(line.keep)
-        local counts = line.item == itemID
-            or (Restock.IsKind(line.item) and Restock.Fits(line.item, itemID))
-        if counts and keep > 0 and (not best or keep > best) then best = keep end
+    for _, line in ipairs(SavedLines()) do
+        local keep = Valid(line) and Clean(line.keep) or 0
+        local counts = keep > 0 and (line.item == itemID
+            or (Restock.IsKind(line.item) and Restock.Fits(line.item, itemID)))
+        if counts and (not best or keep > best) then best = keep end
     end
     return best
 end
@@ -661,6 +670,8 @@ end
 --- (two asks took a giver below its keep, 2026-12-07).
 function Restock:AsksHere()
     local list = {}
+    -- No asks, nothing to read everyone's counts for.
+    if #Asks() == 0 then return list end
     local short = {}
     for _, entry in ipairs(ns.KeepAcross and ns.KeepAcross:Characters() or {}) do
         short[entry.key] = entry.short or entry.name

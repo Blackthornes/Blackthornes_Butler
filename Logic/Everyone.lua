@@ -264,7 +264,7 @@ function Everyone.Info(itemID)
         return nil
     end
     if type(icon) ~= "number" and type(icon) ~= "string" then
-        local _, _, _, _, instant = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+        local _, _, _, _, instant = Items.Call(Items.INSTANT, itemID)
         icon = instant
     end
     known = { name = name, lower = name:lower(), quality = tonumber(quality) or 1, icon = icon }

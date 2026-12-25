@@ -424,7 +424,7 @@ function BankAlt.KindOf(entry)
     local itemID = entry and entry.itemID
     if not itemID then return nil end
     local _, _, _, _, _, classID, subclassID =
-        Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+        Items.Call(Items.INSTANT, itemID)
     classID, subclassID = tonumber(classID), tonumber(subclassID)
     if classID == TRADE_GOODS then
         return KIND_BY_SUB[subclassID] or "tradegoods"

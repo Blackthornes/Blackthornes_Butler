@@ -5044,6 +5044,32 @@ The owner picked all of these from mockups.
   the game's square functions, not 400; a bag event that changed nothing
   0.32 ms, now 0.20, and 73 KB of throwaway memory, not 160.
 
+## Fewer asks and lighter reads (2026-12-25)
+
+- Tradeskills weighs prices and queues for each `Butler:Advise` and
+  `CraftFor`, and that is most of the time a Butler window takes to open.
+  `Sisters:Ask("ts", entry)` and `Sisters:CraftFor(id, carried, entry)` use
+  an answer again for `Sisters.SOON` (1 second), while `Verdicts.version`
+  and `forgot` stand and as many are carried. Only an entry
+  `Verdicts:Judge` has given a `judgeKey` gets this; anything else is asked
+  plainly. A verdict still waiting on the client drops its answer
+  (`AskAgain`).
+- `Sisters:CraftWants(entry)` is all the bag window's marks need from
+  Tradeskills. It is remembered from the verdict's own answer for as long as
+  the verdicts stand.
+- An entry in `Bags.slots` never changes; a slot that changed gets a new
+  one. So `judgeKey`, `judgeCount` and `marksKey` are kept on it.
+- `Verdicts:Groups` sorts numbers, not entries, and `groupCache.rowOf` holds
+  each entry's row (`Verdicts:KeptRow`).
+- `BagWindow` puts a square in place only when its size or spot changes
+  (`placed`, forgotten by `DrawAgain` with `drawn`).
+- `Restock:AsksHere` reads everyone's counts only when there is an ask.
+- `Data/QuestItems.lua` and all of `Data/ClassSpells.lua` are text read when
+  asked for, written by their `tools/` scripts.
+- `Items.INSTANT` and `Items.NUM_SLOTS` are the call lists asked for most.
+  A list written inside a call that runs for every item is thrown away each
+  time.
+
 ## Mail Upgrades Within (2026-12-23)
 
 A player asked: a level 30 piece was mailed to a level 5 alt. Settings has

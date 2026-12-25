@@ -151,7 +151,7 @@ local BIND_ON_PICKUP = 1
 --- Is this common armor or a common weapon? A quality not loaded yet passes:
 --- the rule asks again with the bag's own answer.
 function Drops.IsCommonGear(itemID)
-    local _, _, _, equipLoc, _, classID = Items.Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+    local _, _, _, equipLoc, _, classID = Items.Call(Items.INSTANT, itemID)
     classID = tonumber(classID)
     if classID ~= WEAPON and classID ~= ARMOR then return false end
     if type(equipLoc) ~= "string" or NOT_GEAR[equipLoc] then return false end

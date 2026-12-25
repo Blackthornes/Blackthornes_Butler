@@ -36,10 +36,13 @@ local function Clean(count)
     return math.max(0, math.min(MostCount(), count))
 end
 
+-- Only ever read: what is given when nothing is set.
+local NONE = {}
+
 local function All(make)
-    if not ns.db then return {} end
+    if not ns.db then return make and {} or NONE end
     if type(ns.db.keepAcross) ~= "table" then
-        if not make then return {} end
+        if not make then return NONE end
         ns.db.keepAcross = {}
     end
     return ns.db.keepAcross

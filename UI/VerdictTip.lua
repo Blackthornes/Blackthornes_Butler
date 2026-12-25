@@ -109,14 +109,7 @@ end
 local function KeptRow(entry)
     local cache = ns.Verdicts.groupCache
     if not (cache and cache.bags == ns.Bags.version and cache.verdicts == ns.Verdicts.version) then return nil end
-    for _, group in ipairs(cache.groups or {}) do
-        for _, row in ipairs(group.rows or {}) do
-            for _, slot in ipairs(row.slots or {}) do
-                if slot == entry then return row end
-            end
-        end
-    end
-    return nil
+    return cache.rowOf[entry]
 end
 
 --- The line for a carried item: left ("Butler: Mail to Bob Stone"),

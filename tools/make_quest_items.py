@@ -28,6 +28,9 @@ OBJECTIVES = os.path.join(HERE, "forever_quest_objectives.json")
 # ItemSparse's Bonding: 0 none, 1 on pickup, 2 on equip, 3 on use, 4 quest.
 TRADEABLE = {0, 2, 3}
 
+# Quest IDs to a line of the packed data.
+BLOCK = 256
+
 
 def number(text):
     try:
@@ -66,9 +69,12 @@ def read_quests(path):
 def read_shipped(path):
     """{ questID: [itemID, ...] } from the Data/QuestItems.lua shipped now."""
     with open(path, encoding="utf-8") as handle:
-        text = handle.read().split("ns.QUEST_ITEMS = {", 1)[1]
-    return {int(quest): [int(i) for i in ids.split(",") if i.strip()]
-            for quest, ids in re.findall(r"\[(\d+)\]=\{([^}]*)\}", text)}
+        text = handle.read()
+    quests = {}
+    for block, rows in re.findall(r'^    \[(\d+)\]="([^"]*)",$', text, re.M):
+        for place, ids in re.findall(r"(\d+)=([\d,]+)", rows):
+            quests[int(block) * BLOCK + int(place)] = [int(i) for i in ids.split(",")]
+    return quests
 
 
 def read_objectives(path):
@@ -129,14 +135,40 @@ def main(argv):
         "",
         "local _, ns = ...",
         "",
-        "ns.QUEST_ITEMS = {",
+        "-- Kept as text, %d quests to a line, \"place in the line=items\", and a line" % BLOCK,
+        "-- is read the first time one of its quests is asked for: as a table all of it",
+        "-- took many times the memory. So look a quest up, QUEST_ITEMS[questID];",
+        "-- pairs() finds nothing.",
+        "local BLOCKS = {",
     ]
-    keys = sorted(kept)
-    for start in range(0, len(keys), 6):
-        part = keys[start:start + 6]
-        lines.append("    " + " ".join(
-            "[%d]={%s}," % (key, ",".join(str(i) for i in kept[key])) for key in part))
-    lines.append("}")
+    blocks = {}
+    for quest in sorted(kept):
+        row = "%d=%s" % (quest % BLOCK, ",".join(str(i) for i in kept[quest]))
+        blocks.setdefault(quest // BLOCK, []).append(row)
+    for block in sorted(blocks):
+        lines.append('    [%d]="%s",' % (block, " ".join(blocks[block])))
+    lines += [
+        "}",
+        "",
+        "local read = {}",
+        "ns.QUEST_ITEMS = setmetatable({}, { __index = function(_, questID)",
+        '    if type(questID) ~= "number" then return nil end',
+        "    local block = math.floor(questID / %d)" % BLOCK,
+        "    local quests = read[block]",
+        "    if not quests then",
+        "        local text = BLOCKS[block]",
+        "        if not text then return nil end",
+        "        quests = {}",
+        '        for place, items in text:gmatch("(%d+)=([%d,]+)") do',
+        "            local list = {}",
+        '            for itemID in items:gmatch("%d+") do list[#list + 1] = tonumber(itemID) end',
+        "            quests[tonumber(place)] = list",
+        "        end",
+        "        read[block], BLOCKS[block] = quests, nil",
+        "    end",
+        "    return quests[questID %% %d]" % BLOCK,
+        "end })",
+    ]
     with open(OUT, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(lines) + "\n")
     print("%d quests, %d items" % (len(kept), len({i for ids in kept.values() for i in ids})))

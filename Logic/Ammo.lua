@@ -118,7 +118,7 @@ local function Level()
 end
 
 local function ClassOf(itemID)
-    local _, _, _, _, _, classID, subclassID = Call({ "C_Item.GetItemInfoInstant", "GetItemInfoInstant" }, itemID)
+    local _, _, _, _, _, classID, subclassID = Call(Items.INSTANT, itemID)
     return tonumber(classID), tonumber(subclassID)
 end
 
@@ -179,7 +179,7 @@ end
 --- How many of `itemID` fit in the ammo bag: its empty slots and the room
 --- left in its stacks of the same ammo. Read live (a quiver is a few slots).
 function Ammo.Room(bag, itemID, stack)
-    local slots = tonumber((Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag))) or 0
+    local slots = tonumber((Call(Items.NUM_SLOTS, bag))) or 0
     local room = 0
     for slot = 1, slots do
         local entry = ns.Bags.ReadSlot(bag, slot)

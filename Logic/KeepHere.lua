@@ -145,12 +145,16 @@ local function Text(value)
     return nil
 end
 
+local UNIT_GUID, UNIT_NAME = { "UnitGUID" }, { "UnitName" }
+
+local function IsPlayerGUID(guid)
+    return type(guid) == "string" and guid:find("^Player%-") ~= nil
+end
+
 --- The character playing's GUID, or nil when the client won't give it.
 function KeepHere.PlayerGUID()
-    local guid = Items.Call({ "UnitGUID" }, "player")
-    local ok, isPlayer = pcall(function()
-        return type(guid) == "string" and guid:find("^Player%-") ~= nil
-    end)
+    local guid = Items.Call(UNIT_GUID, "player")
+    local ok, isPlayer = pcall(IsPlayerGUID, guid)
     if ok and isPlayer then return guid end
     return nil
 end
@@ -160,7 +164,7 @@ end
 function KeepHere.PlayingName()
     local name = ns.Errands and ns.Errands.PlayingName and ns.Errands:PlayingName()
     if Text(name) then return name end
-    local ok, first = pcall(Items.Call, { "UnitName" }, "player")
+    local ok, first = pcall(Items.Call, UNIT_NAME, "player")
     return ok and Text(first) or nil
 end
 
@@ -470,7 +474,7 @@ function KeepHere:FreeSlot()
         if bag <= last then
             local _, family = Items.Call({ "C_Container.GetContainerNumFreeSlots", "GetContainerNumFreeSlots" }, bag)
             if family == nil or family == 0 then
-                local slots = tonumber(Items.Call({ "C_Container.GetContainerNumSlots", "GetContainerNumSlots" }, bag)) or 0
+                local slots = tonumber(Items.Call(Items.NUM_SLOTS, bag)) or 0
                 for slot = 1, slots do
                     if not ns.Bags.ReadSlot(bag, slot) then return bag, slot end
                 end
