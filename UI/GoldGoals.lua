@@ -20,17 +20,12 @@ local Theme = ns.Theme
 local Items = ns.Items
 
 local HEAD = 22
-local SEGMENTS = 12
 local GOAL_ROW = 40
 local CHARACTER_ROW = 30
 
 -- What glass adds to a goal row and to the panel's foot.
 GoalsUI.GLASS_EXTRA = 4
 
---- True while the glass look is drawn (UI/ButlerGlass.lua).
-function GoalsUI.Glass()
-    return ns.ButlerGlass ~= nil and ns.ButlerGlass.On()
-end
 -- The goals scroll once they would make the window taller than the screen.
 -- A number, or nil (a frame can answer nothing).
 local function Num(v)
@@ -134,7 +129,6 @@ function GoalsUI.SetSegments(holder, goals)
             part:Hide()
         end
     end
-    holder.goals = goals
 end
 
 --- A dark glass row, `index` deciding its band.
@@ -158,10 +152,8 @@ local function CreateRow(parent, height)
     row:SetScript("OnEnter", function(self)
         self.hover:Show()
         self.edge:Show()
-        if GameTooltip then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GoalsUI:Enter(self)
-        end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GoalsUI:Enter(self)
     end)
     row:SetScript("OnClick", function(self) GoalsUI:Click(self) end)
     row:SetScript("OnLeave", function(self)
@@ -192,7 +184,6 @@ function GoalsUI:Build(window)
     head:SetHeight(HEAD)
     head:SetScript("OnClick", function() GoalsUI:ToggleFold() end)
     head:SetScript("OnEnter", function(self)
-        if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GoalsUI:EnterHead()
     end)
@@ -207,7 +198,6 @@ function GoalsUI:Build(window)
     if not mark then head.fold:SetWidth(14) end
     head.title = Theme.CreateLabel(head, "small", "accent")
     head.title:SetPoint("LEFT", 20, 0)
-    head.title:SetText(L["GOLD GOALS"])
     head.purse = Theme.CreateLabel(head, "small", "text", "RIGHT")
     head.purse:SetPoint("RIGHT", -2, 0)
     head.purse:SetPoint("LEFT", head.title, "RIGHT", 12, 0)
@@ -225,21 +215,17 @@ function GoalsUI:Build(window)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(10, 10)
     scroll:SetScrollChild(content)
-    if scroll.SetScript then
-        scroll:SetScript("OnSizeChanged", function(_, width)
-            if width and width > 0 then content:SetWidth(width) end
-        end)
-    end
+    scroll:SetScript("OnSizeChanged", function(_, width)
+        if width and width > 0 then content:SetWidth(width) end
+    end)
     self.scroll, self.content = scroll, content
 
-    local bar = ns.Widgets and ns.Widgets.CreateScrollbar and ns.Widgets.CreateScrollbar(panel, "metal")
-    if bar then
-        bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, -TOP)
-        bar:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -4, 6)
-        bar.onValueChanged = function(value) scroll:SetVerticalScroll(value) end
-        bar:Hide()
-        self.bar = bar
-    end
+    local bar = ns.Widgets.CreateScrollbar(panel, "metal")
+    bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, -TOP)
+    bar:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -4, 6)
+    bar.onValueChanged = function(value) scroll:SetVerticalScroll(value) end
+    bar:Hide()
+    self.bar = bar
     panel:EnableMouseWheel(true)
     panel:SetScript("OnMouseWheel", function(_, delta) GoalsUI:ScrollBy(-delta * SCROLL_STEP) end)
 
@@ -268,16 +254,11 @@ function GoalsUI:SizeScroll()
     local now = math.min(Num(self.scroll:GetVerticalScroll()) or 0, most)
     self.scroll:SetVerticalScroll(now)
     self.scroll:SetPoint("BOTTOMRIGHT", most > 0 and -16 or -6, 6)
-    local bar = self.bar
-    if bar then
-        bar:SetMinMaxValues(0, most)
-        bar:SetValue(now)
-        if bar.SizeThumb then
-            local view = self.viewHeight or 0
-            bar:SizeThumb(view, math.max(view, self.contentHeight or 0))
-        end
-        bar:SetShown(most > 0)
-    end
+    local bar, view = self.bar, self.viewHeight or 0
+    bar:SetMinMaxValues(0, most)
+    bar:SetValue(now)
+    bar:SizeThumb(view, math.max(view, self.contentHeight or 0))
+    bar:SetShown(most > 0)
 end
 
 function GoalsUI:GoalRow(index)
@@ -319,7 +300,6 @@ end
 function GoalsUI:ToggleFold()
     local folded = ns.UI:Folded()
     folded.goldGoals = not (folded.goldGoals == true)
-    self.drawnKey = nil
     if ns.UI then ns.UI:Refresh(true) end
 end
 
@@ -371,7 +351,6 @@ function GoalsUI:Draw(view, maxHeight)
         local shown = math.min(#everyone, self.MOST_CHARACTERS)
         for index = 1, shown do rows[index] = everyone[index] end
         self.more = #everyone - shown
-        self.head.title:SetText(L["GOLD GOALS"])
         self.head.purse:SetText(#everyone == 1 and L["1 character"] or L.Format("%d characters", #everyone))
         self.result = GG:Goals()
         GoalsUI.SetSegments(self.segments, self.result.goals)
@@ -384,7 +363,6 @@ function GoalsUI:Draw(view, maxHeight)
             return 0
         end
         for index, goal in ipairs(result.goals) do rows[index] = goal end
-        self.head.title:SetText(L["GOLD GOALS"])
         local purse = L.Format("purse %s", Money(result.purse))
         if (result.aside or 0) > 0 then
             purse = L.Format("purse %s, %s set aside", Money(result.purse), Money(result.aside))
@@ -393,7 +371,7 @@ function GoalsUI:Draw(view, maxHeight)
         GoalsUI.SetSegments(self.segments, result.goals)
         -- In glass a goal row is a few units taller, so the line under its
         -- bar keeps clear of the row's bottom edge.
-        height = GOAL_ROW + (GoalsUI.Glass() and GoalsUI.GLASS_EXTRA or 0)
+        height = GOAL_ROW + (ns.ButlerGlass.On() and GoalsUI.GLASS_EXTRA or 0)
     end
     if rawget(self.head.fold, "SetFolded") then
         self.head.fold:SetFolded(folded)
@@ -401,12 +379,9 @@ function GoalsUI:Draw(view, maxHeight)
         self.head.fold:SetText(folded and "+" or "-")
     end
     -- In glass the heading is Title Case one size up.
-    local glass = GoalsUI.Glass()
-    if glass then
-        local Look = ns.ButlerGlass
-        Look.HeadingSize(self.head.title)
-        self.head.title:SetText(L["Gold Goals"])
-    end
+    local glass = ns.ButlerGlass.On()
+    if glass then ns.ButlerGlass.HeadingSize(self.head.title) end
+    self.head.title:SetText(glass and L["Gold Goals"] or L["GOLD GOALS"])
 
     local count = folded and 0 or #rows
     for index, row in ipairs(self.rows) do

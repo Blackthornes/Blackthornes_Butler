@@ -49,9 +49,7 @@ local BUTTON_HEIGHT = 24
 -- Between it and the buttons to its right.
 local GAP = 6
 
-local function InCombat()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
-end
+local InCombat = ns.InCombat
 
 --- The spell's name in the client's language, so the button casts it by
 --- name and a Forever spell ID that differs from Classic's still works.
@@ -61,37 +59,7 @@ function Disenchanting:SpellName()
         local ok, name = pcall(spell.GetSpellName, self.SPELL)
         if ok and type(name) == "string" and name ~= "" then return name end
     end
-    local info = rawget(_G, "GetSpellInfo")
-    if type(info) == "function" then
-        local ok, name = pcall(info, self.SPELL)
-        if ok and type(name) == "string" and name ~= "" then return name end
-    end
     return self.SPELL
-end
-
---- Does the character playing know Disenchant? nil when the client won't say.
---- Any check saying yes is a yes, as Tradeskills asks (its
---- Disenchanter:Knows): on Forever IsPlayerSpell can say no for a spell
---- the spellbook knows, which hid the button while Tradeskills, and so
---- the Disenchant group, said this character can break the items.
-function Disenchanting:Knows()
-    local asked = false
-    for _, name in ipairs({ "IsPlayerSpell", "IsSpellKnown" }) do
-        local fn = rawget(_G, name)
-        if type(fn) == "function" then
-            asked = true
-            local ok, known = pcall(fn, self.SPELL)
-            if ok and known == true then return true end
-        end
-    end
-    local book = rawget(_G, "C_SpellBook")
-    if type(book) == "table" and type(book.IsSpellKnown) == "function" then
-        asked = true
-        local ok, known = pcall(book.IsSpellKnown, self.SPELL)
-        if ok and known == true then return true end
-    end
-    if asked then return false end
-    return nil
 end
 
 --------------------------------------------------------------------------------
@@ -119,11 +87,7 @@ end
 
 --- Is this slot still the item, unlocked and judged Disenchant?
 local function StillDisenchant(item)
-    if not Bags.Holds(item.bag, item.slot, item.itemID) then return false end
-    local entry = Bags.ReadSlot(item.bag, item.slot)
-    if not entry then return false end
-    entry.quest = Bags.ReadQuest(item.bag, item.slot, item.itemID)
-    return ns.Verdicts:VerdictOf(entry) == "disenchant"
+    return ns.Selling.Still(item, "disenchant")
 end
 
 --- The next item to disenchant that the bags still hold, or nil.
@@ -298,11 +262,11 @@ function Disenchanting:ProbeText()
     local _, _, total = self:Words()
     local button = self.button
     local ui = ns.UI
-    return ("name %s, IsPlayerSpell %s, IsSpellKnown %s, C_SpellBook %s, knows %s, items %d, "
+    return ("name %s, IsPlayerSpell %s, IsSpellKnown %s, C_SpellBook %s, items %d, "
         .. "window %s, view %s, fighting %s, on its line %s, button %s"):format(
         tostring(self:SpellName()),
         Ask(rawget(_G, "IsPlayerSpell"), self.SPELL), Ask(rawget(_G, "IsSpellKnown"), self.SPELL),
-        Ask(type(book) == "table" and book.IsSpellKnown, self.SPELL), tostring(self:Knows()), total,
+        Ask(type(book) == "table" and book.IsSpellKnown, self.SPELL), total,
         tostring(ui and ui.frame and ui:IsShown() or false), tostring(ui and ui.view),
         tostring(self.fighting or false), tostring(ui and ui.HeaderRow and ui:HeaderRow("disenchant") ~= nil),
         button and (button:IsShown() and "shown" or "hidden") or "not made")

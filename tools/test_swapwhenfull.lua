@@ -22,6 +22,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("swapwhenfull")
 
 local ns = env.Load()
+_G.GetTime = _G.GetTime or function() return 0 end
 local fake = env.FakeBags({
     { bag = 0, slot = 1, id = 701, name = "Broken Fang", quality = 0, price = 12, count = 3 },
     { bag = 0, slot = 2, id = 702, name = "Ruined Pelt", quality = 0, price = 5 },

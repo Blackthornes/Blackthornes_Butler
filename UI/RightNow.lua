@@ -31,19 +31,6 @@ function RightNow:IsOn()
     return ns.db ~= nil and ns.db.rightNow == true
 end
 
-local function Plural(count, one, many)
-    return L.Format("%d %s", count, count == 1 and one or many)
-end
-
-local function Names(rows, most)
-    local names = {}
-    for index, row in ipairs(rows) do
-        if index > most then break end
-        names[#names + 1] = row
-    end
-    return table.concat(names, ", ")
-end
-
 --- The steps, lit ones first, at most RightNow.MOST:
 --- { type = "now", lit, title, detail, dock, mailTo, action = { label, run } }.
 function RightNow:Steps()
@@ -96,7 +83,7 @@ function RightNow:Steps()
         for _, item in ipairs(recipient.items) do
             names[#names + 1] = ns.Jobs and ns.Jobs.ItemName(item.itemID, "") or tostring(item.itemID)
         end
-        local detail = Names(names, 3)
+        local detail = table.concat(names, ", ", 1, math.min(#names, 3))
         if atMailbox then
             if not (errands.filled and errands.filled[recipient.to]) then
                 Add({ key = "mail:" .. recipient.to, lit = true, mailTo = recipient.to,
@@ -104,7 +91,7 @@ function RightNow:Steps()
             end
         else
             Add({ key = "mail:" .. recipient.to, lit = false,
-                title = L.Format("Mail %s to %s", Plural(#recipient.items, L["stack"], L["stacks"]), recipient.to),
+                title = L.Format("Mail %s to %s", ns.UI.Plural(#recipient.items, L["stack"], L["stacks"]), recipient.to),
                 detail = L["Next time you are at a mailbox."] })
             break
         end

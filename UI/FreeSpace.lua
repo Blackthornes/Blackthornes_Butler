@@ -42,10 +42,7 @@ FreeSpace.COLORS = {
 }
 
 local function Call(name, ...)
-    local container = _G.C_Container
-    local fn = container and container[name] or _G[name]
-    if type(fn) ~= "function" then return nil end
-    return ns.Items.Answers(pcall(fn, ...))
+    return ns.Items.Call({ "C_Container." .. name, name }, ...)
 end
 
 -- A client number as a plain one: a secret value (instances) or anything
@@ -174,9 +171,7 @@ function FreeSpace:Attach()
     local frame = CreateFrame("Frame", nil, button)
     frame:SetAllPoints(button)
     frame:EnableMouse(false)
-    if frame.SetFrameLevel and button.GetFrameLevel then
-        pcall(function() frame:SetFrameLevel(button:GetFrameLevel() + 5) end)
-    end
+    pcall(function() frame:SetFrameLevel(button:GetFrameLevel() + 5) end)
 
     -- The game's stack count font, so it reads like the counts beside it.
     local made, text = pcall(frame.CreateFontString, frame, nil, "OVERLAY", "NumberFontNormal")

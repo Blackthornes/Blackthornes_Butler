@@ -3,8 +3,7 @@
 -- UI/GlassLook.lua does the frame, the gems, the buttons and the tabs.
 -- Here: group headings in Title Case one size up with a gold chevron, the
 -- 1 px edge inside every bag and bank square, the Bags filter buttons as
--- Bronze Plate, the size grip inside the window's corner, and the glass
--- body on the pieces out in the world (the step box and the arrow's pill).
+-- Bronze Plate and the size grip inside the window's corner.
 --
 -- Every function does nothing unless glass is drawn (Glass.On()), so the
 -- house frame and the game's style look exactly as before.
@@ -18,34 +17,13 @@ ns.ButlerGlass = ButlerGlass
 ButlerGlass.GRIP_IN = 4
 
 --- True while the glass look is drawn.
-function ButlerGlass.On()
-    local Glass = ns.GlassLook
-    return Glass ~= nil and type(Glass.On) == "function" and Glass.On() == true
-end
+ButlerGlass.On = ns.GlassLook.On
+local Quiet, Pixel = ns.GlassLook.Quiet, ns.GlassLook.Pixel
 
 local function Color(key)
-    local Glass = ns.GlassLook
-    local c = Glass and type(Glass.COLORS) == "table" and Glass.COLORS[key]
-    if type(c) == "table" then return c[1], c[2], c[3], c[4] or 1 end
+    local c = ns.GlassLook.COLORS[key]
+    if c then return c[1], c[2], c[3], c[4] or 1 end
     return ns.Theme.Unpack(key)
-end
-
-local function Quiet(texture)
-    local Glass = ns.GlassLook
-    if Glass and type(Glass.Quiet) == "function" then
-        Glass.Quiet(texture)
-    elseif type(texture) == "table" and type(texture.Hide) == "function" then
-        texture:Hide()
-    end
-end
-
-local function Pixel(region)
-    local Glass = ns.GlassLook
-    if Glass and type(Glass.Pixel) == "function" then
-        local ok, px = pcall(Glass.Pixel, region)
-        if ok and type(px) == "number" and px > 0 then return px end
-    end
-    return 1
 end
 
 --------------------------------------------------------------------------------
@@ -148,7 +126,6 @@ function ButlerGlass.Chip(chip)
         if side[3] then edge:SetWidth(side[3]) else edge:SetHeight(side[4]) end
         edges[#edges + 1] = edge
     end
-    chip.glassChipEdges = edges
     local function Paint(hover)
         local on = rawget(chip, "selectedOn") and true or false
         if type(fill) == "table" and Theme.PaintPlate then
@@ -160,7 +137,6 @@ function ButlerGlass.Chip(chip)
             if on then label:SetTextColor(Color("accentHi")) else label:SetTextColor(Color("accent")) end
         end
     end
-    chip.glassPaint = Paint
     local select = chip.SetSelected
     chip.SetSelected = function(self, on)
         select(self, on)
@@ -197,12 +173,6 @@ function ButlerGlass.InnerGrip(grip, frame)
     grip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -ButlerGlass.GRIP_IN, ButlerGlass.GRIP_IN)
     -- Everything drawn so far (its fill, glass body, edges and sheen) goes;
     -- the dots, drawn after, stay.
-    local body = rawget(grip, "background")
-    if type(body) == "table" and type(body.SetAlpha) == "function" then pcall(body.SetAlpha, body, 0) end
-    Quiet(body)
-    for _, edge in ipairs(rawget(grip, "borderTextures") or {}) do Quiet(edge) end
-    Quiet(rawget(grip, "topSheen"))
-    Quiet(rawget(grip, "sheen"))
     if type(grip.GetRegions) == "function" then
         for _, region in ipairs({ grip:GetRegions() }) do Quiet(region) end
     end
@@ -220,51 +190,4 @@ end
 ButlerGlass.FOOT_ROOM = 14
 function ButlerGlass.FootRoom()
     return ButlerGlass.On() and ButlerGlass.FOOT_ROOM or 0
-end
-
---------------------------------------------------------------------------------
--- Pieces out in the world
---------------------------------------------------------------------------------
-
---- The step box and the arrow's pill in glass: the glass body, a little
---- lighter than a window, with a soft shadow sized to the piece. Their own
---- flat fill and edge (any textures passed) are put out. Returns the body,
---- or nil outside glass.
-function ButlerGlass.WorldBody(frame, ...)
-    local Glass = ns.GlassLook
-    if type(frame) ~= "table" or not ButlerGlass.On() or not (Glass and Glass.Body) then return nil end
-    if rawget(frame, "glassBody") then return frame.glassBody end
-    for i = 1, select("#", ...) do
-        local piece = select(i, ...)
-        if type(piece) == "table" and type(piece.GetObjectType) ~= "function" then
-            for _, tex in ipairs(piece) do Quiet(tex) end
-        else
-            Quiet(piece)
-        end
-    end
-    local ok, body = pcall(Glass.Body, frame, { alpha = 0.92, midAlpha = 0.9 })
-    if not ok or type(body) ~= "table" then return nil end
-    if Glass.Shadow then
-        local okShadow, shadow = pcall(Glass.Shadow, frame, 16 / 2.456, 14 / 2.456)
-        if okShadow then body.shadow = shadow end
-    end
-    frame.glassBody = body
-    return body
-end
-
---- Tint a world piece's glass edge, so the pill can still say "arrived" or
---- "faint copy" with its rim once the body covers its own edge.
-function ButlerGlass.TintEdge(frame, r, g, b, a)
-    local body = type(frame) == "table" and rawget(frame, "glassBody")
-    if type(body) ~= "table" then return false end
-    for _, edge in ipairs(rawget(body, "edges") or {}) do
-        if type(edge.SetVertexColor) == "function" then edge:SetVertexColor(r, g, b, a or 1) end
-    end
-    for _, corner in ipairs(rawget(body, "corners") or {}) do
-        local tex = type(corner) == "table" and (rawget(corner, "edge") or corner)
-        if type(tex) == "table" and type(tex.SetVertexColor) == "function" and rawget(corner, "edge") then
-            tex:SetVertexColor(r, g, b, a or 1)
-        end
-    end
-    return true
 end

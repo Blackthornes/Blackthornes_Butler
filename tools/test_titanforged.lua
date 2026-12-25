@@ -292,7 +292,6 @@ local kinds = {
     { "a primary button", { primary = true }, 4.5 },
     -- Red on dark metal reads as a warning first; it only needs to stand out.
     { "a danger button", { danger = true }, 3.5 },
-    { "a primary button with its own dark face", { primary = true, baseColor = { 0.06, 0.07, 0.09, 1 } }, 4.5 },
     -- The Feed buttons: secure, built on the game's template, primary.
     { "a secure Feed button", { primary = true, template = "SecureActionButtonTemplate" }, 4.5 },
 }
@@ -322,9 +321,6 @@ check("it lights up under the mouse", Same(Face(primary), "bronzeLitTop")
 primary.scripts.OnLeave(primary)
 Motion:Step(1)
 check("and goes back to rest", Same(Face(primary), "bronzeTop"), true)
-
-local darkFace = Widgets.CreateButton(Region(), "Feed", nil, { primary = true, baseColor = { 0.06, 0.07, 0.09, 1 } })
-check("a primary button with a dark face keeps a gold label", Same(darkFace.label.textColor, "accent"), true)
 
 local plainButton = Widgets.CreateButton(Region(), "Settings", nil, {})
 check("a plain button is a dark plate", Same(Face(plainButton), "plateTop"), true)

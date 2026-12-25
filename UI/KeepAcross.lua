@@ -71,22 +71,8 @@ end
 function KeepAcrossUI:Build()
     if self.frame then return self.frame end
 
-    local frame = CreateFrame("Frame", "BlackthornesButlerKeepAcross", UIParent)
-    frame:SetWidth(WIDTH)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:EnableMouse(true)
-    frame:Hide()
-    Theme.Fill(frame, "window")
-    if ns.Titanforged then
-        ns.Titanforged:Dress(frame, {
-            title = L["Keep Across Characters"],
-            close = function() KeepAcrossUI:Hide() end,
-        })
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    local frame = ns.Boxes.New("BlackthornesButlerKeepAcross", L["Keep Across Characters"], WIDTH,
+        function() KeepAcrossUI:Hide() end)
 
     -- Add Item asks for the item first.
     local itemLabel = Theme.CreateLabel(frame, "normal", "muted")
@@ -101,7 +87,6 @@ function KeepAcrossUI:Build()
     self.itemBox = itemBox
 
     local name = Theme.CreateLabel(frame, "normal", "text")
-    name:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
     name:SetWordWrap(true)
     self.name = name
 
@@ -139,7 +124,6 @@ function KeepAcrossUI:Build()
     local cancel = Widgets.CreateButton(frame, L["Cancel"], function() KeepAcrossUI:Hide() end,
         { width = 90, height = 24 })
     cancel:SetPoint("RIGHT", save, "LEFT", -8, 0)
-    self.cancelButton = cancel
 
     self.frame = frame
     if ns.Boxes then ns.Boxes.Add(frame, "butler.keepacross") end
@@ -166,19 +150,17 @@ end
 --- Show the item picked (coloured by quality), and the number kept now.
 function KeepAcrossUI:ShowItem(itemID, title)
     self.itemID = itemID
+    self.saveButton:SetEnabled(itemID ~= nil)
+    self.allButton:SetEnabled(itemID ~= nil)
     if not itemID then
         self.name:SetText("")
         self.box:SetText("")
-        if self.saveButton.SetEnabled then self.saveButton:SetEnabled(false) end
-        if self.allButton.SetEnabled then self.allButton:SetEnabled(false) end
         return
     end
     title = title or Items:ColorName(self.ItemName(itemID), itemID)
     self.name:SetText(title or "")
     local count = ns.KeepAcross and ns.KeepAcross:Count(itemID)
     self.box:SetText(count and not ns.KeepHere.IsAll(count) and tostring(count) or "")
-    if self.saveButton.SetEnabled then self.saveButton:SetEnabled(true) end
-    if self.allButton.SetEnabled then self.allButton:SetEnabled(true) end
 end
 
 --- The Item: box changed: show the item it names, if any.

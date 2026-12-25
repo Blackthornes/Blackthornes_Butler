@@ -84,25 +84,10 @@ Ammo.GAP = 0.2
 -- Moves when the gear or the vendor's list did.
 Ammo.version = 0
 
-local function Call(paths, ...)
-    return Items.Call(paths, ...)
-end
+local Call = Items.Call
+local InCombat = ns.InCombat
 
-local function InCombat()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
-end
-
-local function Purse()
-    if type(GetMoney) ~= "function" then return nil end
-    local ok, money = pcall(function() return tonumber(GetMoney()) end)
-    return ok and money or nil
-end
-
-local function IDFromLink(link)
-    if type(link) ~= "string" then return nil end
-    local ok, id = pcall(function() return tonumber(link:match("item:(%d+)")) end)
-    return ok and id or nil
-end
+local Purse = Items.Purse
 
 --- Is the character playing a hunter?
 function Ammo.IsHunter()
@@ -308,7 +293,7 @@ function Ammo:Choices(kind)
     local count = tonumber((Call({ "GetMerchantNumItems" }))) or 0
     local level = Level()
     for index = 1, count do
-        local itemID = IDFromLink(Call({ "GetMerchantItemLink" }, index))
+        local itemID = Items.IDFromLink(Call({ "GetMerchantItemLink" }, index))
         local classID, subclassID
         if itemID then classID, subclassID = ClassOf(itemID) end
         if classID == PROJECTILE_CLASS and subclassID == AMMO_SUBCLASS[kind] then
@@ -416,10 +401,6 @@ function Ammo.Reason(offer)
     elseif offer.state == "mismatch" then
         return MISMATCH[weapon.word]
     elseif offer.state == "poor" then
-        if quiver then
-            return L.Format("Room for %s (%s), but not enough gold yet",
-                Thousands(offer.full), Items.FormatMoney(offer.fullCost))
-        end
         return L.Format("Room for %s (%s), but not enough gold yet",
             Thousands(offer.full), Items.FormatMoney(offer.fullCost))
     end
@@ -476,7 +457,7 @@ function Ammo:Buy()
     local function Step()
         if Ammo.run ~= run then return Done() end
         if bought >= offer.lots or not ns.Selling:MerchantOpen(true) or InCombat() then return Done() end
-        if IDFromLink(Call({ "GetMerchantItemLink" }, ammo.index)) ~= ammo.itemID then return Done() end
+        if Items.IDFromLink(Call({ "GetMerchantItemLink" }, ammo.index)) ~= ammo.itemID then return Done() end
         local purse = Purse()
         if not purse or purse < ammo.price then return Done() end
         local fn = Items.Resolve("BuyMerchantItem")

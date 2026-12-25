@@ -1,15 +1,14 @@
 -- Blackthornes Butler -- UI/BankWindow.lua
 -- The Butler Bank window: at a banker, the bank in the Butler Bags style,
--- beside Butler Bags. Butler idea 8 (the owner said build it, 2026-11-26,
--- from the mockup butler-improve-8-live-bank).
+-- beside Butler Bags.
 --
 -- Off unless ticked ("Butler Bank:" under BAGS on the General page,
 -- `bankWindow`), and only with Use Butler Bags on too. The squares
 -- are the game's own item button template bound to a bank bag and slot, as
 -- Butler Bags' are, so a click, a right-click (to the bags), a drag and the
--- tooltip are the game's. /bbutler bankprobe found Forever allows that from
--- an addon's frame: the square is not protected, reads its bag, and a
--- right-click moved a bank item into the bags with nothing blocked
+-- tooltip are the game's. Forever allows that from an addon's frame: the
+-- square is not protected, reads its bag, and a right-click moves a bank
+-- item into the bags with nothing blocked
 -- (docs/FOREVER_API_FINDINGS.md, "The bank").
 --
 -- The game's bank window is put out of sight with ns.Veil (see-through and
@@ -28,11 +27,7 @@ local BankWindow = ns.NewModule("BankWindow")
 
 local Theme = ns.Theme
 
--- A value in the Theme's text color, inside a line drawn in muted.
-local function Bright(value)
-    local r, g, b = Theme.Unpack("text")
-    return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, tostring(value))
-end
+local Bright = ns.BagWindow.Bright
 local Widgets = ns.Widgets
 
 local WIDTH = 480
@@ -45,24 +40,17 @@ local FOOT = 40
 local GAP = 4
 local HEADING = 24
 local SECTION_GAP = 8
-local SCROLL_STEP = 48
 local TAB_ICON = 24
 
 BankWindow.GROUPS = { "type", "grid" }
 BankWindow.SPOT_KEY = "butler.bank"
-BankWindow.GAME_FRAMES = { "BankFrame" }
 
 local buttons = {}   -- ["bag:slot"] = square
 local holders = {}   -- [bag] = frame carrying the bag's ID
 local headings = {}
 local tabIcons = {}
 
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, value = pcall(fn)
-    return ok and value == true
-end
+local InCombat = ns.InCombat
 
 local function NumSlots(bag)
     return tonumber(ns.Items.Call(ns.Items.NUM_SLOTS, bag)) or 0
@@ -178,21 +166,17 @@ function BankWindow:Build()
     frame:RegisterForDrag("LeftButton")
     Theme.Fill(frame, "window")
 
-    if ns.Titanforged then
-        local opts = {
-            title = L["Bank"],
-            portrait = true,
-            close = function() BankWindow:Close() end,
-        }
-        -- In glass, "Butler Bank" in gold beside the small emblem.
-        if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler Bank"]) end
-        local trim = ns.Titanforged:Dress(frame, opts)
-        self.trim = trim
-        local left, right, top, bottom = ns.Titanforged.Reach(trim)
-        if frame.SetClampRectInsets then frame:SetClampRectInsets(-left, right, top, -bottom) end
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    local opts = {
+        title = L["Bank"],
+        portrait = true,
+        close = function() BankWindow:Close() end,
+    }
+    -- In glass, "Butler Bank" in gold beside the small emblem.
+    if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler Bank"]) end
+    local trim = ns.Titanforged:Dress(frame, opts)
+    self.trim = trim
+    local left, right, top, bottom = ns.Titanforged.Reach(trim)
+    if frame.SetClampRectInsets then frame:SetClampRectInsets(-left, right, top, -bottom) end
 
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
@@ -255,7 +239,7 @@ function BankWindow:Build()
     rule:SetHeight(1)
     Theme.SetGradientAlpha(rule, "HORIZONTAL", "accent", 0.6, 0.05)
 
-    self:BuildWell()
+    ns.BagWindow.BuildWell(self, WIDTH, WELL_TOP + 6 + top)
     self:BuildFoot()
     if ns.SharedWindow and ns.SharedWindow.KeepSpot then ns.SharedWindow.KeepSpot(frame, self.SPOT_KEY) end
     frame:Hide()
@@ -290,57 +274,9 @@ function BankWindow:UpdateSort()
     if sort.SetEnabled then sort:SetEnabled(not InCombat()) end
 end
 
-function BankWindow:BuildWell()
-    local frame = self.frame
-    local well = Theme.CreatePanel(frame, "panel", "border")
-    well:SetPoint("TOPLEFT", PADDING, -WELL_TOP - 6 - (self.glassTop or 0))
-    well:SetPoint("BOTTOMRIGHT", -PADDING, FOOT)
-    if Theme.Recess then Theme.Recess(well) end
-    self.well = well
+-- The well scrolls as Butler Bags' does.
+BankWindow.ScrollBy = ns.BagWindow.ScrollBy
 
-    local scroll = CreateFrame("ScrollFrame", nil, well)
-    scroll:SetPoint("TOPLEFT", 6, -6)
-    scroll:SetPoint("BOTTOMRIGHT", -16, 6)
-    self.scroll = scroll
-
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(WIDTH - 2 * PADDING - 22, 10)
-    scroll:SetScrollChild(content)
-    self.content = content
-
-    local bar = Widgets.CreateScrollbar and Widgets.CreateScrollbar(well, "metal")
-    if bar then
-        bar:ClearAllPoints()
-        bar:SetPoint("TOPRIGHT", well, "TOPRIGHT", -4, -6)
-        bar:SetPoint("BOTTOMRIGHT", well, "BOTTOMRIGHT", -4, 6)
-        bar.onValueChanged = function(value) scroll:SetVerticalScroll(value) end
-        self.bar = bar
-    end
-    well:EnableMouseWheel(true)
-    well:SetScript("OnMouseWheel", function(_, delta) BankWindow:ScrollBy(-delta * SCROLL_STEP) end)
-end
-
-function BankWindow:ScrollBy(pixels)
-    local scroll = self.scroll
-    if not scroll then return end
-    local most = math.max(0, (self.contentHeight or 0) - (tonumber(scroll:GetHeight() or 0) or 0))
-    local value = math.max(0, math.min(most, (tonumber(scroll:GetVerticalScroll() or 0) or 0) + pixels))
-    scroll:SetVerticalScroll(value)
-    if self.bar then self.bar:SetValue(value) end
-end
-
-function BankWindow:SizeScroll()
-    local scroll, bar = self.scroll, self.bar
-    local view = tonumber(scroll:GetHeight() or 0) or 0
-    local most = math.max(0, (self.contentHeight or 0) - view)
-    if (tonumber(scroll:GetVerticalScroll() or 0) or 0) > most then scroll:SetVerticalScroll(most) end
-    if bar then
-        bar:SetMinMaxValues(0, most)
-        bar:SetValue(tonumber(scroll:GetVerticalScroll() or 0) or 0)
-        if bar.SizeThumb then bar:SizeThumb(view, math.max(view, self.contentHeight or 0)) end
-        bar:SetShown(most > 0)
-    end
-end
 
 --- "Bag Slots:" along the foot, as the game's bank shows them: each bank
 --- bag slot with the bag in it, then a lock for each slot not bought yet.
@@ -353,7 +289,6 @@ function BankWindow:BuildFoot()
     self.bagsLabel = label
 
     local free = Theme.CreateLabel(frame, "normal", "muted", "RIGHT")
-    free:SetPoint("BOTTOMRIGHT", -PADDING, 13)
     self.freeLabel = free
 
     -- Game Bank: swap to the game's own bank without leaving the banker
@@ -361,8 +296,6 @@ function BankWindow:BuildFoot()
     local swap = Widgets.CreateButton(frame, L["Game Bank"], function() BankWindow:SwapToGame() end, { height = 22 })
     swap:SetPoint("BOTTOMRIGHT", -PADDING, 9)
     self.swapButton = swap
-    free:ClearAllPoints()
-    free:SetPoint("RIGHT", swap, "LEFT", -10, 0)
 end
 
 BankWindow.EMPTY_SLOT = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag"
@@ -557,34 +490,9 @@ end
 function BankWindow:Paint(button, entry, search)
     -- In glass, the square's edge in the item's rarity color (UI/ButlerGlass.lua).
     if ns.ButlerGlass then ns.ButlerGlass.SlotEdge(button, entry and entry.quality) end
-    local icon = entry and entry.icon or nil
-    local count = entry and entry.count or 0
-    if self.templateOK then
-        local G = _G
-        if type(G.SetItemButtonTexture) == "function" then pcall(G.SetItemButtonTexture, button, icon) end
-        if type(G.SetItemButtonCount) == "function" then pcall(G.SetItemButtonCount, button, count) end
-        if type(G.SetItemButtonQuality) == "function" then
-            pcall(G.SetItemButtonQuality, button, entry and entry.quality or nil, entry and entry.link or nil)
-        end
-        if type(G.SetItemButtonDesaturated) == "function" then
-            pcall(G.SetItemButtonDesaturated, button, entry and entry.locked and true or false)
-        end
-    else
-        local own = ns.BagWindow.OwnIcon(button)
-        own:SetTexture(icon)
-        button.bfrCount:SetText(count > 1 and tostring(count) or "")
-    end
-
-    button.bfrMark:Hide()
-    local marks = entry and ns.BagView:Marks(entry)
-    if marks then
-        for _, kind in ipairs(ns.BagWindow.MARK_ORDER) do
-            if marks[kind] then
-                ns.BagWindow.ShowMark(button.bfrMark, kind)
-                break
-            end
-        end
-    end
+    ns.BagWindow.PaintItem(button, entry, self.templateOK)
+    local mark = entry and ns.BagWindow.MarkOf(entry)
+    if mark then ns.BagWindow.ShowMark(button.bfrMark, mark) else button.bfrMark:Hide() end
     local level = entry and ns.BagView:ItemLevelOn() and ns.BagView.ItemLevel(entry)
     button.bfrLevel:SetText(level and tostring(level) or "")
     button.bfrGlow:Hide()
@@ -602,24 +510,7 @@ end
 local function Heading(index)
     local heading = headings[index]
     if heading then return heading end
-    heading = CreateFrame("Frame", nil, BankWindow.content)
-    heading:SetHeight(HEADING - 2)
-    Theme.Fill(heading, "glassAlt")
-    local line = heading:CreateTexture(nil, "ARTWORK")
-    line:SetPoint("BOTTOMLEFT")
-    line:SetPoint("BOTTOMRIGHT")
-    line:SetHeight(1)
-    line:SetColorTexture(Theme.Unpack("border", 0.6))
-    local name = Theme.CreateLabel(heading, "small", "accent", "LEFT")
-    if ns.ButlerGlass then ns.ButlerGlass.HeadingSize(name) end
-    name:SetPoint("LEFT", 6, 0)
-    heading.nameLabel = name
-    local count = Theme.CreateLabel(heading, "small", "muted", "LEFT")
-    count:SetPoint("LEFT", name, "RIGHT", 6, 0)
-    heading.countLabel = count
-    local right = Theme.CreateLabel(heading, "small", "text", "RIGHT")
-    right:SetPoint("RIGHT", -6, 0)
-    heading.rightLabel = right
+    heading = ns.BagWindow.NewHeading(BankWindow.content)
     headings[index] = heading
     return heading
 end
@@ -742,7 +633,7 @@ function BankWindow:Draw()
     self:UpdateTake()
     self:DrawFoot(places)
     self:UpdateSort()
-    self:SizeScroll()
+    ns.BagWindow.SizeScroll(self)
 end
 
 --------------------------------------------------------------------------------
@@ -750,25 +641,15 @@ end
 --------------------------------------------------------------------------------
 
 function BankWindow:CoverGame()
-    if not ns.Veil then return end
-    for _, name in ipairs(self.GAME_FRAMES) do
-        local frame = rawget(_G, name)
-        if type(frame) == "table" and not ns.Veil:Covers(frame) then ns.Veil:Cover(frame) end
-    end
+    local bank = rawget(_G, "BankFrame")
+    if type(bank) == "table" and not ns.Veil:Covers(bank) then ns.Veil:Cover(bank) end
 end
 
 --- In a fight a guarded piece can't take the mouse back: it is tried
 --- again once the fight ends (`uncoverWaiting`).
 function BankWindow:UncoverGame()
-    if not ns.Veil then return end
-    local waiting = false
-    for _, name in ipairs(self.GAME_FRAMES) do
-        local frame = rawget(_G, name)
-        if type(frame) == "table" and ns.Veil:Covers(frame) and not ns.Veil:Uncover(frame) then
-            waiting = true
-        end
-    end
-    self.uncoverWaiting = waiting
+    local bank = rawget(_G, "BankFrame")
+    self.uncoverWaiting = type(bank) == "table" and ns.Veil:Covers(bank) and not ns.Veil:Uncover(bank)
 end
 
 --- First open with no kept spot: just left of Butler Bags, else left of
@@ -789,7 +670,6 @@ end
 --- At a banker: up beside Butler Bags, with the game's bank out of sight.
 function BankWindow:BankOpened()
     if not self:On() or InCombat() then return end
-    self.swapped = false
     if self.backButton then self.backButton:Hide() end
     self:Build()
     self:Place()
@@ -800,7 +680,6 @@ end
 
 --- Leaving the banker closes it.
 function BankWindow:BankClosed()
-    self.swapped = false
     if self.backButton then self.backButton:Hide() end
     if self.frame and self.frame:IsShown() then self.frame:Hide() end
     self:UncoverGame()
@@ -822,7 +701,6 @@ end
 --- Game Bank: Butler's window goes and the game's bank shows, still open.
 function BankWindow:SwapToGame()
     if InCombat() then return end
-    self.swapped = true
     if self.frame then self.frame:Hide() end
     self:UncoverGame()
     local game = rawget(_G, "BankFrame")
@@ -837,7 +715,6 @@ end
 --- Butler Bank: back from the game's bank to Butler's window.
 function BankWindow:SwapToButler()
     if InCombat() then return end
-    self.swapped = false
     if self.backButton then self.backButton:Hide() end
     if not (ns.Errands and ns.Errands.bankOpen) then return end
     self:Build()
@@ -846,9 +723,8 @@ function BankWindow:SwapToButler()
     self:Draw()
 end
 
---- The close gem: this window goes and the game's bank comes back.
 --- The close gem shuts the bank, as the game's own close does (the owner,
---- 2026-11-26). Forever has no CloseBankFrame, so the newer calls are
+--- 2026-11-26). The two calls are
 --- tried in turn. If none is there, the game's bank comes back instead,
 --- so it can still be closed.
 function BankWindow.CloseBank()
@@ -856,8 +732,6 @@ function BankWindow.CloseBank()
     if type(bank) == "table" and type(bank.CloseBankFrame) == "function" and pcall(bank.CloseBankFrame) then
         return true
     end
-    local old = rawget(_G, "CloseBankFrame")
-    if type(old) == "function" and pcall(old) then return true end
     local manager = rawget(_G, "C_PlayerInteractionManager")
     local enum = rawget(_G, "Enum")
     local types = type(enum) == "table" and enum.PlayerInteractionType

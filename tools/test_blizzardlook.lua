@@ -262,8 +262,6 @@ check("they grow back when it widens", narrow.blizzardFace.pieces[1].width, 12)
 button.scripts.OnEnter(button)
 ns.Motion:FinishAll()
 check("the house face stays out of sight under the mouse", button.background.alpha, 0)
-local overWorld = Widgets.CreateButton(Region(), "Feed", nil, { baseColor = { 0, 0, 0, 1 } })
-check("a button with a face of its own keeps it", overWorld.blizzardFace, nil)
 local feed = Widgets.CreateButton(Region(), "Feed", nil, {
     name = "BlackthornesButlerTestFeed", template = "SecureActionButtonTemplate", primary = true })
 check("the Feed button keeps its secure template", feed.template, "SecureActionButtonTemplate")

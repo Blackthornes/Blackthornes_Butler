@@ -14,11 +14,9 @@
 -- every REBUILD_GAP seconds, so a burst of loot costs one rebuild, not one
 -- per event. Nothing runs while no tooltip shows an item.
 --
--- Nothing is written on the game's tooltips: lines are added after the
--- game's own (TooltipDataProcessor's post call, or OnTooltipSetItem through
--- HookScript on a client without it), never Hide, Show or a field.
--- Only GameTooltip and ItemRefTooltip get them, so the compare tooltips
--- beside a hovered piece of gear are left alone.
+-- Nothing is written on the game's tooltips: the lines go through the shared
+-- block (UI/TooltipBlock.lua). Only GameTooltip and ItemRefTooltip get them,
+-- so the compare tooltips beside a hovered piece of gear are left alone.
 
 local _, ns = ...
 local L = ns.L
@@ -34,11 +32,6 @@ WhoHas.REBUILD_GAP = 1
 -- is on at all stays in ns.db.whoHas.
 WhoHas.SHIFT_KEY = "whoHas"
 
--- Tooltips whose lines waited for Shift on this build, for the hint. Butler
--- on tooltips adds it after its own line, which stays last; without that
--- hook in, the hint goes on here.
-WhoHas.held = setmetatable({}, { __mode = "k" })
-
 WhoHas.PLACES = { "bags", "bank", "mail" }
 WhoHas.PLACE_WORDS = { bags = L["in bags"], bank = L["in the bank"], mail = L["in the mail"] }
 WhoHas.PLACE_SHORT = { bags = L["bags"], bank = L["bank"], mail = L["mail"] }
@@ -47,7 +40,6 @@ WhoHas.PLACE_SHORT = { bags = L["bags"], bank = L["bank"], mail = L["mail"] }
 WhoHas.lookup = nil
 WhoHas.stale = true
 WhoHas.builtAt = nil
-WhoHas.version = 0
 
 local function Now()
     local ok, now = pcall(function() return GetTime() end)
@@ -138,7 +130,6 @@ function WhoHas:Lookup()
         self.stale = false
         self.builtAt = now
         self.lookup = WhoHas.Build() or {}
-        self.version = self.version + 1
     end
     return self.lookup
 end
@@ -200,50 +191,8 @@ function WhoHas.ItemID(tooltip, data)
     return nil
 end
 
-local function Decorates(tooltip)
+function WhoHas.Decorates(tooltip)
     return tooltip ~= nil and (tooltip == _G.GameTooltip or tooltip == _G.ItemRefTooltip)
-end
-
---- Add the lines under the game's own. Never raises.
-function WhoHas:Decorate(tooltip, data)
-    if tooltip ~= nil then WhoHas.held[tooltip] = nil end
-    if self.quiet or not self:Enabled() or not Decorates(tooltip) then return end
-    local itemID = WhoHas.ItemID(tooltip, data)
-    if not itemID then return end
-    local ok = pcall(function()
-        local lines = WhoHas.Lines(self:Lookup()[itemID])
-        if not lines then return end
-        -- On Shift and Shift is up: only the hint, asked each build.
-        if not ns.TooltipShift:Shows(WhoHas.SHIFT_KEY) then
-            local tip = ns.VerdictTip
-            if tip and tip.installed then
-                WhoHas.held[tooltip] = true
-            else
-                ns.TooltipShift:Held(tooltip)
-            end
-            return
-        end
-        local r, g, b = 1, 0.82, 0
-        if ns.Theme and ns.Theme.Unpack then r, g, b = ns.Theme.Unpack("accent") end
-        tooltip:AddLine(" ")
-        if lines[1][2] then
-            tooltip:AddDoubleLine(lines[1][1], lines[1][2], r, g, b, 0.8, 0.8, 0.8)
-        else
-            tooltip:AddLine(lines[1][1], r, g, b)
-        end
-        for i = 2, #lines do
-            local line = lines[i]
-            if line[2] then
-                tooltip:AddDoubleLine(line[1], line[2], 1, 1, 1, 0.8, 0.8, 0.8)
-            else
-                tooltip:AddLine(line[1], 0.6, 0.6, 0.6)
-            end
-        end
-        -- The post call runs before the game sizes the tooltip, but the
-        -- script hook runs after, so the older client needs this.
-        if not data and tooltip.Show then tooltip:Show() end
-    end)
-    if not ok then ns.Debug("who has it tooltip failed") end
 end
 
 --------------------------------------------------------------------------------
@@ -252,7 +201,7 @@ end
 
 -- A line on Shift shows only while Shift is held, so it goes at the
 -- bottom of the tooltip block (2026-11-26).
-local function MarkShift(lines, key)
+function WhoHas.MarkShift(lines, key)
     local shift = ns.TooltipShift
     if type(lines) ~= "table" or not (shift and shift.Read and shift.Read(key)) then return lines end
     for _, line in ipairs(lines) do line.shift = true end
@@ -263,7 +212,7 @@ end
 --- 2026-11-21): "You Have:" with where, or "Your Characters:" with the
 --- total and a row for each. Lines and whether they were held back.
 function WhoHas:BlockLines(tooltip, data)
-    if self.quiet or not self:Enabled() or not Decorates(tooltip) then return nil end
+    if self.quiet or not self:Enabled() or not WhoHas.Decorates(tooltip) then return nil end
     local itemID = WhoHas.ItemID(tooltip, data)
     if not itemID then return nil end
     local ok, lines = pcall(function() return WhoHas.Lines(self:Lookup()[itemID]) end)
@@ -273,7 +222,7 @@ function WhoHas:BlockLines(tooltip, data)
     local out = {}
     if #lines == 1 and lines[1][2] then
         out[1] = { L["You Have:"], lines[1][2] }
-        return MarkShift(out, WhoHas.SHIFT_KEY)
+        return WhoHas.MarkShift(out, WhoHas.SHIFT_KEY)
     end
     out[1] = { L["Your Characters:"], tostring(item and item.total or "") }
     for i = 2, #lines do
@@ -284,48 +233,15 @@ function WhoHas:BlockLines(tooltip, data)
             out[#out + 1] = { "   " .. line[1], leftColor = { 0.6, 0.6, 0.6 } }
         end
     end
-    return MarkShift(out, WhoHas.SHIFT_KEY)
+    return WhoHas.MarkShift(out, WhoHas.SHIFT_KEY)
 end
 
---- Hook item tooltips once: the post call on a client that has it (Forever
---- does, as Tradeskills found), else OnTooltipSetItem on the two tooltips.
---- Returns which, for the probe.
 function WhoHas:Install()
-    if self.installed then return self.installed end
-    local block = ns.TooltipBlock
-    if block then
-        block:Provide("Butler:holders", "holders", 1, function(tooltip, data)
-            return WhoHas:BlockLines(tooltip, data)
-        end)
-        block:Install()
-        self.installed = "tooltip block"
-        return self.installed
-    end
-    local processor = rawget(_G, "TooltipDataProcessor")
-    local enum = rawget(_G, "Enum")
-    local itemType = type(enum) == "table" and type(enum.TooltipDataType) == "table" and enum.TooltipDataType.Item
-    if type(processor) == "table" and type(processor.AddTooltipPostCall) == "function" and itemType ~= nil then
-        local ok = pcall(processor.AddTooltipPostCall, itemType, function(tooltip, data)
-            WhoHas:Decorate(tooltip, data)
-        end)
-        if ok then
-            self.installed = "post call"
-            return self.installed
-        end
-    end
-    local hooked = false
-    for _, name in ipairs({ "GameTooltip", "ItemRefTooltip" }) do
-        local tooltip = rawget(_G, name)
-        if type(tooltip) == "table" and type(tooltip.HookScript) == "function" then
-            if pcall(tooltip.HookScript, tooltip, "OnTooltipSetItem", function(shown)
-                WhoHas:Decorate(shown, nil)
-            end) then
-                hooked = true
-            end
-        end
-    end
-    self.installed = hooked and "script hook" or "none"
-    return self.installed
+    ns.TooltipBlock:Provide("Butler:holders", "holders", 1, function(tooltip, data)
+        return WhoHas:BlockLines(tooltip, data)
+    end)
+    ns.TooltipBlock:Install()
+    self.installed = "tooltip block"
 end
 
 --- Turn the lines on or off (Settings and /bbutler whohas).

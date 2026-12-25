@@ -162,10 +162,7 @@ end
 function QuestBuy.Kind(itemID)
     local status = Items.Call({ "C_AuctionHouse.GetItemCommodityStatus" }, itemID)
     local ok, value = pcall(function()
-        if type(status) == "number" then return status end
-        local enum = rawget(_G, "Enum") and Enum.ItemCommodityStatus
-        if enum and status == enum.Item then return NOT_A_STACK end
-        return nil
+        return type(status) == "number" and status or nil
     end)
     if ok and value == NOT_A_STACK then return "search" end
     return "buy"
@@ -224,12 +221,6 @@ end
 -- The clicks
 --------------------------------------------------------------------------------
 
-local function Money()
-    if type(GetMoney) ~= "function" then return nil end
-    local ok, money = pcall(function() return tonumber(GetMoney()) end)
-    return ok and money or nil
-end
-
 --- Give up on the buy under way, telling the game when it was asked.
 function QuestBuy:Cancel()
     local pending = self.pending
@@ -244,10 +235,6 @@ function QuestBuy:Cancel()
         end)
     end
     Moved()
-end
-
-local function After(seconds, fn)
-    if C_Timer and C_Timer.After then C_Timer.After(seconds, fn) end
 end
 
 --- The row's button was clicked.
@@ -272,7 +259,7 @@ function QuestBuy:Click(item)
     local mine = { itemID = item.itemID, count = item.count, phase = "asking", at = Now() }
     self.pending = mine
     Moved()
-    After(QuestBuy.QUOTE_WAIT, function()
+    C_Timer.After(QuestBuy.QUOTE_WAIT, function()
         if QuestBuy.pending == mine and mine.phase == "asking" then
             QuestBuy:Cancel()
             ns.Print(L.Format("Couldn't buy %s. Try again.", ns.Jobs.ItemName(mine.itemID)))
@@ -282,7 +269,7 @@ end
 
 --- Pay was clicked: spend the total the row shows.
 function QuestBuy:Pay(pending)
-    local money = Money()
+    local money = Items.Purse()
     if money and pending.total and money < pending.total then
         ns.Print(L.Format("You need %s for that.", Items.FormatMoney(pending.total)))
         return
@@ -297,7 +284,7 @@ function QuestBuy:Pay(pending)
     pending.phase, pending.paid = "buying", true
     pending.at = Now()
     Moved()
-    After(QuestBuy.BUY_WAIT, function()
+    C_Timer.After(QuestBuy.BUY_WAIT, function()
         if QuestBuy.pending == pending and pending.phase == "buying" then
             QuestBuy:Cancel()
             ns.Print(L.Format("Couldn't buy %s. Try again.", ns.Jobs.ItemName(pending.itemID)))
@@ -311,12 +298,11 @@ end
 
 --- The game's price for the buy asked for. A price that comes while it is
 --- buying moved under it, so it waits for Pay again.
-function QuestBuy:PriceUpdated(unit, total)
+function QuestBuy:PriceUpdated(_, total)
     local pending = self.pending
     if not pending then return end
     total = tonumber(total)
     if not total then return end
-    pending.unit = tonumber(unit)
     pending.total = math.floor(total)
     pending.phase = "quoted"
     Moved()

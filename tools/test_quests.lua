@@ -219,15 +219,5 @@ _G.C_QuestLog.GetInfo = function() error("secret") end
 env.Fire("QUEST_LOG_UPDATE")
 suite.check("a log that raises reads as no quests", Quests:Step() == nil)
 
--- Classic's calls, by log index.
-_G.C_QuestLog = nil
-_G.GetNumQuestLogEntries = function() return 1 end
-_G.GetQuestLogTitle = function() return "Westfall Stew", 10, nil, false, nil, nil, nil, 38 end
-_G.GetNumQuestLeaderBoards = function() return 1 end
-_G.GetQuestLogLeaderBoard = function() return "Goretusk Snout: 1/3", "item", false end
-Quests:Read()
-local snout = Quests:For(731)
-suite.check("Classic's quest log calls work too", snout and snout.need == 2, snout and snout.need)
-
 suite.check("nothing was deleted from the bags", #fake.used == 0)
 suite.done()

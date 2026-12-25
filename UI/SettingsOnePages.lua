@@ -1,8 +1,6 @@
 -- Blackthornes Butler: its own pages in the one Settings window
--- (UI/OneSettings.lua, step 4 of the build the owner said yes to,
--- 2026-12-04). Words from the Butler word table. Every row writes the saved
--- key the old Settings page writes; no key was renamed. The old pages stay
--- until step 5. UI/Settings.lua joins with these pages.
+-- (UI/OneSettings.lua). Every row writes its own saved key.
+-- UI/Settings.lua joins with these pages.
 --
 -- The lists (Characters That Get Them, Keep in Your Bags, Keep Across
 -- Characters, Mail Rules) and the pickers are the old page's own, drawn by
@@ -42,13 +40,6 @@ local function Size(frame, fallback)
     local ok, width = pcall(frame.GetWidth, frame)
     return ok and tonumber(width) or fallback
 end
-
-local function Hover(control, text)
-    if ns.SettingsUI and ns.SettingsUI.Hover then ns.SettingsUI.Hover(control, text) end
-end
-
--- A stand-in for a label the old Sync writes and this page doesn't show.
-local QUIET = { SetText = function() end, SetShown = function() end, Show = function() end, Hide = function() end }
 
 --------------------------------------------------------------------------------
 -- Rows that grow: the frames under a list move down as it grows
@@ -226,7 +217,7 @@ local function Chips(kit, label, chips)
     for index, spec in ipairs(chips) do
         made[index] = Widgets.CreateToggleChip(holder, spec.text, function(checked) spec.set(checked and true or false) end,
             false)
-        if spec.hover then Hover(made[index], spec.hover) end
+        if spec.hover then ns.SettingsUI.Hover(made[index], spec.hover) end
     end
     local width = Widgets.PlaceChips(holder, made, 0, 0, 6)
     holder:SetWidth(tonumber(width) or (#made * 80))
@@ -383,16 +374,14 @@ function Page.keep(kit)
     end)
     kit:Switch(L["Keep What I Buy Back:"], L["Items you buy back after Butler sells them are kept from then on."],
         OffKey("learnBuybacks"), function(on) db().learnBuybacks = on end)
-    if ns.Kinds then
-        local options = {
-            { text = L["As Butler Says"], value = "butler" }, { text = L["Keep"], value = "keep" },
-            { text = L["Sell"], value = "sell" }, { text = L["Bank"], value = "bank" },
-        }
-        for _, kind in ipairs(ns.Kinds.LIST) do
-            kit:Pick(ns.Kinds.ROW_LABELS[kind], L["One choice for every item of this kind. A mark on one item still wins."],
-                options, function() return ns.Kinds:Rule(kind) or "butler" end,
-                function(value) ns.Kinds:SetRule(kind, value ~= "butler" and value or nil) end, { maxWidth = 1 })
-        end
+    local options = {
+        { text = L["As Butler Says"], value = "butler" }, { text = L["Keep"], value = "keep" },
+        { text = L["Sell"], value = "sell" }, { text = L["Bank"], value = "bank" },
+    }
+    for _, kind in ipairs(ns.Kinds.LIST) do
+        kit:Pick(ns.Kinds.ROW_LABELS[kind], L["One choice for every item of this kind. A mark on one item still wins."],
+            options, function() return ns.Kinds:Rule(kind) or "butler" end,
+            function(value) ns.Kinds:SetRule(kind, value ~= "butler" and value or nil) end, { maxWidth = 1 })
     end
 
     kit:Section(L["Leveling Professions"])
@@ -506,10 +495,6 @@ function Page.keep(kit)
     local acrossList = ListFrame(kit, flex, 40)
     controls.acrossList = acrossList
     SettingsUI.BuildAcrossHeader(acrossList)
-    controls.acrossCount = QUIET
-    -- The two switches sync themselves; the old Sync skips a table with
-    -- no SetChecked.
-    controls.acrossBank, controls.acrossMail = {}, {}
     kit:Space(6)
     kit:Switch(L["Count the Bank:"], nil, function() return ns.KeepAcross and ns.KeepAcross:CountsBank() end,
         function(on) if ns.KeepAcross then ns.KeepAcross:SetCountsBank(on) end end)
@@ -597,7 +582,6 @@ function Page.bankalt(kit)
         whenRow.hover = WhenHover(when)
     end, { maxWidth = 1 })
     kit:OnSync(function() whenRow.hover = WhenHover(BankAlt:When()) end)
-    controls.bankAltWhen = { SetValue = function() end }
     local _, list = PickerRow(kit, L["Shopping List:"], L["Everything on this list goes to the bank alt too."], function()
         local picker = controls.bankAltList
         BankAlt:SetList(picker.index > 1 and picker:GetName() or nil)
@@ -652,7 +636,6 @@ function Page.bankalt(kit)
     local ruleList = ListFrame(kit, flex, 40, math.max(LIST_WIDTH, tonumber(kit.width) or LIST_WIDTH))
     controls.ruleList = ruleList
     SettingsUI.BuildRuleHeader(ruleList)
-    controls.ruleCount = QUIET
     kit:Space(6)
 
     kit:Section(L["What Goes There"])
@@ -719,10 +702,6 @@ function Page.bankalt(kit)
 end
 
 --------------------------------------------------------------------------------
--- Gold
---------------------------------------------------------------------------------
-
---------------------------------------------------------------------------------
 -- Skipped Spells (the owner said yes from a mockup, 2026-12-06): under
 -- Training in Jobs, each class spell this character skipped, with Bring
 -- Back. The way back when no Train row shows. Hidden when none.
@@ -786,7 +765,6 @@ function OnePages.SyncSkippedSpells(list)
     end
 end
 
-
 function Page.gold(kit)
     local copy = OnePages.Copy()
     local controls = copy.controls
@@ -807,9 +785,7 @@ function Page.gold(kit)
     skipped.head = CreateFrame("Frame", nil, skipped)
     skipped.head:SetSize(LIST_WIDTH, SKIP_ROW)
     skipped.head:SetPoint("TOPLEFT")
-    local headFill = skipped.head:CreateTexture(nil, "BACKGROUND")
-    headFill:SetAllPoints()
-    headFill:SetColorTexture(Theme.Unpack("glass"))
+    Theme.Fill(skipped.head, "glass")
     local headLine = skipped.head:CreateTexture(nil, "BORDER")
     headLine:SetPoint("BOTTOMLEFT")
     headLine:SetPoint("BOTTOMRIGHT")
@@ -886,28 +862,26 @@ function Page.panels(kit)
     })
 
     local BagWindow, BagView = ns.BagWindow, ns.BagView
-    if BagWindow and BagView then
-        kit:Section(L["Bags"])
-        kit:Switch(L["Use Butler Bags:"],
-            L["Opens Butler's bag window when you open your bags. The game's own bags are still there underneath."],
-            function() return BagWindow:On() end, function(on) BagWindow:SetOn(on) end)
-        kit:Switch(L["Butler Bank:"],
-            L["At a banker, opens your bank in the Butler Bags style beside your bags. The game's bank is still there underneath."],
-            function() return ns.BankWindow ~= nil and ns.BankWindow:Ticked() end,
-            function(on) if ns.BankWindow then ns.BankWindow:SetOn(on) end end)
-        local groups = {}
-        for _, key in ipairs(BagView.GROUPS) do groups[#groups + 1] = { text = BagView.GROUP_WORDS[key], value = key } end
-        kit:Pick(L["Group By:"], nil, groups, function() return BagView.GROUPS[BagWindow.GroupIndex()] end,
-            function(key) BagView:SetGroupBy(key) end)
-        local sizes = {}
-        for _, key in ipairs(BagView.SIZES) do sizes[#sizes + 1] = { text = BagView.SIZE_WORDS[key], value = key } end
-        kit:Pick(L["Item Size:"], nil, sizes, function() return BagView.SIZES[BagWindow.SizeIndex()] end,
-            function(key) BagView:SetItemSize(key) end)
-        kit:Switch(L["Item Level on Gear:"], nil, function() return BagView:ItemLevelOn() end,
-            function(on) BagView:SetItemLevelOn(on) end)
-        kit:Switch(L["New Item Glow:"], nil, function() return BagView:NewGlowOn() end,
-            function(on) BagView:SetNewGlowOn(on) end)
-    end
+    kit:Section(L["Bags"])
+    kit:Switch(L["Use Butler Bags:"],
+        L["Opens Butler's bag window when you open your bags. The game's own bags are still there underneath."],
+        function() return BagWindow:On() end, function(on) BagWindow:SetOn(on) end)
+    kit:Switch(L["Butler Bank:"],
+        L["At a banker, opens your bank in the Butler Bags style beside your bags. The game's bank is still there underneath."],
+        function() return ns.BankWindow ~= nil and ns.BankWindow:Ticked() end,
+        function(on) if ns.BankWindow then ns.BankWindow:SetOn(on) end end)
+    local groups = {}
+    for _, key in ipairs(BagView.GROUPS) do groups[#groups + 1] = { text = BagView.GROUP_WORDS[key], value = key } end
+    kit:Pick(L["Group By:"], nil, groups, function() return BagView.GROUPS[BagWindow.GroupIndex()] end,
+        function(key) BagView:SetGroupBy(key) end)
+    local sizes = {}
+    for _, key in ipairs(BagView.SIZES) do sizes[#sizes + 1] = { text = BagView.SIZE_WORDS[key], value = key } end
+    kit:Pick(L["Item Size:"], nil, sizes, function() return BagView.SIZES[BagWindow.SizeIndex()] end,
+        function(key) BagView:SetItemSize(key) end)
+    kit:Switch(L["Item Level on Gear:"], nil, function() return BagView:ItemLevelOn() end,
+        function(on) BagView:SetItemLevelOn(on) end)
+    kit:Switch(L["New Item Glow:"], nil, function() return BagView:NewGlowOn() end,
+        function(on) BagView:SetNewGlowOn(on) end)
 end
 
 function OnePages.Build(pageKey, kit)

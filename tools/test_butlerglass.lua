@@ -158,7 +158,7 @@ local ok, err = pcall(function()
     ns.BagWindow:Hide()
 
     -- 8. Gold Goals.
-    check("Gold Goals rows are 4 taller", ns.GoldGoalsUI.Glass() == true and ns.GoldGoalsUI.GLASS_EXTRA == 4)
+    check("Gold Goals rows are 4 taller", ns.GoldGoalsUI.GLASS_EXTRA == 4)
 
     -- 9. The step line.
     local saveMinutes = ns.Travel.Minutes
@@ -191,7 +191,6 @@ local ok, err = pcall(function()
     check("headings in capitals as before", ns.ButlerGlass.HeadWords("Trade Goods") == "TRADE GOODS")
     check("the grip stays put", ns.ButlerGlass.InnerGrip(env.Stub(), env.Stub()) == false
         and ns.ButlerGlass.FootRoom() == 0)
-    check("Gold Goals rows as before", ns.GoldGoalsUI.Glass() == false)
     check("the scroll bar as before", ns.Widgets.CreateScrollbar(CreateFrame("Frame", nil, UIParent), "metal"):GetWidth() == 8)
     local trip = { plan = { steps = { {} } }, index = 2, count = 4, step = {} }
     local okLines, title, sub, where = pcall(ns.TravelCard.Lines, { trip = trip, place = "Here" })

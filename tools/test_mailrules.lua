@@ -56,7 +56,9 @@ suite.check("kept to KEEP", #ns.db.mailNames == MR.KEEP, #ns.db.mailNames)
 ns.db.mailNames = { "Ana Stone" }
 
 -- 5. Always mail to a typed name.
-suite.check("MailTo sets it", MR:MailTo(4776, "Dee Fox") == "Dee Fox")
+suite.check("a typed name is taken", MR:TypeName("Dee Fox") == "Dee Fox")
+MR:Remember("Dee Fox")
+ns.Verdicts:SetChoice(4776, "mail", "Dee Fox")
 suite.check("saved on Always mail", ns.Verdicts:MarkList("alwaysMail")[4776] == "Dee Fox", ns.Verdicts:MarkList("alwaysMail")[4776])
 ns.UI:Show("bags")
 Verdicts:Changed(true)

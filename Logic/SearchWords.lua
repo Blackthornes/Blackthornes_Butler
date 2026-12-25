@@ -277,7 +277,7 @@ function SearchWords.WithChips(query, chips)
     local merged = { words = query and query.words or {}, tests = {}, id = query and query.id }
     for _, test in ipairs(query and query.tests or {}) do merged.tests[#merged.tests + 1] = test end
     for _, key in ipairs(SearchWords.CHIPS) do
-        if chips[key] then merged.tests[#merged.tests + 1] = SearchWords.CHIP_TESTS[key] end
+        if chips[key] then merged.tests[#merged.tests + 1] = SearchWords.CHIP_TESTS[key] or { kind = key } end
     end
     return merged
 end
@@ -297,16 +297,8 @@ SearchWords.CHIP_WORDS = {
     over1g = L["Worth Over 1g"],
     auction = L["On Auction"],
 }
-SearchWords.CHIP_TESTS = {
-    gear = { kind = "gear" },
-    boe = { kind = "boe" },
-    materials = { kind = "materials" },
-    quest = { kind = "quest" },
-    food = { kind = "food" },
-    upgrade = { kind = "upgrade" },
-    over1g = { kind = "over", copper = COPPER.gold },
-    auction = { kind = "auction" },
-}
+-- A chip whose test is more than its own key as the kind.
+SearchWords.CHIP_TESTS = { over1g = { kind = "over", copper = COPPER.gold } }
 
 --- The words Butler knows, for the search box's hover.
 function SearchWords.TipLines()
@@ -445,12 +437,7 @@ local CHECKS = {
     end,
     quest = function(item, fact)
         if item.quest or fact.classID == QUEST then return true end
-        local quests = ns.Quests
-        if quests and quests.For then
-            local ok, wanted = pcall(quests.For, quests, item.itemID)
-            if ok and wanted then return true end
-        end
-        return false
+        return ns.Quests:For(item.itemID) ~= nil
     end,
     materials = function(item, fact) return fact.classID == TRADE_GOODS or fact.classID == REAGENT end,
     food = function(item, fact) return fact.classID == CONSUMABLE and fact.subclassID == FOOD_AND_DRINK end,

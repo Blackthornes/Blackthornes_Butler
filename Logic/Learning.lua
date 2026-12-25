@@ -62,9 +62,7 @@ local REASONS = {
     sell = L["You usually sell these"],
 }
 
-local function Text(value)
-    return type(value) == "string" and value ~= "" and value or nil
-end
+local Text = ns.Items.Text
 
 local function Learned()
     if not ns.db then return {} end

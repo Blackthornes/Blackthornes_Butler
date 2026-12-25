@@ -76,7 +76,7 @@ suite.check("/bbutler bags on turns it on", BagWindow:On() and ns.db.bagWindow =
 suite.check("and says so", env.ChatText():find("Butler Bags is on.", 1, true) ~= nil)
 suite.check("the game's bags go under the veil", ns.Veil:Covers(_G.ContainerFrameCombinedBags))
 suite.check("but are never hidden", _G.ContainerFrameCombinedBags:IsShown())
-suite.check("it covers the game's bags", BagWindow:Covering())
+suite.check("it covers the game's bags", BagWindow:On())
 
 -- 3. Opening and toggling.
 _G.OpenAllBags(); EndFrame()

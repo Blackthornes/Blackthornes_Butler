@@ -50,14 +50,13 @@ suite.check("and a right-click", lines[4] == "Right-click for settings", lines[4
 -- centre, so one update swings the button to angle 0.
 local startingAngle = ns.db.minimapAngle
 button:GetScript("OnDragStart")(button)
-suite.check("dragging is flagged", button.dragging == true)
 button:GetScript("OnUpdate")(button)
 suite.check("dragging moves it to the cursor's angle",
     math.abs(ns.db.minimapAngle) < 0.001, ns.db.minimapAngle)
 suite.check("the angle changed", ns.db.minimapAngle ~= startingAngle)
 button:GetScript("OnDragStop")(button)
 suite.check("releasing stops following the cursor",
-    button.dragging == false and button:GetScript("OnUpdate") == nil)
+    button:GetScript("OnUpdate") == nil)
 
 -- The orbit clears the ring on any size of minimap.
 local function OrbitDistance()

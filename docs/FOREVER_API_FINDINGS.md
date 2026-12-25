@@ -64,8 +64,9 @@ undocks too. Every event is registered inside a pcall.
 ## The bank (probe added 2026-11-26)
 
 Asked before a Butler Bank window is built (Butler idea 8): a window with
-real item squares beside Butler Bags at a banker. `/bbutler bankprobe`, run
-at a banker, prints and keeps (`lastProbe`) what that needs:
+real item squares beside Butler Bags at a banker. A probe, `/bbutler
+bankprobe`, answered what that needs and has since been taken out. It
+checked:
 
 - which bank calls the client has (`C_Bank.*`, `GetNumBankSlots`,
   `C_Container.SortBankBags` and the like), `Enum.BagIndex`'s bank keys and

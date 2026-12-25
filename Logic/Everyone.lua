@@ -58,7 +58,6 @@ Everyone.PLACE_WORDS = { bags = L["in bags"], bank = L["in the bank"], mail = L[
     worn = L["worn"], auction = L["on auction"] }
 
 -- The built list: { [itemID] = item }, in name order in `sorted`.
-Everyone.items = {}
 Everyone.sorted = {}
 Everyone.characters = {}
 Everyone.version = 0
@@ -116,11 +115,7 @@ end
 
 --- Tradeskills' Butler table when it is loaded and answers Holdings.
 function Everyone.Tradeskills()
-    local global = rawget(_G, "BlackthornesTS")
-    if type(global) ~= "table" then return nil end
-    local butler = rawget(global, "Butler")
-    if type(butler) ~= "table" or type(butler.Holdings) ~= "function" then return nil end
-    return butler
+    return ns.Errands.Tradeskills("Holdings")
 end
 
 local function Counts(value)
@@ -134,10 +129,7 @@ local function Counts(value)
     return counts
 end
 
-local function Text(value)
-    if type(value) == "string" and value ~= "" then return value end
-    return nil
-end
+local Text = ns.Items.Text
 
 local function Stamp(value)
     return type(value) == "number" and value or nil
@@ -152,10 +144,6 @@ function Everyone.OwnBags()
         end
     end
     return counts
-end
-
-local function Now()
-    return type(time) == "function" and time() or nil
 end
 
 local function Self()
@@ -272,11 +260,6 @@ function Everyone.Info(itemID)
     return known
 end
 
---- Forget the kept names (for tests, whose pretend items change).
-function Everyone:ForgetNames()
-    names = {}
-end
-
 local function Name(item)
     local info = Everyone.Info(item.itemID)
     if info then
@@ -357,7 +340,7 @@ function Everyone:Build(done)
     for _, character in ipairs(characters) do
         if character.isCurrent and ownRead then
             character.bags = Everyone.OwnBags()
-            character.bagsAt = Now()
+            character.bagsAt = time()
         end
     end
 
@@ -410,7 +393,7 @@ function Everyone:Build(done)
         end
         SortItems(sorted)
 
-        Everyone.items, Everyone.sorted, Everyone.characters = items, sorted, characters
+        Everyone.sorted, Everyone.characters = sorted, characters
         Everyone.builtBags = bagsVersion
         Everyone.version = Everyone.version + 1
         Everyone.building = false
@@ -486,7 +469,7 @@ end
 --- How long ago a time() was, in a few words: "now", "today", "3 days ago".
 function Everyone.Age(at, now)
     if type(at) ~= "number" then return L["never read"] end
-    now = now or Now() or at
+    now = now or time()
     local seconds = math.max(0, now - at)
     if seconds < 120 then return L["now"] end
     if seconds < 3600 then return L.Format("%d min ago", math.floor(seconds / 60)) end
@@ -534,15 +517,6 @@ function Everyone.Summary(item, most)
         parts[#parts + 1] = ("%s %d"):format(holder.character.short, holder.total)
     end
     return table.concat(parts, ", ")
-end
-
---- Does an item match what was typed? Names, an item number typed whole,
---- and the words Butler knows (Logic/SearchWords.lua). `search` is the
---- text or a query already read.
-function Everyone.Matches(item, search)
-    if search == nil or search == "" then return true end
-    if type(search) == "string" then search = ns.SearchWords.Parse(search, Everyone.characters) end
-    return ns.SearchWords.Match(search, item)
 end
 
 --- The query for what was typed and the chips lit ({ [key] = true }), or

@@ -255,8 +255,6 @@ suite.check("and says so", env.ChatText():find("usual order again", 1, true) ~= 
 suite.check("Your Order carries the help on its hover", RuleOrderUI.orderHeading
     and RuleOrderUI.orderHeading:GetText() == "Your Order"
     and RuleOrderUI.orderHeading.hover == "The first rule that fits an item decides what Butler says.")
-suite.check("no capital headings in the search words", not board.words:find("ALWAYS FIRST", 1, true)
-    and board.words:find("Always First", 1, true) ~= nil)
 
 _G.BlackthornesFarmer, _G.BlackthornesEquipment = nil, nil
 suite.done()

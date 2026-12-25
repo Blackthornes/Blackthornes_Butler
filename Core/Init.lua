@@ -17,10 +17,6 @@ local function GetMeta(field)
         local ok, value = pcall(C_AddOns.GetAddOnMetadata, ADDON_NAME, field)
         if ok then return value end
     end
-    if type(_G.GetAddOnMetadata) == "function" then
-        local ok, value = pcall(_G.GetAddOnMetadata, ADDON_NAME, field)
-        if ok then return value end
-    end
     return nil
 end
 
@@ -162,22 +158,11 @@ end
 ns.modules = {}
 ns.moduleOrder = {}
 
-local moduleProto = {}
-moduleProto.__index = moduleProto
-
-function moduleProto:RegisterEvent(event, fn)
-    return ns.RegisterEvent(self, event, fn or self[event])
-end
-
-function moduleProto:UnregisterEvent(event)
-    return ns.UnregisterEvent(self, event)
-end
-
 function ns.NewModule(name)
     assert(type(name) == "string", "module name must be a string")
     assert(not ns.modules[name], "duplicate module: " .. name)
 
-    local module = setmetatable({ moduleName = name }, moduleProto)
+    local module = { moduleName = name }
     ns.modules[name] = module
     ns.moduleOrder[#ns.moduleOrder + 1] = module
     ns[name] = module
@@ -238,10 +223,6 @@ function ns.UnregisterEvent(owner, event)
     return true
 end
 
-function ns.GetUnknownEvents()
-    return unknownEvents
-end
-
 eventFrame:SetScript("OnEvent", function(_, event, ...)
     local list = handlers[event]
     if not list then return end
@@ -295,12 +276,9 @@ local DEFAULTS = {
     -- degrees), Farmer's (200), Equipment's (230) and Pets' (260), so the
     -- five do not start stacked.
     minimapAngle = math.rad(290),
-    minimapGap = 16, -- kept to match the others' saves; the button sits on the ring
     minimapHidden = false,
 
-    -- The old settings window's words under every row (kept, never read
-    -- since the one Settings window), and Tradeskills' Text size.
-    settingsDescriptions = false,
+    -- Tradeskills' Text size.
     textSize = "normal",
 
     -- Window style: "titanforged" (the house look) or "blizzard" (the
@@ -446,12 +424,6 @@ local DEFAULTS = {
     -- next logs in; Logic/Jobs.lua).
 }
 
--- Per character, because bags are: what one character carries is its own.
--- Holds folded (which groups of the Butler window are folded away), made
--- when first needed.
-local CHAR_DEFAULTS = {
-}
-
 local function ApplyDefaults(db, defaults)
     for key, value in pairs(defaults) do
         if db[key] == nil then
@@ -464,22 +436,28 @@ local function LoadSavedVariables()
     if type(BlackthornesButlerDB) ~= "table" then
         BlackthornesButlerDB = {}
     end
+    -- Per character, because bags are: what one character carries is its
+    -- own. Holds folded (which groups of the Butler window are folded away),
+    -- made when first needed.
     if type(BlackthornesButlerCharDB) ~= "table" then
         BlackthornesButlerCharDB = {}
     end
 
     ApplyDefaults(BlackthornesButlerDB, DEFAULTS)
-    ApplyDefaults(BlackthornesButlerCharDB, CHAR_DEFAULTS)
 
     ns.db = BlackthornesButlerDB
     ns.charDB = BlackthornesButlerCharDB
+end
+
+--- Is a fight on?
+function ns.InCombat()
+    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
 end
 
 ns.LoadSavedVariables = LoadSavedVariables
 
 -- Read-only: a settings page can put window positions back from here.
 ns.DEFAULTS = DEFAULTS
-ns.CHAR_DEFAULTS = CHAR_DEFAULTS
 
 local bootstrap = ns.NewModule("Bootstrap")
 

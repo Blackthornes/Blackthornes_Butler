@@ -10,8 +10,7 @@
 -- The straight edges are colour gradients, so they stay sharp at any size;
 -- the shapes are Media/Frame/*.tga, drawn by tools/make_frame_art.py. The
 -- movement follows Motion.Level (UI/Widgets.lua): Subtle keeps the
--- portrait's light and drops the glint, Off keeps both still. Butler has no
--- Window effects setting yet, so it is always Full here.
+-- portrait's light and drops the glint, Off keeps both still.
 --
 -- Tradeskills' file, shared with Blackthornes Farmer, Equipment, Pets and
 -- Butler: each copies it, the art and the tool, and changes only the emblem

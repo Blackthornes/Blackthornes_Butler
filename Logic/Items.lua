@@ -65,6 +65,42 @@ function Items.Call(paths, ...)
     return nil
 end
 
+--- `object[key]`, or nil when it can't be read (a game frame's field).
+function Items.Field(object, key)
+    if type(object) ~= "table" then return nil end
+    local ok, value = pcall(function() return object[key] end)
+    if ok then return value end
+    return nil
+end
+
+--- What `object:method(...)` answers first, or nil when it can't be asked.
+function Items.Ask(object, method, ...)
+    local fn = Items.Field(object, method)
+    if type(fn) ~= "function" then return nil end
+    local ok, value = pcall(fn, object, ...)
+    if ok then return value end
+    return nil
+end
+
+--- `value` when it is a string with something in it, else nil.
+function Items.Text(value)
+    return type(value) == "string" and value ~= "" and value or nil
+end
+
+--- The item ID in a link, or nil.
+function Items.IDFromLink(link)
+    if type(link) ~= "string" then return nil end
+    local ok, id = pcall(function() return tonumber(link:match("item:(%d+)")) end)
+    return ok and id or nil
+end
+
+--- The gold on hand, in copper, or nil when the client won't say.
+function Items.Purse()
+    if type(GetMoney) ~= "function" then return nil end
+    local ok, money = pcall(function() return tonumber(GetMoney()) end)
+    return ok and money or nil
+end
+
 --------------------------------------------------------------------------------
 -- Sell price
 --------------------------------------------------------------------------------
@@ -390,10 +426,7 @@ end
 --- coin). Nothing at all is "0" and a copper coin. nil outside glass.
 function Items.GlassCoins(amount)
     local Glass = ns.GlassLook
-    if not (Glass and type(Glass.On) == "function" and Glass.On() == true
-        and type(Glass.Money) == "function" and type(Glass.Coin) == "function") then
-        return nil
-    end
+    if Glass.On() ~= true then return nil end
     local ok, text = pcall(Glass.Money, amount)
     if ok and type(text) == "string" then return text end
     if not ok or (tonumber(amount) or 0) > 0 then return nil end

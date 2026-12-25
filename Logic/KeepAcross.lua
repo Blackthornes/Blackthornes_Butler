@@ -29,12 +29,7 @@ local KeepAcross = ns.NewModule("KeepAcross")
 -- How long a read of everyone's counts is trusted while nothing moved.
 KeepAcross.KEEP_FOR = 5
 
-local function MostCount() return ns.KeepHere and ns.KeepHere.MOST or 9999 end
-
-local function Clean(count)
-    count = math.floor(tonumber(count) or 0)
-    return math.max(0, math.min(MostCount(), count))
-end
+local Clean = ns.KeepHere.Clean
 
 -- Only ever read: what is given when nothing is set.
 local NONE = {}
@@ -70,7 +65,6 @@ function KeepAcross:Items()
 end
 
 local function Moved()
-    KeepAcross.version = (KeepAcross.version or 0) + 1
     KeepAcross.read = nil
     if ns.Verdicts then ns.Verdicts:Changed(true) end
     if ns.SettingsUI and ns.SettingsUI.SyncKeepAcross then

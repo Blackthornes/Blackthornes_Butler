@@ -53,27 +53,14 @@ Jobs.version = 0
 local BUTTON_WIDTH = 90
 local BUTTON_HEIGHT = 20
 
-local function InCombat()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
-end
-
---- Tradeskills' Butler table when it is loaded and has `method`.
-local function Tradeskills(method)
-    local global = rawget(_G, "BlackthornesTS")
-    if type(global) ~= "table" then return nil end
-    local butler = rawget(global, "Butler")
-    if type(butler) ~= "table" or type(butler[method]) ~= "function" then return nil end
-    return butler
-end
+local InCombat = ns.InCombat
+local Tradeskills = ns.Errands.Tradeskills
 
 --------------------------------------------------------------------------------
 -- Reading Tradeskills' answer
 --------------------------------------------------------------------------------
 
-local function Text(value)
-    if type(value) == "string" and value ~= "" then return value end
-    return nil
-end
+local Text = Items.Text
 
 local function Count(value)
     value = tonumber(value)
@@ -150,11 +137,7 @@ end
 
 --- Do two names name the same character? Without regard to case or
 --- spacing; a mail step to the character doing it is never kept.
-function Jobs.SameName(a, b)
-    if type(a) ~= "string" or type(b) ~= "string" then return false end
-    local function Fold(text) return (text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""):lower()) end
-    return Fold(a) == Fold(b)
-end
+Jobs.SameName = ns.Errands.SameName
 
 --- What a character's crafts still need to get, as up to two steps:
 --- "buy" for materials a vendor sells, "gather" for the rest (the auction
@@ -162,10 +145,8 @@ end
 --- character holds (`from`, a mail step brings it), what a queued craft
 --- makes (`made`), and what is already waiting in the mailbox.
 function Jobs.GetSteps(steps, made)
-    made = made or {}
     local inMail = {}
     for _, step in ipairs(steps) do
-        if step.kind == "craft" and step.itemID then made[step.itemID] = made[step.itemID] or true end
         if step.kind == "pickup" then
             for _, item in ipairs(step.items) do inMail[item.itemID] = true end
         end
@@ -301,11 +282,9 @@ function Jobs.Order(steps, made)
     return ordered
 end
 
---- What each mail of materials is for (the owner, 2026-10-14: a player
---- thought Wool Cloth a craft here needed was being mailed away, when it
---- went to the alt who makes the Bolt of Woolen Cloth for it): the crafts
---- on the receiver's line still missing an item the mail carries, kept on
---- the step as `forSteps`. Finished crafts sent back say nothing more.
+--- What each mail of materials is for: the crafts on the receiver's line
+--- still missing an item the mail carries, kept on the step as `forSteps`.
+--- Finished crafts sent back say nothing more.
 function Jobs.NoteWhy(list)
     for _, job in ipairs(list) do
         for _, step in ipairs(job.steps) do
@@ -591,12 +570,7 @@ end
 -- @return true when done (or waiting), false and why
 function Jobs:Clear(action)
     if type(action) ~= "table" or type(action.run) ~= "function" then return false, "unknown" end
-    local fighting = self.fighting
-    if not fighting and type(InCombatLockdown) == "function" then
-        local ok, locked = pcall(InCombatLockdown)
-        fighting = ok and locked
-    end
-    if fighting then
+    if self.fighting or InCombat() then
         self.clearAfterFight = action
         return true, "waiting"
     end
@@ -637,9 +611,7 @@ end
 --- materials to buy or gather always can; a craft once it has what it takes.
 function Jobs.Ready(job)
     for _, step in ipairs(job.steps) do
-        if step.kind == "mail" or step.kind == "pickup" or step.kind == "buy" or step.kind == "gather"
-            or step.kind == "cooldown" or step.kind == "expiring"
-            or step.ready then return true end
+        if step.kind ~= "craft" or step.ready then return true end
     end
     return false
 end
@@ -790,9 +762,7 @@ function Jobs.SayWhenNamed(step, say, tries)
 end
 
 local function ItemIcon(itemID)
-    if not itemID then return nil end
-    local icon = Items.Call({ "C_Item.GetItemIconByID", "GetItemIcon" }, itemID)
-    return icon
+    return itemID and Items.Call({ "C_Item.GetItemIconByID", "GetItemIcon" }, itemID) or nil
 end
 
 --- "20 Medium Leather", or "Linen Bag" for one.
@@ -1141,13 +1111,7 @@ function Jobs:VendorStep(here)
     for _, step in ipairs(here and here.steps or {}) do
         if step.kind == "buy" then return nil end
     end
-    if offer.count > 0 then
-        local items = {}
-        for _, item in ipairs(offer.items) do
-            items[#items + 1] = { itemID = item.itemID, count = item.count }
-        end
-        self.vendorItems = items
-    end
+    if offer.count > 0 then self.vendorItems = offer.items end
     -- While it buys the offer is empty, so the row keeps what it was buying.
     if not (self.vendorItems and self.vendorItems[1]) then return nil end
     return { kind = "buy", items = self.vendorItems, atVendor = true }
@@ -1245,7 +1209,6 @@ end
 
 --- Redraw the window until Tradeskills' run is over. One look at a time.
 function Jobs:WatchBuying()
-    if not (C_Timer and C_Timer.After) then return end
     self.buyRun = (self.buyRun or 0) + 1
     local run, looks = self.buyRun, 0
     local function Look()
@@ -1532,7 +1495,6 @@ end
 --- The profession window opened or closed: a moment later, once
 --- Tradeskills has read it, the lines say Open or Craft again.
 function Jobs:WindowChanged()
-    if not (C_Timer and C_Timer.After) then return end
     C_Timer.After(0.3, function()
         if ns.UI and ns.UI.IsShown and ns.UI:IsShown() then ns.UI:Refresh(true) end
     end)
@@ -1625,21 +1587,18 @@ end
 
 function Jobs:OnEnable()
     local training = ns.ClassTraining
-    if training then
-        training.OnChanged = function()
-            if ns.UI and ns.UI.IsShown and ns.UI:IsShown() then ns.UI:Refresh() end
-        end
-        training.OnTrainer = function(open) Jobs:AtTrainer(open) end
+    training.OnChanged = function()
+        if ns.UI and ns.UI.IsShown and ns.UI:IsShown() then ns.UI:Refresh() end
     end
+    training.OnTrainer = function(open) Jobs:AtTrainer(open) end
     ns.RegisterEvent(self, "PLAYER_ENTERING_WORLD", function(_, _, isInitialLogin)
-        if isInitialLogin then Jobs:Welcome() end
-        if isInitialLogin and C_Timer and C_Timer.After then
-            C_Timer.After(Jobs.LOGIN_DELAY, function()
-                -- Again once Tradeskills has read every name of this character.
-                Jobs:Welcome()
-                Jobs:Greet()
-            end)
-        end
+        if not isInitialLogin then return end
+        Jobs:Welcome()
+        C_Timer.After(Jobs.LOGIN_DELAY, function()
+            -- Again once Tradeskills has read every name of this character.
+            Jobs:Welcome()
+            Jobs:Greet()
+        end)
     end)
     -- Just before combat locks secure frames: the button can still hide.
     ns.RegisterEvent(self, "PLAYER_REGEN_DISABLED", function()
@@ -1658,7 +1617,6 @@ function Jobs:OnEnable()
     -- Tradeskills reads the vendor's list a moment after it opens; the Buy
     -- from a vendor row looks once more after that.
     ns.RegisterEvent(self, "MERCHANT_SHOW", function()
-        if not (C_Timer and C_Timer.After) then return end
         C_Timer.After(0.5, function()
             if ns.UI and ns.UI.IsShown and ns.UI:IsShown() then ns.UI:Refresh() end
         end)

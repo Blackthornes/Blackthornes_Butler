@@ -29,22 +29,8 @@ Wishlist.LOOK_AGAIN = 0.6
 
 Wishlist.key = ""
 
---- Tradeskills' Butler table when it is loaded and has `method`.
-local function Tradeskills(method)
-    local global = rawget(_G, "BlackthornesTS")
-    if type(global) ~= "table" then return nil end
-    local butler = rawget(global, "Butler")
-    if type(butler) ~= "table" or type(butler[method]) ~= "function" then return nil end
-    return butler
-end
-
-local function Whole(value)
-    value = tonumber(value)
-    if value and value == value and value ~= math.huge and value ~= -math.huge then
-        return math.floor(value + 0.5)
-    end
-    return nil
-end
+local Tradeskills = ns.Errands.Tradeskills
+local Whole = ns.SkillUp.Whole
 
 local function Text(value)
     if type(value) ~= "string" or value == "" then return nil end
@@ -102,9 +88,8 @@ end
 
 --- The recipe's name: the recipe item's at a vendor, else Tradeskills'.
 function Wishlist.Name(entry)
-    if entry.kind == "vendor" and entry.itemID and ns.Jobs and ns.Jobs.ItemName then
-        local ok, name = pcall(ns.Jobs.ItemName, entry.itemID, entry.name)
-        if ok and Text(name) then return name end
+    if entry.kind == "vendor" and entry.itemID then
+        return ns.Jobs.ItemName(entry.itemID, entry.name)
     end
     return entry.name or L.Format("Item %s", tostring(entry.itemID or entry.recipeID))
 end
@@ -136,9 +121,7 @@ function Wishlist.ButtonText(entry)
     return entry.kind == "trainer" and L["Learn"] or L["Buy"]
 end
 
-local function InCombat()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
-end
+local InCombat = ns.InCombat
 
 --- Buy or Learn, one a click, after checking the place still holds it.
 -- @return true when the game was asked
@@ -181,7 +164,6 @@ function Wishlist:LookAgain()
 end
 
 function Wishlist:OnEnable()
-    if not ns.RegisterEvent then return end
     for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_UPDATE", "TRAINER_SHOW", "TRAINER_UPDATE" }) do
         ns.RegisterEvent(self, event, function() Wishlist:LookAgain() end)
     end

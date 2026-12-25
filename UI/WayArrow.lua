@@ -38,7 +38,6 @@ local MAX_WIDTH = 300
 -- The chevron is flat, so it turns with SetRotation. It turns in TURNS
 -- steps of 2 degrees, and only a new step touches the texture.
 local TURNS = 180
-ArrowUI.TURNS = TURNS
 -- The room the arrow leaves under Farmer's XP bar.
 local CLEAR_GAP = 4
 -- How big the whole arrow is drawn, in percent (Settings, "Arrow Size:").
@@ -66,7 +65,6 @@ local COLORS = {
     glass = { 0.090, 0.075, 0.055 },
     soft = { 0.81, 0.78, 0.68 },
 }
-ArrowUI.COLORS = COLORS
 
 --------------------------------------------------------------------------------
 -- Building
@@ -81,26 +79,6 @@ end
 local function Additive(texture)
     pcall(texture.SetBlendMode, texture, "ADD")
     return texture
-end
-
---- Three textures (left end, middle, right end) of one of the pill's
---- pictures, so the pill can be any width.
-local function Slices(frame, file, layer, sublevel)
-    local parts = {}
-    for index, coords in ipairs({ { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }) do
-        local texture = frame:CreateTexture(nil, layer, nil, sublevel)
-        texture:SetTexture(file)
-        pcall(texture.SetTexCoord, texture, coords[1], coords[2], 0, 1)
-        parts[index] = texture
-    end
-    local left, middle, right = parts[1], parts[2], parts[3]
-    left:SetPoint("TOPLEFT")
-    left:SetPoint("BOTTOMLEFT")
-    right:SetPoint("TOPRIGHT")
-    right:SetPoint("BOTTOMRIGHT")
-    middle:SetPoint("TOPLEFT", left, "TOPRIGHT")
-    middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
-    return parts
 end
 
 local function Tint(parts, color, alpha)
@@ -125,10 +103,8 @@ function ArrowUI.GlassBody(frame, ...)
     if not ok or type(body) ~= "table" then return nil end
     -- Kept on the frame first, so the shadow follows its cut corners.
     frame.glassBody = body
-    if type(Glass.Shadow) == "function" then
-        local okShadow, shadow = pcall(Glass.Shadow, frame, 6.5, 5.7)
-        if okShadow then body.shadow = shadow end
-    end
+    local okShadow, shadow = pcall(Glass.Shadow, frame, 6.5, 5.7)
+    if okShadow then body.shadow = shadow end
     return body
 end
 
@@ -174,9 +150,9 @@ function ArrowUI:Build()
     self.dial = frame
 
     -- The pill: dark glass with a gold hairline edge.
-    self.glass = Slices(frame, ArrowUI.ART .. "Pill", "BACKGROUND", 0)
+    self.glass = ns.Widgets.PillSlices(frame, ArrowUI.ART .. "Pill", "BACKGROUND", 0, 0)
     Tint(self.glass, COLORS.glass, 0.86)
-    self.edge = Slices(frame, ArrowUI.ART .. "PillEdge", "BORDER", 0)
+    self.edge = ns.Widgets.PillSlices(frame, ArrowUI.ART .. "PillEdge", "BORDER", 0, 0)
     Tint(self.edge, COLORS.edge, 0.9)
     -- In the glass look the pill wears the glass body (cut corners in the
     -- gold rim) in place of the round pill art.
@@ -228,14 +204,12 @@ function ArrowUI:Build()
     self.dot = dot
 
     -- The house close gem at the right end, inside the pill.
-    if ns.Titanforged and ns.Titanforged.CloseGem then
-        local close = ns.Titanforged.CloseGem(frame, function() ArrowUI:Close() end)
-        close:SetSize(CLOSE, CLOSE)
-        close:ClearAllPoints()
-        close:SetPoint("RIGHT", frame, "RIGHT", -GAP, 0)
-        close:SetFrameLevel(frame:GetFrameLevel() + 3)
-        self.close = close
-    end
+    local close = ns.Titanforged.CloseGem(frame, function() ArrowUI:Close() end)
+    close:SetSize(CLOSE, CLOSE)
+    close:ClearAllPoints()
+    close:SetPoint("RIGHT", frame, "RIGHT", -GAP, 0)
+    close:SetFrameLevel(frame:GetFrameLevel() + 3)
+    self.close = close
 
     -- The place on top in gilt, how far under it in white.
     self.title = Label(frame, "small", "gilt")
@@ -264,7 +238,6 @@ end
 -- The close gem
 --------------------------------------------------------------------------------
 
---- The close gem: the arrow put away until Show the way aims it again.
 --- How long the pill shows "You're there" before it puts itself away,
 --- seconds (the owner, 2026-12-05: stay a moment, then go).
 ArrowUI.ARRIVED_HOLD = 3
@@ -305,10 +278,6 @@ end
 function ArrowUI:Close()
     ns.WayArrow:Clear()
 end
-
---------------------------------------------------------------------------------
--- Drawing
---------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------
 -- One arrow at a time
@@ -372,16 +341,11 @@ function ArrowUI.Words(state)
     return state.distance or "", state.place or "", state.note or "", state.noteColor or "muted"
 end
 
---- How wide a label's words are: by size and text, or by the label, as the
---- addon's Theme measures.
+--- How wide a label's words are.
 local function Width(size, label)
     local ok, width = pcall(Theme.TextWidth, size, label:GetText())
-    if not (ok and type(width) == "number" and width > 0) then
-        ok, width = pcall(Theme.TextWidth, label)
-    end
     return ok and tonumber(width) or 0
 end
-ArrowUI.Width = Width
 
 --- How tall a label's words are once wrapped.
 local function Tall(label, size)
@@ -626,11 +590,6 @@ function ArrowUI.Scale()
     return 1
 end
 
---- The size picked, in percent.
-function ArrowUI.Size()
-    return math.floor(ArrowUI.Scale() * 100 + 0.5)
-end
-
 --- Draws the whole arrow, words and close gem too, at `percent` (50, 75 or
 --- 100). 100 saves nothing, so nobody's save changes until a smaller size
 --- is picked. The arrow stays where it was left.
@@ -705,19 +664,10 @@ function ArrowUI:AvoidXPBar()
         if not (bar and bar:IsShown()) then return end
         local barLeft, barBottom, barWidth, barHeight = bar:GetRect()
         if not barLeft then return end
-        local left, bottom, right, top
-        for _, part in ipairs({ frame }) do
-            local x, y, w, h = part:GetRect()
-            if x and (part == frame or part:IsShown()) then
-                local scale = ArrowUI.Scale()
-                x, y, w, h = x * scale, y * scale, w * scale, h * scale
-                left = math.min(left or x, x)
-                bottom = math.min(bottom or y, y)
-                right = math.max(right or x + w, x + w)
-                top = math.max(top or y + h, y + h)
-            end
-        end
-        if not left then return end
+        local x, y, w, h = frame:GetRect()
+        if not x then return end
+        local scale = ArrowUI.Scale()
+        local left, bottom, right, top = x * scale, y * scale, (x + w) * scale, (y + h) * scale
         local gap = CLEAR_GAP
         if left < barLeft + barWidth + gap and right > barLeft - gap
             and bottom < barBottom + barHeight + gap and top > barBottom - gap then

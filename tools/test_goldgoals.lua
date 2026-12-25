@@ -340,9 +340,9 @@ suite.check("the window keeps on screen", UI.frame:GetHeight() <= math.max(500, 
 suite.check("and is no taller than when there was room", UI.frame:GetHeight() <= roomy)
 suite.check("the goals scroll", GoalsUI:Most() > 0 and GoalsUI.bar:IsShown(), GoalsUI:Most())
 GoalsUI:ScrollBy(100000)
-suite.check("scrolling stops at the last row", GoalsUI.bar:GetValue() == GoalsUI:Most(), GoalsUI.bar:GetValue())
+suite.check("scrolling stops at the last row", GoalsUI.bar.value == GoalsUI:Most(), GoalsUI.bar.value)
 GoalsUI:ScrollBy(-100000)
-suite.check("and back at the top", GoalsUI.bar:GetValue() == 0)
+suite.check("and back at the top", GoalsUI.bar.value == 0)
 for i = 1, 20 do data["Player-1-X" .. i] = nil end
 GoalsUI.MOST_CHARACTERS = mostCharacters
 UIParent._height = tallScreen

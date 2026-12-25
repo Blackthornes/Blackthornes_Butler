@@ -142,9 +142,13 @@ suite.check("no Tradeskills at all: still wanted", ns.QuickSetup:Wanted())
 ns.QuickSetup:Show()
 suite.check("it shows", ns.QuickSetup:IsShown())
 
--- The card's look (approved 2026-12-04): one sentence on top, Title Case
--- names whose hovers hold the old grey lines, switches, the Settings line
--- on Later's hover, and a line under a column only to say why it can't be set.
+local words
+GameTooltip.SetText = function(_, text) words = text end
+GameTooltip.AddLine = GameTooltip.SetText
+Setup.laterButton:GetScript("OnEnter")(Setup.laterButton)
+suite.check("the Settings line on Later's hover", words == "Change them any time in Settings.", words)
+
+-- The card's look: one sentence on top, names in Title Case, switches.
 ns = Fresh()
 Setup = ns.QuickSetup
 Setup:Show()
@@ -159,7 +163,6 @@ suite.check("switches, not check boxes", Setup.atVendor.isSwitch and Setup.atMai
     and Setup.atBank.isSwitch and Setup.bar.isSwitch)
 suite.check("Slim Bar: with the old words on its hover", Setup.bar.rowLabel:GetText() == "Slim Bar:"
     and Setup.bar.hover == "Slim bar under the game's window")
-suite.check("the Settings line on Later's hover", Setup.laterHover == "Change them any time in Settings.")
 
 -- German loads every word.
 local de = env.Load("deDE")

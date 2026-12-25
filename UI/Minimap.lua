@@ -22,14 +22,9 @@ local Theme = ns.Theme
 local DEFAULT_ANGLE = math.rad(290)
 local ICON = [[Interface\Icons\INV_Misc_Bag_08]]
 
---- What a left-click does: the main window once there is one, the settings
---- page until then.
+--- What a left-click does: the main window.
 function MinimapButton:Open()
-    if ns.UI and ns.UI.Toggle then
-        ns.UI:Toggle()
-    elseif ns.SettingsUI then
-        ns.SettingsUI:Toggle()
-    end
+    ns.UI:Toggle()
 end
 
 function MinimapButton:Build()
@@ -101,7 +96,6 @@ function MinimapButton:Build()
     button:RegisterForDrag("LeftButton")
 
     button:SetScript("OnDragStart", function(self)
-        self.dragging = true
         self:SetScript("OnUpdate", function()
             local mx, my = Minimap:GetCenter()
             local cx, cy = GetCursorPosition()
@@ -117,7 +111,6 @@ function MinimapButton:Build()
     end)
 
     button:SetScript("OnDragStop", function(self)
-        self.dragging = false
         self:SetScript("OnUpdate", nil)
     end)
 
@@ -136,12 +129,8 @@ function MinimapButton:Build()
         -- Which version is installed, so a player can say when reporting.
         GameTooltip:AddLine(ns.VersionLabel(), 0.5, 0.5, 0.5)
 
-        if ns.UI and ns.UI.Toggle then
-            GameTooltip:AddLine(L["Click to open"], 0.7, 0.7, 0.7)
-            GameTooltip:AddLine(L["Right-click for settings"], 0.7, 0.7, 0.7)
-        else
-            GameTooltip:AddLine(L["Click for settings"], 0.7, 0.7, 0.7)
-        end
+        GameTooltip:AddLine(L["Click to open"], 0.7, 0.7, 0.7)
+        GameTooltip:AddLine(L["Right-click for settings"], 0.7, 0.7, 0.7)
         GameTooltip:AddLine(L["Drag to move it round the minimap"], 0.5, 0.5, 0.5)
         GameTooltip:Show()
     end)
@@ -216,16 +205,12 @@ function MinimapButton:OnEnable()
 
     -- The minimap's final size is not always settled at login, and other addons
     -- resize it afterwards, so re-seat the button once things have calmed down.
-    if C_Timer and C_Timer.After then
-        C_Timer.After(1, function() MinimapButton:Reposition() end)
-    end
+    C_Timer.After(1, function() MinimapButton:Reposition() end)
 
     -- Cheap enough to check, and catches a minimap resized at any point.
-    if C_Timer and C_Timer.NewTicker then
-        self.ticker = C_Timer.NewTicker(5, function()
-            if Minimap and MinimapButton.lastMinimapWidth ~= Minimap:GetWidth() then
-                MinimapButton:Reposition()
-            end
-        end)
-    end
+    self.ticker = C_Timer.NewTicker(5, function()
+        if Minimap and MinimapButton.lastMinimapWidth ~= Minimap:GetWidth() then
+            MinimapButton:Reposition()
+        end
+    end)
 end

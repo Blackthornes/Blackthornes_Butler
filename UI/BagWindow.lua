@@ -1,8 +1,7 @@
 -- Blackthornes Butler -- UI/BagWindow.lua
 -- The Bags window: every bag in one window in the house frame, with Bags,
 -- Bank and Everyone tabs, a search, chips and three ways to group (What To
--- Do, Item Type, One Grid). The owner asked for it, 2026-10-19, with the
--- words he approved from the mockup.
+-- Do, Item Type, One Grid).
 --
 -- Off unless ticked ("Use Butler Bags", `bagWindow`). On, it opens and
 -- closes when the game's bags do, and the game's own bag frames are put out
@@ -27,6 +26,7 @@ local function Bright(value)
     local r, g, b = Theme.Unpack("text")
     return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, tostring(value))
 end
+BagWindow.Bright = Bright
 local Widgets = ns.Widgets
 local Items = ns.Items
 
@@ -36,12 +36,10 @@ local PADDING = 18
 local EDGE_PAD = 11
 local SORT_RIGHT = 32   -- clear of the close gem in the top right corner
 local FOOT = 40
--- One step under the game's own pop-ups. The box that splits a stack, the
--- "Delete this item?" box and the like sit in DIALOG, and a click on a
--- square brings this window to the front of its layer, so in DIALOG it
--- covered the split box it had just opened (a player's report,
--- 2026-11-05). In HIGH it stays over the game's bags (MEDIUM) and under
--- those boxes. Nothing is written on the game's frames.
+-- One step under the game's own pop-ups (DIALOG): the box that splits a
+-- stack, the "Delete this item?" box and the like. A click on a square
+-- brings this window to the front of its layer, so in DIALOG it would cover
+-- them. In HIGH it stays over the game's bags (MEDIUM).
 BagWindow.STRATA = "HIGH"
 local WELL_TOP = 82
 local GAP = 4
@@ -49,8 +47,6 @@ local HEADING = 24
 local SECTION_GAP = 8
 local SCROLL_STEP = 48
 local MAKE_BUDGET = 24
-local SCALE_MIN = 0.6
-local SCALE_MAX = 1.5
 local GRIP_SIZE = 20
 
 BagWindow.tab = "bags"
@@ -60,12 +56,7 @@ BagWindow.chip = nil
 local GAME_FRAMES = { "ContainerFrameCombinedBags" }
 for i = 1, 13 do GAME_FRAMES[#GAME_FRAMES + 1] = "ContainerFrame" .. i end
 
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, value = pcall(fn)
-    return ok and value == true
-end
+local InCombat = ns.InCombat
 
 -- In a fight the window can't be shown, hidden or moved by addon code once
 -- the game guards it (its squares are the game's own item buttons).
@@ -89,11 +80,6 @@ end
 
 function BagWindow:On()
     return ns.BagView:On()
-end
-
---- True while the game's bags are veiled under this window.
-function BagWindow:Covering()
-    return self:On()
 end
 
 function BagWindow:SetOn(on)
@@ -431,13 +417,6 @@ BagWindow:MakeKey()
 -- Size and place
 --------------------------------------------------------------------------------
 
-function BagWindow.ClampScale(value)
-    value = tonumber(value)
-    if not value or value ~= value then return 1 end
-    value = math.max(SCALE_MIN, math.min(SCALE_MAX, value))
-    return math.floor(value * 100 + 0.5) / 100
-end
-
 function BagWindow:SavePosition()
     if not (ns.db and self.frame) then return end
     local point, _, relativePoint, x, y = self.frame:GetPoint()
@@ -453,7 +432,7 @@ function BagWindow:RestorePosition()
 end
 
 function BagWindow:SetScale(value)
-    local scale = BagWindow.ClampScale(value)
+    local scale = ns.UI.ClampScale(value)
     if ns.db then ns.db.bagScale = scale end
     local frame = self.frame
     if not frame then return end
@@ -520,7 +499,7 @@ function BagWindow:BuildSizeGrip()
         cx, cy = cx / uiScale, cy / uiScale
         local width = cx - self.grabX - self.anchorLeft
         local height = self.anchorTop - (cy + self.grabY)
-        local scale = BagWindow.ClampScale((width / WIDTH + height / BagWindow:Height()) / 2)
+        local scale = ns.UI.ClampScale((width / WIDTH + height / BagWindow:Height()) / 2)
         if math.abs(scale - (frame:GetScale() or 1)) < 0.005 then return end
         frame:SetScale(scale)
         frame:ClearAllPoints()
@@ -535,7 +514,7 @@ function BagWindow:BuildSizeGrip()
         if not self.sizing then return end
         self.sizing = false
         self:SetScript("OnUpdate", nil)
-        if ns.db then ns.db.bagScale = BagWindow.ClampScale(frame:GetScale()) end
+        if ns.db then ns.db.bagScale = ns.UI.ClampScale(frame:GetScale()) end
         BagWindow:SavePosition()
     end
 
@@ -585,12 +564,30 @@ end
 local TABS = { "bags", "bank", "everyone" }
 local TAB_WORDS = { bags = L["Bags"], bank = L["Bank"], everyone = L["Everyone"] }
 
+-- A stepper through `keys`, each shown in its own words, at `index`.
+local function Stepper(parent, keys, keyWords, index, onPick)
+    local words = {}
+    for i, key in ipairs(keys) do words[i] = keyWords[key] end
+    local stepper = Widgets.CreateChoice(parent, {
+        min = 1, max = #keys, step = 1, value = index,
+        format = function(v) return words[v] end,
+        onChange = function(v) onPick(keys[v]) end,
+    })
+    Widgets.FitStepper(stepper, words)
+    return stepper
+end
+
+local function GroupStepper(parent)
+    return Stepper(parent, ns.BagView.GROUPS, ns.BagView.GROUP_WORDS, BagWindow.GroupIndex(),
+        function(key) ns.BagView:SetGroupBy(key) end)
+end
+
 function BagWindow:Build()
     if self.frame then return self.frame end
 
     local frame = CreateFrame("Frame", "BlackthornesButlerBags", UIParent)
     frame:SetSize(WIDTH, HEIGHT)
-    frame:SetScale(BagWindow.ClampScale(ns.db and ns.db.bagScale or 1))
+    frame:SetScale(ns.UI.ClampScale(ns.db and ns.db.bagScale or 1))
     frame:SetFrameStrata(BagWindow.STRATA)
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
@@ -599,21 +596,17 @@ function BagWindow:Build()
     frame:RegisterForDrag("LeftButton")
     Theme.Fill(frame, "window")
 
-    if ns.Titanforged then
-        local opts = {
-            title = L["Bags"],
-            portrait = true,
-            close = function() BagWindow:Hide() end,
-        }
-        -- In glass, "Butler Bags" in gold beside the small emblem.
-        if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler Bags"]) end
-        local trim = ns.Titanforged:Dress(frame, opts)
-        self.trim = trim
-        local left, right, top, bottom = ns.Titanforged.Reach(trim)
-        if frame.SetClampRectInsets then frame:SetClampRectInsets(-left, right, top, -bottom) end
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    local opts = {
+        title = L["Bags"],
+        portrait = true,
+        close = function() BagWindow:Hide() end,
+    }
+    -- In glass, "Butler Bags" in gold beside the small emblem.
+    if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler Bags"]) end
+    local trim = ns.Titanforged:Dress(frame, opts)
+    self.trim = trim
+    local left, right, top, bottom = ns.Titanforged.Reach(trim)
+    if frame.SetClampRectInsets then frame:SetClampRectInsets(-left, right, top, -bottom) end
 
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self)
@@ -633,12 +626,10 @@ function BagWindow:Build()
     end)
     -- The fold gem beside the close gem (UI/FoldWindow.lua). Folded, the
     -- squares are out of sight, so the trash can leaves them.
-    if ns.FoldWindow then
-        ns.FoldWindow:Add(frame, { key = "Bags", onToggle = function(folded)
-            if not folded then BagWindow:Changed(true) end
-            if ns.Trash then ns.Trash:Changed() end
-        end })
-    end
+    ns.FoldWindow:Add(frame, { key = "Bags", onToggle = function(folded)
+        if not folded then BagWindow:Changed(true) end
+        if ns.Trash then ns.Trash:Changed() end
+    end })
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "BlackthornesButlerBags") end
     self.frame = frame
     -- In glass the name and the tabs have a top row, and the window grows
@@ -711,15 +702,7 @@ function BagWindow:BuildHeader()
     ns.SearchWords.AttachTip(search)
     self.search = search
 
-    local words = {}
-    for _, key in ipairs(ns.BagView.GROUPS) do words[#words + 1] = ns.BagView.GROUP_WORDS[key] end
-    local group = Widgets.CreateChoice(frame, {
-        min = 1, max = #ns.BagView.GROUPS, step = 1,
-        value = BagWindow.GroupIndex(),
-        format = function(v) return ns.BagView.GROUP_WORDS[ns.BagView.GROUPS[v]] end,
-        onChange = function(v) ns.BagView:SetGroupBy(ns.BagView.GROUPS[v]) end,
-    })
-    Widgets.FitStepper(group, words)
+    local group = GroupStepper(frame)
     -- Glass: beside the search box, so the chips have their row to
     -- themselves (the owner's pick, 2026-12-22). In the other looks Sort has
     -- that spot, and Group By stays on the chips' row.
@@ -823,22 +806,16 @@ function BagWindow:PaintTabs()
 end
 
 function BagWindow:PaintChips()
-    for key, chip in pairs(self.chips or {}) do
-        local on = key == self.chip
-        if chip.SetSelected then
-            chip:SetSelected(on)
-        else
-            if chip.SetLabelColor then chip:SetLabelColor(on and "good" or nil) end
-            Theme.SetBorderColor(chip, on and "good" or "border")
-        end
-    end
+    for key, chip in pairs(self.chips or {}) do chip:SetSelected(key == self.chip) end
 end
 
---- The sunk well the items sit in, scrolled by the wheel or the bar.
-function BagWindow:BuildWell()
+--- The sunk well the items sit in, scrolled by the wheel or the bar. The
+--- Bank window builds its own through this, with its own width and top.
+function BagWindow:BuildWell(width, top)
+    width = width or WIDTH
     local frame = self.frame
     local well = Theme.CreatePanel(frame, "panel", "border")
-    well:SetPoint("TOPLEFT", PADDING, -(self.wellTop or WELL_TOP))
+    well:SetPoint("TOPLEFT", PADDING, -(top or self.wellTop or WELL_TOP))
     well:SetPoint("BOTTOMRIGHT", -PADDING, FOOT)
     if Theme.Recess then Theme.Recess(well) end
     self.well = well
@@ -849,25 +826,23 @@ function BagWindow:BuildWell()
     self.scroll = scroll
 
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(WIDTH - 2 * PADDING - 22, 10)
+    content:SetSize(width - 2 * PADDING - 22, 10)
     scroll:SetScrollChild(content)
     self.content = content
 
-    local bar = Widgets.CreateScrollbar and Widgets.CreateScrollbar(well, "metal")
-    if bar then
-        bar:ClearAllPoints()
-        bar:SetPoint("TOPRIGHT", well, "TOPRIGHT", -4, -6)
-        bar:SetPoint("BOTTOMRIGHT", well, "BOTTOMRIGHT", -4, 6)
-        bar.onValueChanged = function(value) scroll:SetVerticalScroll(value) end
-        self.bar = bar
-    end
+    local bar = Widgets.CreateScrollbar(well, "metal")
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPRIGHT", well, "TOPRIGHT", -4, -6)
+    bar:SetPoint("BOTTOMRIGHT", well, "BOTTOMRIGHT", -4, 6)
+    bar.onValueChanged = function(value) scroll:SetVerticalScroll(value) end
+    self.bar = bar
 
     well:EnableMouseWheel(true)
-    well:SetScript("OnMouseWheel", function(_, delta) BagWindow:ScrollBy(-delta * SCROLL_STEP) end)
+    well:SetScript("OnMouseWheel", function(_, delta) self:ScrollBy(-delta * SCROLL_STEP) end)
 
     local empty = Theme.CreateLabel(well, "normal", "muted", "CENTER")
     empty:SetPoint("CENTER", 0, 0)
-    empty:SetWidth(WIDTH - 4 * PADDING)
+    empty:SetWidth(width - 4 * PADDING)
     empty:SetWordWrap(true)
     empty:Hide()
     self.emptyLabel = empty
@@ -879,7 +854,7 @@ function BagWindow:ScrollBy(pixels)
     local most = math.max(0, (self.contentHeight or 0) - (tonumber(scroll:GetHeight() or 0) or 0))
     local value = math.max(0, math.min(most, (tonumber(scroll:GetVerticalScroll() or 0) or 0) + pixels))
     scroll:SetVerticalScroll(value)
-    if self.bar then self.bar:SetValue(value) end
+    self.bar:SetValue(value)
 end
 
 function BagWindow:SizeScroll()
@@ -887,12 +862,10 @@ function BagWindow:SizeScroll()
     local view = tonumber(scroll:GetHeight() or 0) or 0
     local most = math.max(0, (self.contentHeight or 0) - view)
     if (tonumber(scroll:GetVerticalScroll() or 0) or 0) > most then scroll:SetVerticalScroll(most) end
-    if bar then
-        bar:SetMinMaxValues(0, most)
-        bar:SetValue(tonumber(scroll:GetVerticalScroll() or 0) or 0)
-        bar:SizeThumb(view, math.max(view, self.contentHeight or 0))
-        bar:SetShown(most > 0)
-    end
+    bar:SetMinMaxValues(0, most)
+    bar:SetValue(tonumber(scroll:GetVerticalScroll() or 0) or 0)
+    bar:SizeThumb(view, math.max(view, self.contentHeight or 0))
+    bar:SetShown(most > 0)
 end
 
 --- Free slots, this character's gold and the gold on every character along
@@ -945,8 +918,6 @@ end
 
 -- How to choose for one item from here: the last line of a bag item's
 -- hover, Bags tab only.
-BagWindow.ALT_HINT = "Alt + right-click to choose what Butler does with it."
-
 function BagWindow:AddAltHint(owner)
     if (self.tab or "bags") ~= "bags" or not GameTooltip:IsOwned(owner) then return false end
     GameTooltip:AddLine(L["Alt + right-click to choose what Butler does with it."], Theme.Unpack("muted"))
@@ -1054,10 +1025,8 @@ local function Dress(button, size)
 end
 
 -- The game's template draws its rarity glow, frame and overlays at a fixed
--- size for a 37 pixel square, and Butler's item level and mark were fixed
--- too. At Large or Larger they stayed small in the middle of a big square
--- (a player saw it, 2026-11-21), so each grows by the square's share. A
--- piece is measured the first time it is seen, before anything resized it.
+-- size for a 37 pixel square, so each grows by the square's share. A piece
+-- is measured the first time it is seen, before anything resized it.
 local TEMPLATE_PIECES = { "IconBorder", "IconOverlay", "IconOverlay2", "IconQuestTexture",
     "ItemContextOverlay", "searchOverlay", "NewItemTexture", "BattlepayItemTexture", "flash" }
 local MARK_SIZE = 14
@@ -1188,10 +1157,8 @@ local function MakeButton(bag, slot)
     if not BagWindow.templateOK then OwnIcon(button) end
     QuietTemplateGlow(button)
     -- The template turns its glow back on by itself; ours turns it off after.
-    for _, method in ipairs({ "UpdateNewItem" }) do
-        if type(rawget(button, method) or button[method]) == "function" and hooksecurefunc then
-            pcall(hooksecurefunc, button, method, QuietTemplateGlow)
-        end
+    if type(rawget(button, "UpdateNewItem") or button.UpdateNewItem) == "function" and hooksecurefunc then
+        pcall(hooksecurefunc, button, "UpdateNewItem", QuietTemplateGlow)
     end
     button:HookScript("OnShow", function(self)
         QuietTemplateGlow(self)
@@ -1300,7 +1267,7 @@ function BagWindow:MakeButtons(done)
 end
 
 --- A fight stopped the squares being made: carry on once it ends, so
---- `done` still runs (it was lost before, and a half made window stayed so).
+--- `done` still runs.
 function BagWindow:MakeAfterFight(done)
     self.layoutWaiting = true
     self.makeWaiting = self.makeWaiting or {}
@@ -1320,7 +1287,7 @@ end
 
 -- The coin is for vendor items only; an item for the auction house gets no
 -- mark (the To Sell chip still finds both).
-local MARK_ORDER = { "quest", "upgrade", "backup", "goal", "craft", "mail", "vendor", "keep" }
+BagWindow.MARK_ORDER = { "quest", "upgrade", "backup", "goal", "craft", "mail", "vendor", "keep" }
 -- Equipment's backup weapon set: crossed swords in blue, as Equipment's own
 -- bag squares wear them (2026-11-27).
 BagWindow.SWORDS = "Interface\\WorldStateFrame\\CombatSwords"
@@ -1332,12 +1299,18 @@ BagWindow.OWN_MARKS = {
     mail = "mail", vendor = "vendor", keep = "keep",
 }
 
-local ShowMark
--- The game's own bag squares wear the same marks (UI/BagMarks.lua).
-BagWindow.MARK_ORDER = MARK_ORDER
-function BagWindow.ShowMark(texture, kind) return ShowMark(texture, kind) end
+--- The mark an entry wears, or nil: the first that fits.
+function BagWindow.MarkOf(entry)
+    local marks = ns.BagView:Marks(entry)
+    if not marks then return nil end
+    for _, kind in ipairs(BagWindow.MARK_ORDER) do
+        if marks[kind] then return kind end
+    end
+    return nil
+end
 
-function ShowMark(texture, kind)
+-- The game's own bag squares wear the same marks (UI/BagMarks.lua).
+function BagWindow.ShowMark(texture, kind)
     pcall(texture.SetDesaturated, texture, false)
     pcall(texture.SetVertexColor, texture, 1, 1, 1)
     if kind == "backup" then
@@ -1364,21 +1337,34 @@ local drawn = {}
 -- them, and most stay put when an item comes in, so the game is asked to
 -- lay out only the ones that move.
 local placed = {}
+--- An item's picture, count, rarity and lock on a square; no entry clears
+--- it. The Bank window's squares are drawn through this too.
+function BagWindow.PaintItem(button, entry, templateOK)
+    local icon = entry and entry.icon or nil
+    local count = entry and entry.count or 0
+    if templateOK then
+        local G = _G
+        if type(G.SetItemButtonTexture) == "function" then pcall(G.SetItemButtonTexture, button, icon) end
+        if type(G.SetItemButtonCount) == "function" then pcall(G.SetItemButtonCount, button, count) end
+        if type(G.SetItemButtonQuality) == "function" then
+            pcall(G.SetItemButtonQuality, button, entry and entry.quality or nil, entry and entry.link or nil)
+        end
+        if type(G.SetItemButtonDesaturated) == "function" then
+            pcall(G.SetItemButtonDesaturated, button, entry and entry.locked and true or false)
+        end
+    else
+        OwnIcon(button):SetTexture(icon)
+        button.bfrCount:SetText(count > 1 and tostring(count) or "")
+    end
+end
+
 
 --- How a square looks: the item, its count and colour, its mark, item
 --- level, the new glow and whether the search or chip leaves it dim.
 function BagWindow:Paint(button, entry, search)
     local mark, level, new, lit
     if entry then
-        local marks = ns.BagView:Marks(entry)
-        if marks then
-            for _, kind in ipairs(MARK_ORDER) do
-                if marks[kind] then
-                    mark = kind
-                    break
-                end
-            end
-        end
+        mark = BagWindow.MarkOf(entry)
         level = ns.BagView:ItemLevelOn() and ns.BagView.ItemLevel(entry) or nil
         new = ns.BagView:NewGlowOn() and ns.BagView:IsNew(entry) and true or nil
         lit = ns.BagView.MatchesEntry(entry, search) and ns.BagView:MatchesChip(entry, self.chip) and true or false
@@ -1404,24 +1390,9 @@ function BagWindow:Paint(button, entry, search)
     was.key, was.icon, was.quality, was.mark = key, icon, quality, mark
     was.level, was.new, was.lit, was.style = level, new, lit, style
 
-    local count = entry and entry.count or 0
-    if self.templateOK then
-        local G = _G
-        if type(G.SetItemButtonTexture) == "function" then pcall(G.SetItemButtonTexture, button, icon) end
-        if type(G.SetItemButtonCount) == "function" then pcall(G.SetItemButtonCount, button, count) end
-        if type(G.SetItemButtonQuality) == "function" then
-            pcall(G.SetItemButtonQuality, button, quality, entry and entry.link or nil)
-        end
-        if type(G.SetItemButtonDesaturated) == "function" then
-            pcall(G.SetItemButtonDesaturated, button, entry and entry.locked and true or false)
-        end
-    else
-        local own = OwnIcon(button)
-        own:SetTexture(icon)
-        button.bfrCount:SetText(count > 1 and tostring(count) or "")
-    end
+    BagWindow.PaintItem(button, entry, self.templateOK)
 
-    if mark then ShowMark(button.bfrMark, mark) else button.bfrMark:Hide() end
+    if mark then BagWindow.ShowMark(button.bfrMark, mark) else button.bfrMark:Hide() end
     button.bfrLevel:SetText(level and tostring(level) or "")
     button.bfrGlow:SetShown(new and true or false)
     -- In glass, the square's 1 px edge inside it (UI/ButlerGlass.lua).
@@ -1494,16 +1465,10 @@ end
 
 local headings = {}
 
--- The bag's name as the game gives it, for a tooltip with no bag item.
-local function BagName(section)
-    local name = ns.BagView.BagInfo(section.bag)
-    return name
-end
-
-local function Heading(index)
-    local heading = headings[index]
-    if heading then return heading end
-    heading = CreateFrame("Frame", nil, BagWindow.content)
+--- A section's bar: its name on the left, a count beside it and words on
+--- the right. The Bank window's headings are made here too.
+function BagWindow.NewHeading(parent)
+    local heading = CreateFrame("Frame", nil, parent)
     heading:SetHeight(HEADING - 2)
     Theme.Fill(heading, "glassAlt")
     local line = heading:CreateTexture(nil, "ARTWORK")
@@ -1511,6 +1476,24 @@ local function Heading(index)
     line:SetPoint("BOTTOMRIGHT")
     line:SetHeight(1)
     line:SetColorTexture(Theme.Unpack("border", 0.6))
+    local name = Theme.CreateLabel(heading, "small", "accent", "LEFT")
+    -- In glass a heading is one size up, its words in Title Case.
+    if ns.ButlerGlass then ns.ButlerGlass.HeadingSize(name) end
+    name:SetPoint("LEFT", 6, 0)
+    heading.nameLabel = name
+    local count = Theme.CreateLabel(heading, "small", "muted", "LEFT")
+    count:SetPoint("LEFT", name, "RIGHT", 6, 0)
+    heading.countLabel = count
+    local right = Theme.CreateLabel(heading, "small", "text", "RIGHT")
+    right:SetPoint("RIGHT", -6, 0)
+    heading.rightLabel = right
+    return heading
+end
+
+local function Heading(index)
+    local heading = headings[index]
+    if heading then return heading end
+    heading = BagWindow.NewHeading(BagWindow.content)
 
     -- By Bag: the bag's own icon before its name, and the game's tooltip
     -- for the bag on hover.
@@ -1521,11 +1504,6 @@ local function Heading(index)
     icon:Hide()
     heading.icon = icon
 
-    local name = Theme.CreateLabel(heading, "small", "accent", "LEFT")
-    -- In glass a heading is one size up, its words in Title Case.
-    if ns.ButlerGlass then ns.ButlerGlass.HeadingSize(name) end
-    name:SetPoint("LEFT", 6, 0)
-    heading.nameLabel = name
     heading:SetScript("OnEnter", function(self)
         local section = self.section
         if not (section and section.bag) then return end
@@ -1535,17 +1513,11 @@ local function Heading(index)
             shown = pcall(GameTooltip.SetInventoryItem, GameTooltip, "player", section.invSlot)
         end
         if not shown or (GameTooltip.NumLines and GameTooltip:NumLines() == 0) then
-            GameTooltip:SetText(BagName(section) or "", 1, 1, 1)
+            GameTooltip:SetText((ns.BagView.BagInfo(section.bag)) or "", 1, 1, 1)
         end
         GameTooltip:Show()
     end)
     heading:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    local count = Theme.CreateLabel(heading, "small", "muted", "LEFT")
-    count:SetPoint("LEFT", name, "RIGHT", 6, 0)
-    heading.countLabel = count
-    local worth = Theme.CreateLabel(heading, "small", "text", "RIGHT")
-    worth:SetPoint("RIGHT", -6, 0)
-    heading.worthLabel = worth
     headings[index] = heading
     return heading
 end
@@ -1653,7 +1625,7 @@ function BagWindow:PlaceDisenchant(heading)
     if button:GetParent() ~= self.content then button:SetParent(self.content) end
     button.tooltipText = Disenchanting:NextLine()
     button:ClearAllPoints()
-    button:SetPoint("RIGHT", heading.worthLabel, "LEFT", -8, 0)
+    button:SetPoint("RIGHT", heading.rightLabel, "LEFT", -8, 0)
     button:SetFrameLevel(heading:GetFrameLevel() + 2)
     button:Show()
 end
@@ -1731,9 +1703,9 @@ function BagWindow:DrawBags(width, search)
             heading.nameLabel:SetText(section.label)
             heading.countLabel:SetText(tostring(#section.places))
             if section.bag then
-                heading.worthLabel:SetText(L.Format("Free: %s", section.free or 0))
+                heading.rightLabel:SetText(L.Format("Free: %s", section.free or 0))
             else
-                heading.worthLabel:SetText(section.worth and Items.FormatMoney(section.worth) or "")
+                heading.rightLabel:SetText(section.worth and Items.FormatMoney(section.worth) or "")
             end
             heading:Show()
             local kind = (section.verdict == "mail" and errands and errands.mailOpen and "mail")
@@ -1741,7 +1713,7 @@ function BagWindow:DrawBags(width, search)
             if kind then
                 local button = self:HeadingButton(kind)
                 button:ClearAllPoints()
-                button:SetPoint("RIGHT", heading.worthLabel, "LEFT", -8, 0)
+                button:SetPoint("RIGHT", heading.rightLabel, "LEFT", -8, 0)
                 button:SetFrameLevel(heading:GetFrameLevel() + 2)
                 button:Show()
             end
@@ -1902,8 +1874,7 @@ function BagWindow.Holds(ids)
 end
 
 --- Lay the squares out while the window is closed, out of a fight, so it
---- opens full in one (a player's report, 2026-11-21: in a fight it opened
---- empty, since its squares were only placed once it had been opened).
+--- opens full in one (its squares can't be placed there).
 --- Only once the window is readied (`Secure` or `ReadyKey`). It opens on
 --- Your bags next, where the squares are. Never in a fight: it waits.
 function BagWindow:Prepare()
@@ -1969,26 +1940,13 @@ function BagWindow:AddSettings(pages, controls, x)
     controls.bankWindow:SetPoint("TOPLEFT", x, -2)
 
     local groupRow = pages:Row("general", 2, L["Group By:"], nil)
-    local words = {}
-    for _, key in ipairs(ns.BagView.GROUPS) do words[#words + 1] = ns.BagView.GROUP_WORDS[key] end
-    local group = Widgets.CreateChoice(groupRow, {
-        min = 1, max = #ns.BagView.GROUPS, step = 1, value = BagWindow.GroupIndex(),
-        format = function(v) return ns.BagView.GROUP_WORDS[ns.BagView.GROUPS[v]] end,
-        onChange = function(v) ns.BagView:SetGroupBy(ns.BagView.GROUPS[v]) end,
-    })
-    Widgets.FitStepper(group, words)
+    local group = GroupStepper(groupRow)
     group:SetPoint("TOPLEFT", x, -2)
     controls.bagGroupBy = group
 
     local sizeRow = pages:Row("general", 2, L["Item Size:"], nil)
-    local sizeWords = {}
-    for _, key in ipairs(ns.BagView.SIZES) do sizeWords[#sizeWords + 1] = ns.BagView.SIZE_WORDS[key] end
-    local size = Widgets.CreateChoice(sizeRow, {
-        min = 1, max = #ns.BagView.SIZES, step = 1, value = BagWindow.SizeIndex(),
-        format = function(v) return ns.BagView.SIZE_WORDS[ns.BagView.SIZES[v]] end,
-        onChange = function(v) ns.BagView:SetItemSize(ns.BagView.SIZES[v]) end,
-    })
-    Widgets.FitStepper(size, sizeWords)
+    local size = Stepper(sizeRow, ns.BagView.SIZES, ns.BagView.SIZE_WORDS, BagWindow.SizeIndex(),
+        function(key) ns.BagView:SetItemSize(key) end)
     size:SetPoint("TOPLEFT", x, -2)
     controls.bagItemSize = size
 
@@ -2025,10 +1983,7 @@ function BagWindow:SyncSettings(controls)
     if self.groupStepper then self.groupStepper:SetValue(BagWindow.GroupIndex(), true) end
 end
 
---------------------------------------------------------------------------------
--- Probe
---------------------------------------------------------------------------------
-
+--- What /bbutler probe says of it.
 function BagWindow:ProbeText()
     local parts = {}
     parts[#parts + 1] = self:On() and "on" or "off"

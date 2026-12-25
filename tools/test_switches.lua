@@ -42,36 +42,6 @@ suite.check("a chip turns off on a click", chip:GetChecked() == false and picked
 local right = Widgets.PlaceChips(parent, { chip, chip2 }, 10, -2, 6)
 suite.check("chips sit side by side", right == 10 + chip:GetWidth() + 6 + chip2:GetWidth())
 
---------------------------------------------------------------------------------
--- The pick bar takes a drop-down's opts and calls
---------------------------------------------------------------------------------
-
-local names = { [0] = "Off", "Shift", "Always" }
-local value
-local bar = Widgets.CreatePickBar(parent, {
-    min = 0, max = 2, step = 1, value = 1,
-    format = function(i) return names[i] end,
-    onChange = function(i) value = i end,
-})
-suite.check("three short words make a pick bar", bar.isPickBar and #bar.segments == 3)
-suite.check("it shows the pick", bar:GetValue() == 1 and bar.text:GetText() == "Shift")
-Click(bar.segments[3])
-suite.check("a click on a choice picks it", bar:GetValue() == 2 and value == 2)
-bar:SetValue(0, true)
-suite.check("SetValue silent says nothing", bar:GetValue() == 0 and value == 2)
-bar:SetEnabled(false)
-Click(bar.segments[2])
-suite.check("greyed out, a click does nothing", bar:GetValue() == 0 and not bar:IsEnabled())
-local wide = bar:GetWidth()
-bar:SetWidth(400)
-suite.check("a caller's width leaves it as wide as its words", bar:GetWidth() == wide)
-
-local many = Widgets.CreatePickBar(parent, { min = 1, max = 6, step = 1, value = 1 })
-suite.check("six choices keep the drop-down", not rawget(many, "isPickBar") and many.Toggle ~= nil)
-local long = Widgets.CreatePickBar(parent, { min = 1, max = 2, step = 1, value = 1,
-    format = function(i) return ("A very long choice name number %d"):format(i) end })
-suite.check("words too wide keep the drop-down", not rawget(long, "isPickBar"))
-
 -- A pick bar in a drop-down's place takes CreateDropdown's arguments.
 local said
 local drop = Widgets.CreatePickDropdown(parent, {

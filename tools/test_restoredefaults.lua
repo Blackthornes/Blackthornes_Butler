@@ -136,7 +136,6 @@ local KEPT = {
 
 local listed = {}
 for _, key in ipairs(SettingsUI.SETTING_KEYS) do listed[key] = true end
-for _, key in ipairs(SettingsUI.CHAR_SETTING_KEYS or {}) do listed["char." .. key] = true end
 local missing = {}
 for key, name in pairs(written) do
     if not listed[key] and not KEPT[key] then missing[#missing + 1] = key .. " (" .. name .. ")" end
@@ -183,11 +182,6 @@ button:GetScript("OnClick")(button)
 for _, key in ipairs(SettingsUI.SETTING_KEYS) do
     if Flat(ns.db[key]) ~= Flat(ns.DEFAULTS[key]) then
         suite.check("back to how it started: " .. key, false, tostring(ns.db[key]))
-    end
-end
-for _, key in ipairs(SettingsUI.CHAR_SETTING_KEYS or {}) do
-    if Flat(ns.charDB[key]) ~= Flat((ns.CHAR_DEFAULTS or {})[key]) then
-        suite.check("back to how it started: char." .. key, false, tostring(ns.charDB[key]))
     end
 end
 suite.check("ReloadUI is never called: the game blocks it", reloads == 0, reloads)

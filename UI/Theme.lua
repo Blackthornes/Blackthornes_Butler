@@ -71,7 +71,6 @@ local HOUSE_FONT do
     local ok, path = pcall(function() return (GameFontNormal:GetFont()) end)
     HOUSE_FONT = (ok and path) or [[Fonts\FRIZQT__.TTF]]
 end
-Theme.HOUSE_FONT = HOUSE_FONT
 
 --- The font to draw with. Also puts the Colors choice into the palette,
 --- once, the first time it is asked after the save is in.
@@ -275,35 +274,6 @@ function Theme.Recess(frame)
     return shadow
 end
 
---- A button's metal: a light along its top half and a shade along its
---- bottom, over whatever fill it has, so it reads as raised and pressable.
-function Theme.Bevel(frame)
-    local shine = frame:CreateTexture(nil, "BORDER", nil, -1)
-    shine:SetPoint("TOPLEFT", 1, -1)
-    shine:SetPoint("TOPRIGHT", -1, -1)
-    shine:SetPoint("BOTTOM", frame, "CENTER")
-    shine:SetColorTexture(1, 1, 1, 0.06)
-
-    local shade = frame:CreateTexture(nil, "BORDER", nil, -1)
-    shade:SetPoint("BOTTOMLEFT", 1, 1)
-    shade:SetPoint("BOTTOMRIGHT", -1, 1)
-    shade:SetPoint("TOP", frame, "CENTER")
-    shade:SetColorTexture(0, 0, 0, 0.22)
-
-    if type(CreateColor) == "function" and type(shine.SetGradient) == "function" then
-        pcall(shine.SetGradient, shine, "VERTICAL", CreateColor(1, 1, 1, 0.02), CreateColor(1, 1, 1, 0.12))
-        pcall(shade.SetGradient, shade, "VERTICAL", CreateColor(0, 0, 0, 0.35), CreateColor(0, 0, 0, 0.02))
-    end
-    return shine, shade
-end
-
-function Theme.CreateDivider(parent, key)
-    local divider = parent:CreateTexture(nil, "ARTWORK")
-    divider:SetColorTexture(Theme.Unpack(key or "border"))
-    divider:SetHeight(1)
-    return divider
-end
-
 --------------------------------------------------------------------------------
 -- House trim, shared with Blackthornes Tradeskills and Farmer
 --
@@ -331,37 +301,6 @@ function Theme.TopSheen(frame, alpha)
     sheen:SetHeight(1)
     sheen:SetColorTexture(1, 1, 1, alpha or 0.05)
     return sheen
-end
-
---- The house header's trim on `header`: the gold stripe down its left, the
---- soft glow and the sheen along its top. Returns the stripe.
-function Theme.HouseHeader(header, glowHeight)
-    local stripe = Theme.AccentStripe(header, 3)
-    Theme.HeaderGlow(header, glowHeight or 16, 0.10)
-    Theme.TopSheen(header)
-    return stripe
-end
-
---- A soft gold glow fading down from the top of a header, drawn as a
---- gradient where the client has one and left out where it does not.
-function Theme.HeaderGlow(frame, height, alpha)
-    local glow = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
-    glow:SetPoint("TOPLEFT")
-    glow:SetPoint("TOPRIGHT")
-    glow:SetHeight(height or 18)
-    glow:SetColorTexture(1, 1, 1, 1)
-
-    local r, g, b = Theme.Unpack("accent")
-    local top, bottom = alpha or 0.10, 0
-
-    local ok = false
-    if type(CreateColor) == "function" and type(glow.SetGradient) == "function" then
-        ok = pcall(glow.SetGradient, glow, "VERTICAL",
-            CreateColor(r, g, b, bottom), CreateColor(r, g, b, top))
-    end
-
-    if not ok then glow:Hide() end
-    return glow
 end
 
 --- Shade a texture in one palette colour from `fromAlpha` to `toAlpha`

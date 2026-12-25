@@ -48,9 +48,7 @@ Funds.KEEP_SENT = 30 * 24 * 60 * 60
 
 Funds.version = 0
 
-local function Text(value)
-    return type(value) == "string" and value ~= "" and value or nil
-end
+local Text = Items.Text
 
 local function Copper(value)
     value = tonumber(value)
@@ -59,20 +57,7 @@ local function Copper(value)
     return value >= 1 and value or nil
 end
 
-local function SameName(a, b)
-    local function Fold(text) return (text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""):lower()) end
-    return Fold(a) == Fold(b)
-end
-
-local function Now()
-    return type(time) == "function" and time() or 0
-end
-
-local function Purse()
-    if type(GetMoney) ~= "function" then return nil end
-    local ok, money = pcall(function() return tonumber(GetMoney()) end)
-    return ok and money or nil
-end
+local Purse = Items.Purse
 
 --------------------------------------------------------------------------------
 -- Settings
@@ -219,7 +204,7 @@ function Funds:OnItsWay(character, now)
         end
     end
     if #list == 0 then return 0 end
-    now = now or Now()
+    now = now or time()
     local kept, total = {}, 0
     for _, send in ipairs(list) do
         local amount, at = tonumber(type(send) == "table" and send.amount), tonumber(type(send) == "table" and send.at)
@@ -243,7 +228,7 @@ function Funds:Sent(name, amount, before, key)
     local slot = Text(key) or name
     local sent = SentTable()
     local list = type(sent[slot]) == "table" and sent[slot] or {}
-    list[#list + 1] = { amount = amount, at = Now(), before = tonumber(before), name = name }
+    list[#list + 1] = { amount = amount, at = time(), before = tonumber(before), name = name }
     sent[slot] = list
     self:Changed()
 end
@@ -255,7 +240,7 @@ function Funds:ForgetSent(key, name)
     if type(sent) ~= "table" then return end
     key, name = Text(key), Text(name)
     for slot in pairs(sent) do
-        if (key and slot == key) or (name and type(slot) == "string" and SameName(slot, name)) then
+        if (key and slot == key) or (name and type(slot) == "string" and ns.Errands.SameName(slot, name)) then
             sent[slot] = nil
         end
     end
@@ -267,7 +252,7 @@ end
 function Funds:TrimSent(now)
     local sent = ns.db and ns.db.goldSent
     if type(sent) ~= "table" then return end
-    now = now or Now()
+    now = now or time()
     for slot, list in pairs(sent) do
         local kept = {}
         if type(list) == "table" then
@@ -302,7 +287,7 @@ function Funds:Plan()
     local spare = purse - self:MinimumFor(me.name) - (training and training:ReadyCost() or 0)
 
     local short = {}
-    local now = Now()
+    local now = time()
     for _, character in ipairs(characters) do
         if not character.isCurrent and character.gold then
             local minimum = self:MinimumFor(character.name)
@@ -350,17 +335,13 @@ function Funds.Reason(entry)
 end
 
 function Funds.KeepsText(entry)
-    local seen = ns.Everyone and ns.Everyone.Age and ns.Everyone.Age(entry.at) or ""
+    local seen = ns.Everyone.Age(entry.at)
     local have, keeps = Items.FormatMoney(entry.have), Items.FormatMoney(entry.minimum)
     if (entry.sent or 0) > 0 then
-        local sent = Items.FormatMoney(entry.sent)
-        if seen ~= "" then
-            return L.Format("Has %s as of %s, with %s on its way. Keeps %s", have, seen, sent, keeps)
-        end
-        return L.Format("Has %s, with %s on its way. Keeps %s", have, sent, keeps)
+        return L.Format("Has %s as of %s, with %s on its way. Keeps %s", have, seen,
+            Items.FormatMoney(entry.sent), keeps)
     end
-    if seen ~= "" then return L.Format("Has %s as of %s. Keeps %s", have, seen, keeps) end
-    return L.Format("Has %s. Keeps %s", have, keeps)
+    return L.Format("Has %s as of %s. Keeps %s", have, seen, keeps)
 end
 
 --------------------------------------------------------------------------------

@@ -26,8 +26,6 @@ local MailFill = ns.NewModule("MailFill")
 MailFill.ATTACH_STEP = 0.2
 MailFill.SPLIT_STEP = 0.1
 MailFill.SPLIT_TRIES = 20
--- What sending one mail costs.
-MailFill.POSTAGE = 30
 
 local function Call(fn, ...)
     if type(fn) ~= "function" then return false end
@@ -43,14 +41,7 @@ local function Text(value)
     return copy
 end
 
-local function Global(path)
-    local fn = _G
-    for part in path:gmatch("[^%.]+") do
-        if type(fn) ~= "table" then return nil end
-        fn = rawget(fn, part)
-    end
-    return type(fn) == "function" and fn or nil
-end
+local Global = ns.Items.Resolve
 
 --------------------------------------------------------------------------------
 -- Your characters
@@ -252,17 +243,13 @@ function MailFill.OnlyLink(stacks, link)
     return {}
 end
 
-local function Bags()
-    return ns.Bags and ns.Bags.BagIDs and ns.Bags.BagIDs() or { 0, 1, 2, 3, 4 }
-end
-
 --- The bag stacks to take for `count` of an item: whole stacks first, the
 --- biggest first, and one split for the rest. With `link`, only that
 --- version of the item (MailFill.OnlyLink).
 --- @return list of { bag, slot, count, split }
 function MailFill:PlanStacks(itemID, count, taken, link)
     local stacks = {}
-    for _, bag in ipairs(Bags()) do
+    for _, bag in ipairs(ns.Bags.BagIDs()) do
         for slot = 1, NumSlots(bag) do
             local id, size, locked, bound, slotLink = SlotHolds(bag, slot)
             local key = bag .. ":" .. slot
@@ -350,7 +337,7 @@ local function EmptyBagSlot(reserved, from)
         if bag then return bag, slot end
     end
     for pass = 1, 2 do
-        for _, bag in ipairs(Bags()) do
+        for _, bag in ipairs(ns.Bags.BagIDs()) do
             local _, family = Family(bag)
             if bag ~= from.bag and (pass == 1) == (family == 0) and Takes(bag) then
                 local found, slot = FreeIn(bag)
@@ -373,7 +360,7 @@ function MailFill.PutMoney(copper)
     end
     local okMoney, purse = Call(Global("GetMoney"))
     purse = okMoney and tonumber(purse) or nil
-    if purse and purse < copper + MailFill.POSTAGE then
+    if purse and purse < copper + ns.Funds.POSTAGE then
         return false, L["not enough gold on you"]
     end
     local frame = _G.SendMailMoney
@@ -436,11 +423,7 @@ end
 -- and never at all with a controller: the player opens it and tries again.
 -- @return true, or false and why
 function MailFill.OpenSendTab()
-    local send = _G.SendMailFrame
-    if send and send.IsShown then
-        local ok, shown = pcall(send.IsShown, send)
-        if ok and shown then return true end
-    end
+    if MailOpen() then return true end
     if MailFill.GamepadUIOn() then return false, L["open the Send Mail tab first"] end
     local tab = _G.MailFrameTab2
     if tab and Global("MailFrameTab_OnClick") then

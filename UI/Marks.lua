@@ -26,7 +26,6 @@ local ADDON, ns = ...
 local Marks = {}
 ns.Marks = Marks
 
-Marks.FILE_VERSION = 1
 Marks.TEXTURE = ([[Interface\AddOns\%s\Media\Marks\Marks]]):format(ADDON or "")
 
 -- The sheet: four across, four down, in tools/make_mark_art.py's order.
@@ -45,9 +44,7 @@ local BLUE = { 0.45, 0.68, 1.00 }
 local GREEN = { 0.40, 0.85, 0.50 }
 local BRIGHT_GREEN = { 0.30, 0.95, 0.40 }
 local PURPLE = { 0.74, 0.52, 1.00 }
-local GREY = { 0.68, 0.68, 0.70 }
 local AMBER = { 1.00, 0.68, 0.25 }
-local RED = { 0.95, 0.38, 0.32 }
 
 -- What each kind of line shows: its mark and its colour.
 Marks.KINDS = {
@@ -56,7 +53,7 @@ Marks.KINDS = {
     mail = { "letter", BLUE },
     keep = { "lock", GREEN },
     disenchant = { "star", PURPLE },
-    bank = { "bank", GREY },
+    bank = { "bank", { 0.68, 0.68, 0.70 } },
     upgrade = { "upgrade", BRIGHT_GREEN },
     look = { "look", AMBER },
     -- An item a goal or a craft needs (the bag squares).
@@ -68,12 +65,7 @@ Marks.KINDS = {
     -- Where gear comes from (Equipment).
     vendor = { "coin", GOLD },
     quest = { "quest", { 1.00, 0.86, 0.10 } },
-    dungeon = { "door", RED },
     craft = { "anvil", AMBER },
-    -- Pet food (Pets).
-    eats = { "paw", GREEN },
-    buff = { "star", PURPLE },
-    never = { "never", GREY },
 }
 
 -- The size a mark is drawn at beside a line's words.

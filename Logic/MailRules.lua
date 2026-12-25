@@ -43,12 +43,7 @@ end
 function MailRules.IsOwn(name)
     name = Text(name)
     if not name then return false end
-    if ns.BankAlt and ns.BankAlt.IsKnown then return ns.BankAlt:IsKnown(name) end
-    local lower = name:lower()
-    for _, each in ipairs(ns.Errands and ns.Errands:Characters() or {}) do
-        if each:lower() == lower then return true end
-    end
-    return false
+    return ns.BankAlt:IsKnown(name)
 end
 
 --- Keep a typed name for next time (never the character playing, never
@@ -98,17 +93,6 @@ function MailRules:TypeName(name)
     return name
 end
 
---- Always mail this item to a typed name: checked, remembered and set.
---- Returns the name, or nil and why.
-function MailRules:MailTo(itemID, text)
-    local name, why = self:TypeName(text)
-    if not name then return nil, why end
-    if not (itemID and ns.Verdicts) then return nil end
-    self:Remember(name)
-    ns.Verdicts:SetChoice(itemID, "mail", name)
-    return name
-end
-
 --------------------------------------------------------------------------------
 -- The one list
 --------------------------------------------------------------------------------
@@ -119,7 +103,6 @@ local FROM = {
     list = L["Your List"],
     learned = L["Learned"],
 }
-MailRules.FROM = FROM
 
 --- Every mail rule, best known first: Always mail items, your lists' Mail
 --- To and what Butler learned; with `showKinds`, each ticked kind and where

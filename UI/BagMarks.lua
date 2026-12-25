@@ -29,25 +29,7 @@ BagMarks.SIZE = 14
 BagMarks.overlays = setmetatable({}, { __mode = "k" })
 BagMarks.kinds = setmetatable({}, { __mode = "k" })
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
-
-local function Ask(object, method, ...)
-    local fn = Field(object, method)
-    if type(fn) ~= "function" then return nil end
-    local ok, value = pcall(fn, object, ...)
-    if ok then return value end
-    return nil
-end
-
-local function InFight()
-    local fn = rawget(_G, "InCombatLockdown")
-    return type(fn) == "function" and fn() and true or false
-end
+local Field, Ask = ns.Items.Field, ns.Items.Ask
 
 -- The bag addon whose public corner hook we sign up with, by its global.
 BagMarks.CORNER_HOST = "Baganator"
@@ -84,7 +66,7 @@ end
 function BagMarks:Overlay(button)
     local overlay = self.overlays[button]
     if overlay then return overlay end
-    if InFight() then return nil end
+    if ns.InCombat() then return nil end
     local ok, frame = pcall(CreateFrame, "Frame", nil, button)
     if not ok or type(frame) ~= "table" then return nil end
     frame:SetAllPoints(button)
@@ -102,12 +84,7 @@ end
 --- The mark a bag slot wears, or nil.
 function BagMarks.KindFor(bag, slot)
     local entry = ns.Bags.slots[bag .. ":" .. slot]
-    local marks = entry and ns.BagView:Marks(entry)
-    if not marks then return nil end
-    for _, kind in ipairs(ns.BagWindow.MARK_ORDER) do
-        if marks[kind] then return kind end
-    end
-    return nil
+    return entry and ns.BagWindow.MarkOf(entry)
 end
 
 --- Paint one square; a square whose mark did not change is left alone.
@@ -153,9 +130,9 @@ function BagMarks:Changed()
 end
 
 function BagMarks:Refresh()
-    if not self:IsOn() or not ns.Trash then return self:HideAll() end
+    if not self:IsOn() then return self:HideAll() end
     -- Butler Bags draws its own marks while it stands in for the game's.
-    if ns.BagWindow and ns.BagWindow:Covering() then return self:HideAll() end
+    if ns.BagWindow and ns.BagWindow:On() then return self:HideAll() end
     local frames = ns.Trash:ShownFrames()
     if #frames == 0 then return self:HideAll() end
     self.looking = true
@@ -167,7 +144,6 @@ end
 
 --- Hear the bag windows open, close and redraw: hooks only, once each.
 function BagMarks:InstallHooks()
-    if not ns.Trash then return end
     self.hooked = self.hooked or {}
     local hook = rawget(_G, "hooksecurefunc")
     for _, frame in ipairs(ns.Trash:Frames()) do

@@ -9,11 +9,11 @@ local ns = env.Load()
 local ArrowUI = ns.WayArrowUI
 local db = ns.db
 
-suite.check("full size until one is picked", ArrowUI.Scale() == 1 and ArrowUI.Size() == 100)
+suite.check("full size until one is picked", ArrowUI.Scale() == 1)
 suite.check("nothing saved at first", db.wayArrowSize == nil)
 
 ArrowUI:SetSize(75)
-suite.check("75% is kept", db.wayArrowSize == 75 and ArrowUI.Scale() == 0.75 and ArrowUI.Size() == 75)
+suite.check("75% is kept", db.wayArrowSize == 75 and ArrowUI.Scale() == 0.75)
 ArrowUI:SetSize(33)
 suite.check("a size not offered is ignored", db.wayArrowSize == 75)
 db.wayArrowSize = "junk"

@@ -34,7 +34,6 @@ Motion.tweens = {}
 --- The Effects setting: Full, Subtle or Off, from most movement to none
 --- (the owner, 2026-10-29: Butler's own Effects row, as its sisters have).
 --- Full until the player picks another, so nobody's windows change.
-Motion.LEVELS = { "full", "subtle", "off" }
 
 --- "full", "subtle" or "off", as the player picked it.
 function Motion.Level()
@@ -58,10 +57,6 @@ end
 function Motion.EaseOutBack(p)
     local c = 1.4
     return 1 + (c + 1) * (p - 1) ^ 3 + c * (p - 1) ^ 2
-end
-
-function Motion.Lerp(from, to, p)
-    return from + (to - from) * p
 end
 
 --- Two palette colours mixed, `p` of the way from `a` to `b`.
@@ -245,16 +240,11 @@ local HOVER_TIME = 0.12
 
 --- A button in the house style.
 --
--- opts: width, height; primary (solid gold with dark lettering, for the one
--- button on a screen that does the main thing); danger (lights red under
--- the mouse, for a close button); labelKey (the label's resting colour);
--- baseColor ({ r, g, b, a }, a resting face of its own); name and template,
--- for a button built on one of the game's templates (a secure action button,
--- say, which must then be given no onClick).
---
--- Titanforged (2026-10-04, as Tradeskills'): every button is raised metal,
--- a dark face in a gold edge with a gold label, lit and glowing under the
--- mouse. The primary one is solid gold, so it stands out at a glance.
+-- opts: width, height; primary (the one button on a screen that does the
+-- main thing); danger (red words and edge); labelKey (the label's resting
+-- colour); name and template, for a button built on one of the game's
+-- templates (a secure action button, say, which must then be given no
+-- onClick).
 function Widgets.CreateButton(parent, text, onClick, opts)
     opts = opts or {}
 
@@ -271,7 +261,7 @@ function Widgets.CreateButton(parent, text, onClick, opts)
     -- a gold label (UI/BlizzardLook.lua), as before.
     local Look = ns.BlizzardLook
     local blizzard = Look and Look.DressesButtons()
-    local primary = opts.primary and not opts.baseColor and true or false
+    local primary = opts.primary and true or false
 
     local edgeKey = opts.danger and "loss" or primary and "metal" or "border"
     local edgeAlpha = opts.danger and 0.7 or 1
@@ -288,11 +278,6 @@ function Widgets.CreateButton(parent, text, onClick, opts)
     local labelHot = opts.labelKey or defaultHot
 
     button.background = Theme.Fill(button, "plateBottom")
-    -- Kept on the button, so the Blizzard style leaves a face of its own be.
-    button.baseColor = opts.baseColor
-    if opts.baseColor then
-        button.background:SetColorTexture(unpack(opts.baseColor))
-    end
     Theme.Border(button, edgeKey, opts.danger and edgeAlpha or nil)
     button.sheen = Theme.TopSheen(button)
     Theme.PlateSheen(button.sheen, primary)
@@ -326,11 +311,7 @@ function Widgets.CreateButton(parent, text, onClick, opts)
     --- How lit the button is: 0 at rest, 1 under the mouse.
     local function Light(p)
         p = p or 0
-        if opts.baseColor then
-            button.background:SetColorTexture(Blend(opts.baseColor, "rowHover", p))
-        else
-            Theme.PaintPlate(button.background, primary, p, rawget(button, "held"))
-        end
+        Theme.PaintPlate(button.background, primary, p, rawget(button, "held"))
 
         local r, g, b, a = Motion.Mix(edgeKey, hotEdge, p, edgeAlpha, 1)
         for _, edge in ipairs(button.borderTextures or {}) do
@@ -339,11 +320,7 @@ function Widgets.CreateButton(parent, text, onClick, opts)
         local top = button.borderTextures and button.borderTextures[1]
         if top then top:SetColorTexture(Motion.Mix(topKey, hotTop, p, edgeAlpha, 1)) end
 
-        if opts.danger then
-            button.label:SetTextColor(Blend(labelKey, "loss", p))
-        else
-            button.label:SetTextColor(Blend(labelKey, labelHot, p))
-        end
+        button.label:SetTextColor(Blend(labelKey, labelHot, p))
     end
     button.Light = Light
 
@@ -520,7 +497,7 @@ Widgets.SWITCH_WIDTH = SWITCH_WIDTH
 
 --- A pill drawn in three slices, so it stretches to any width and keeps
 --- round ends `height` tall.
-local function PillSlices(frame, file, layer, sublevel, height)
+function Widgets.PillSlices(frame, file, layer, sublevel, height)
     local parts = {}
     for index, coords in ipairs({ { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }) do
         local texture = frame:CreateTexture(nil, layer, nil, sublevel)
@@ -584,8 +561,8 @@ function Widgets.CreateSwitch(parent, text, onToggle, initial)
     local track = CreateFrame("Frame", nil, switch)
     track:SetSize(SWITCH_WIDTH, SWITCH_HEIGHT)
     track:SetPoint("LEFT")
-    local fill = PillSlices(track, SWITCH_ART .. "Pill", "BACKGROUND", 0, SWITCH_HEIGHT)
-    local edge = PillSlices(track, SWITCH_ART .. "PillEdge", "BORDER", 0, SWITCH_HEIGHT)
+    local fill = Widgets.PillSlices(track, SWITCH_ART .. "Pill", "BACKGROUND", 0, SWITCH_HEIGHT)
+    local edge = Widgets.PillSlices(track, SWITCH_ART .. "PillEdge", "BORDER", 0, SWITCH_HEIGHT)
 
     local knob = track:CreateTexture(nil, "ARTWORK")
     knob:SetTexture(SWITCH_ROUND)
@@ -684,8 +661,8 @@ function Widgets.CreateToggleChip(parent, text, onToggle, initial)
     local chip = CreateFrame("Button", nil, parent)
     chip:SetHeight(SWITCH_HEIGHT)
 
-    local fill = PillSlices(chip, SWITCH_ART .. "Pill", "BACKGROUND", 0, SWITCH_HEIGHT)
-    local edge = PillSlices(chip, SWITCH_ART .. "PillEdge", "BORDER", 0, SWITCH_HEIGHT)
+    local fill = Widgets.PillSlices(chip, SWITCH_ART .. "Pill", "BACKGROUND", 0, SWITCH_HEIGHT)
+    local edge = Widgets.PillSlices(chip, SWITCH_ART .. "PillEdge", "BORDER", 0, SWITCH_HEIGHT)
 
     local label = Theme.CreateLabel(chip, "small", "text", "CENTER")
     label:SetPoint("CENTER", 0, 0)
@@ -881,12 +858,6 @@ local function NewPickBar(parent, onPick)
     return bar
 end
 
---- A pick bar for two to four short choices (Off, Shift, Always). It takes
---- CreateChoice's opts (min, max, step, value, format, onChange) and answers
---- its calls (SetValue(value, silent), GetValue(), Pick(value), SetEnabled,
---- IsEnabled, .text, .options), so a row swaps one for the other. More
---- choices, or words wider than `opts.maxWidth` (PICK_BAR_MAX), keep the
---- drop-down.
 --- Make a stepper or pick bar wide enough for the longest of `words`.
 function Widgets.FitStepper(stepper, words)
     local widest = 0
@@ -895,58 +866,6 @@ function Widgets.FitStepper(stepper, words)
         if ok and type(width) == "number" and width > widest then widest = width end
     end
     stepper:SetWidth(math.max(100, math.ceil(widest) + 22 * 2 + 4 * 2 + 12))
-end
-
-function Widgets.CreatePickBar(parent, opts)
-    opts = opts or {}
-    local step = opts.step or 1
-    local low = opts.min or 0
-    local high = opts.max or 100
-    local function Words(value)
-        return opts.format and opts.format(value) or tostring(value)
-    end
-
-    local list = {}
-    for value = low, high, step do list[#list + 1] = Words(value) end
-    if not Widgets.FitsPickBar(list, opts.maxWidth) then
-        if Widgets.CreateChoice then return Widgets.CreateChoice(parent, opts) end
-        local options = {}
-        for value = low, high, step do options[#options + 1] = { text = Words(value), value = value } end
-        local dropdown = Widgets.CreateDropdown(parent, options, function(value)
-            if opts.onChange then opts.onChange(value) end
-        end, { width = opts.width })
-        dropdown:SetValue(opts.value or low)
-        return dropdown
-    end
-
-    local function Clamp(value)
-        value = low + math.floor((value - low) / step + 0.5) * step
-        return math.max(low, math.min(high, value))
-    end
-
-    local bar
-    bar = NewPickBar(parent, function(value) bar:Pick(value) end)
-
-    function bar:SetValue(value, silent)
-        self.value = Clamp(tonumber(value) or low)
-        -- The words are read again each time, since some follow the game.
-        local choices = {}
-        for v = low, high, step do choices[#choices + 1] = { text = Words(v), value = v } end
-        self:SetChoices(choices)
-        self:ShowPick(self.value)
-        if not silent and opts.onChange then opts.onChange(self.value) end
-    end
-
-    function bar:GetValue()
-        return self.value
-    end
-
-    function bar:Pick(value)
-        if Clamp(tonumber(value) or low) ~= self.value then self:SetValue(value) end
-    end
-
-    bar:SetValue(opts.value or low, true)
-    return bar
 end
 
 --- A pick bar in a drop-down's place: the same arguments as CreateDropdown
@@ -1271,8 +1190,6 @@ function Widgets.CreateDropdown(parent, options, onSelect, opts)
             if mine and screen and screen > 0 then menu:SetScale(mine / screen) end
         end)
     end
-    dropdown:HookScript("OnHide", function() menu:Hide() end)
-
     function dropdown:Toggle()
         if menu:IsShown() then
             menu:Hide()
@@ -1747,15 +1664,11 @@ local function CreateScrollbar(list, thumbKey)
         Place()
     end
 
-    function scrollbar:GetMinMaxValues() return self.min, self.max end
-
     function scrollbar:SetValue(value)
         value = math.floor((tonumber(value) or 0) + 0.5)
         self.value = math.max(self.min or 0, math.min(self.max or 0, value))
         Place()
     end
-
-    function scrollbar:GetValue() return self.value end
 
     -- The player moved it: a whole step, and the list told when it changed.
     local function Move(value)
@@ -1888,18 +1801,25 @@ function Widgets.CreateFade(parent, side, key, height)
 end
 
 --------------------------------------------------------------------------------
--- Line list
---------------------------------------------------------------------------------
-
---- A scrolling list of preformatted text lines.
---
--- Distinct from the tradeskills addon's CreateScrollList, which recycles rows
--- of columns: results here are already formatted strings of varying shape --
--- an item heading, a note, a source -- so a row is one label and the list only
--- has to decide which lines are on screen.
---------------------------------------------------------------------------------
 -- Row list
 --------------------------------------------------------------------------------
+
+--- A list row's look: dark glass, a 1 px line under it and a gold edge
+--- down its left, hidden until it is asked for.
+function Widgets.RowLook(row, edgeKey)
+    row.fill = Theme.Fill(row, "glass")
+    row.line = row:CreateTexture(nil, "BORDER")
+    row.line:SetPoint("BOTTOMLEFT")
+    row.line:SetPoint("BOTTOMRIGHT")
+    row.line:SetHeight(1)
+    row.line:SetColorTexture(Theme.Unpack("border", 0.6))
+    row.edge = row:CreateTexture(nil, "ARTWORK")
+    row.edge:SetPoint("TOPLEFT")
+    row.edge:SetPoint("BOTTOMLEFT")
+    row.edge:SetWidth(2)
+    row.edge:SetColorTexture(Theme.Unpack(edgeKey or "accentHi"))
+    row.edge:Hide()
+end
 
 --- The light a row wears under the mouse, built on `row` once: a lifted
 --- wash, a thin gold edge down its left so your place in a long list is easy
@@ -1948,10 +1868,9 @@ end
 
 --- A scrolling list that recycles row frames.
 --
--- Where CreateLineList draws one label per line, this gives each row a set of
--- children the caller builds once and fills per row, which is what a table of
--- columns needs. Only the rows on screen exist, so the length of the data does
--- not change the cost of drawing it.
+-- Each row is a set of children the caller builds once and fills per row.
+-- Only the rows on screen exist, so the length of the data does not change
+-- the cost of drawing it.
 --
 -- @param opts
 --   rowHeight  pixel height of one row
@@ -1983,7 +1902,6 @@ function Widgets.CreateRowList(parent, opts)
         fadeTop:SetPoint("TOPRIGHT", scrollbar, "TOPLEFT", -6, 0)
         fadeBottom:SetPoint("BOTTOMLEFT", list, "BOTTOMLEFT", 0, 0)
         fadeBottom:SetPoint("BOTTOMRIGHT", scrollbar, "BOTTOMLEFT", -6, 0)
-        list.fadeTop, list.fadeBottom = fadeTop, fadeBottom
     end
 
     -- With opts.heightFor, each row is as tall as its lines need (a long
@@ -2014,9 +1932,6 @@ function Widgets.CreateRowList(parent, opts)
         height = ok and tonumber(height) or rowHeight
         return math.max(rowHeight, math.ceil(height))
     end
-
-    -- True while Refresh sets the scrollbar itself (see there).
-    local syncing = false
 
     -- The row under the mouse, from its OnEnter to its OnLeave.
     local hovered
@@ -2232,13 +2147,8 @@ function Widgets.CreateRowList(parent, opts)
             end
         end
 
-        -- The client clamps the slider's value to a new range and reports
-        -- that as the player moving it. Taken as a move, a new list that was
-        -- shorter than the last one opened scrolled to its end.
-        syncing = true
         scrollbar:SetMinMaxValues(0, maxOffset)
         scrollbar:SetValue(self.offset)
-        syncing = false
         scrollbar:SetShown(maxOffset > 0)
         scrollbar:SizeThumb(visible, #(self.data or self.lines))
 
@@ -2262,31 +2172,13 @@ function Widgets.CreateRowList(parent, opts)
         self:Refresh()
     end
 
-    --- Bring the rows on screen in one after another, top down: a new set
-    --- of results arriving rather than appearing. Full effects only.
-    function list:Arrive()
-        if Motion.Level() ~= "full" then return end
-
-        local shown = 0
-        for _, row in ipairs(self.rows) do
-            if row:IsShown() and row.data then
-                shown = shown + 1
-                local delay = math.min(shown - 1, 14) * 0.02
-                Motion:Run(row, "arrive", 0.22, function(p) row:SetAlpha(p) end,
-                    { delay = delay })
-            end
-        end
-    end
-
     function list:Scroll(delta)
         self.offset = self.offset - (delta * 3)
         self:Refresh()
     end
 
-    -- Only the player's drags come here; Refresh sets the bar quietly.
+    -- Only the player's drags come here.
     scrollbar.onValueChanged = function(value)
-        if syncing then return end
-
         local wanted = math.floor(value + 0.5)
         if wanted ~= list.offset then
             list.offset = wanted
@@ -2545,7 +2437,6 @@ function Widgets.CreateTabStrip(parent, tabs, onSelect, opts)
     local ok, level = pcall(strip.GetFrameLevel, strip)
     if ok and type(level) == "number" then layer:SetFrameLevel(level + 3) end
     pcall(layer.EnableMouse, layer, false)
-    strip.lineLayer = layer
 
     local line = layer:CreateTexture(nil, "OVERLAY")
     line:SetHeight(2)
@@ -2713,21 +2604,4 @@ function Widgets.ItemClick(itemID, link)
     if type(call) ~= "function" then return false end
     local ok, taken = pcall(call, link)
     return ok and taken and true or false
-end
-
---- The game's own tooltip for an item, beside `owner`.
--- @return true when the game drew it
-function Widgets.ItemTooltip(owner, itemID, link, anchor)
-    local tip = _G.GameTooltip
-    if not (tip and owner) then return false end
-    link = Widgets.ItemLink(itemID, link)
-    itemID = tonumber(itemID)
-    if not (link or itemID) then return false end
-    pcall(tip.SetOwner, tip, owner, anchor or "ANCHOR_RIGHT")
-    local shown = false
-    if link then shown = pcall(tip.SetHyperlink, tip, link) end
-    if not shown and itemID and type(tip.SetItemByID) == "function" then
-        shown = pcall(tip.SetItemByID, tip, itemID)
-    end
-    return shown and true or false
 end

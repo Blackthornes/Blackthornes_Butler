@@ -1,8 +1,6 @@
 -- Blackthornes Butler -- UI/SwapWhenFull.lua
 -- A popup beside the loot window when the bags are full and the loot is
--- worth more than what the bags hold (a player asked, the owner said build
--- it from a mockup for Classic Era's Butler, 2026-10-28, and asked for the
--- same here the same day).
+-- worth more than what the bags hold.
 --
 -- What it offers: the loot item worth the most that has nowhere to go (no
 -- free slot, no stack with room, no profession bag that takes it), against
@@ -59,20 +57,7 @@ local LOOT_ITEM = 1
 -- What quest loot may push out: Trash's own verdicts, then Wait.
 Swap.QUEST_FROM = { sell = true, auction = true, disenchant = true, wait = true }
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
-
-local function Ask(object, method, ...)
-    local fn = Field(object, method)
-    if type(fn) ~= "function" then return nil end
-    local ok, value = pcall(fn, object, ...)
-    if ok then return value end
-    return nil
-end
+local Ask = ns.Items.Ask
 
 local function Global(name, ...)
     local fn = rawget(_G, name)
@@ -80,16 +65,8 @@ local function Global(name, ...)
     return ns.Items.Answers(pcall(fn, ...))
 end
 
-local function InCombat()
-    return Global("InCombatLockdown") and true or false
-end
-
 local function CursorHolds()
     return Global("GetCursorInfo") ~= nil
-end
-
-local function Now()
-    return tonumber(Global("GetTime")) or 0
 end
 
 function Swap:Enabled()
@@ -220,7 +197,7 @@ end
 
 function Swap:Refresh()
     if self.pending then return self:FollowSwap() end
-    if not self:Enabled() or InCombat() or not self.looting then return self:Hide() end
+    if not self:Enabled() or ns.InCombat() or not self.looting then return self:Hide() end
     if self.dismissed or CursorHolds() then return self:Hide() end
     local read = ns.FreeSpace and ns.FreeSpace.Read()
     if not read or read.free > 0 then return self:Hide() end
@@ -243,7 +220,7 @@ end
 --- the loot are still there, then wait for its slot to empty.
 function Swap:Take()
     local loot, pick = self.loot, self.pick
-    if not (loot and pick) or InCombat() then return false end
+    if not (loot and pick) or ns.InCombat() then return false end
     if CursorHolds() then
         ns.Print(L["Your cursor is already holding something. Put it down first."])
         return false
@@ -279,7 +256,7 @@ function Swap:Take()
     end
     Global("DeleteCursorItem")
     self.pending = { bag = entry.bag, slot = entry.slot,
-        lootSlot = loot.slot, lootLink = loot.link, at = Now() }
+        lootSlot = loot.slot, lootLink = loot.link, at = GetTime() }
     self:Hide()
     return true
 end
@@ -288,8 +265,7 @@ end
 --- when the loot window closed or the wait ran out.
 function Swap:FollowSwap()
     local pending = self.pending
-    if not pending then return end
-    if not self.looting or Now() - pending.at > self.WAIT then
+    if not self.looting or GetTime() - pending.at > self.WAIT then
         self.pending = nil
         return
     end
@@ -347,22 +323,9 @@ end
 
 function Swap:Build()
     if self.frame then return self.frame end
-    local frame = CreateFrame("Frame", "BlackthornesButlerSwapWhenFull", UIParent)
-    frame:SetWidth(WIDTH)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:EnableMouse(true)
-    frame:Hide()
-    Theme.Fill(frame, "window")
-    if ns.Titanforged then
-        self.trim = ns.Titanforged:Dress(frame, {
-            title = L["Bags Full"],
-            close = function() Swap:NotNow() end,
-        })
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    local frame, trim = ns.Boxes.New("BlackthornesButlerSwapWhenFull", L["Bags Full"], WIDTH,
+        function() Swap:NotNow() end)
+    self.trim = trim
 
     local say = Theme.CreateLabel(frame, "normal", "text")
     say:SetPoint("TOPLEFT", PAD, -SAY_TOP)

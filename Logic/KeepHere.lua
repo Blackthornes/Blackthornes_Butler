@@ -58,21 +58,23 @@ function KeepHere:OutOfCraftsSaved()
     return db.keepOutOfCrafts == true, tonumber(db.keepOutOfCraftsAt) or 0
 end
 
--- Tradeskills' switch: on, and when it was set (0 for never or not loaded).
-local function TradeskillsOutOfCrafts()
+-- Tradeskills' switch behind `method` ("OutOfCraftsSaved", "CountsBankSaved"):
+-- on, and when it was set. `default` and 0 for never or not loaded.
+local function TradeskillsSwitch(method, default)
     local ts = _G.BlackthornesTS
     local theirs = type(ts) == "table" and type(ts.KeepHere) == "table" and ts.KeepHere
-    if not (theirs and type(theirs.OutOfCraftsSaved) == "function") then return false, 0 end
-    local ok, on, at = pcall(theirs.OutOfCraftsSaved, theirs)
-    if not ok then return false, 0 end
-    return on == true, tonumber(at) or 0
+    if not (theirs and type(theirs[method]) == "function") then return default, 0 end
+    local ok, on, at = pcall(theirs[method], theirs)
+    if not ok then return default, 0 end
+    if on == nil then on = default end
+    return on ~= false, tonumber(at) or 0
 end
 
 --- True while kept items stay out of this character's crafts: this
 --- addon's switch or Tradeskills', whichever was set last.
 function KeepHere:OutOfCrafts()
     local on, at = self:OutOfCraftsSaved()
-    local theirOn, theirAt = TradeskillsOutOfCrafts()
+    local theirOn, theirAt = TradeskillsSwitch("OutOfCraftsSaved", false)
     if theirAt > at then return theirOn end
     return on
 end
@@ -81,7 +83,7 @@ end
 function KeepHere:SetOutOfCrafts(on)
     if type(ns.db) ~= "table" then return end
     local _, mine = self:OutOfCraftsSaved()
-    local _, theirs = TradeskillsOutOfCrafts()
+    local _, theirs = TradeskillsSwitch("OutOfCraftsSaved", false)
     ns.db.keepOutOfCrafts = on and true or false
     ns.db.keepOutOfCraftsAt = math.max(type(time) == "function" and time() or 0, mine + 1, theirs + 1)
 end
@@ -94,21 +96,11 @@ function KeepHere:CountsBankSaved()
     return db.keepCountsBank ~= false, tonumber(db.keepCountsBankAt) or 0
 end
 
--- Tradeskills' switch: on, and when it was set (0 for never or not loaded).
-local function TradeskillsCountsBank()
-    local ts = _G.BlackthornesTS
-    local theirs = type(ts) == "table" and type(ts.KeepHere) == "table" and ts.KeepHere
-    if not (theirs and type(theirs.CountsBankSaved) == "function") then return true, 0 end
-    local ok, on, at = pcall(theirs.CountsBankSaved, theirs)
-    if not ok then return true, 0 end
-    return on ~= false, tonumber(at) or 0
-end
-
 --- True while the bank counts toward Keep on This Character: this addon's
 --- switch or Tradeskills', whichever was set last.
 function KeepHere:CountsBank()
     local on, at = self:CountsBankSaved()
-    local theirOn, theirAt = TradeskillsCountsBank()
+    local theirOn, theirAt = TradeskillsSwitch("CountsBankSaved", true)
     if theirAt > at then return theirOn end
     return on
 end
@@ -117,7 +109,7 @@ end
 function KeepHere:SetCountsBank(on)
     if type(ns.db) ~= "table" then return end
     local _, mine = self:CountsBankSaved()
-    local _, theirs = TradeskillsCountsBank()
+    local _, theirs = TradeskillsSwitch("CountsBankSaved", true)
     ns.db.keepCountsBank = on and true or false
     ns.db.keepCountsBankAt = math.max(type(time) == "function" and time() or 0, mine + 1, theirs + 1)
     if ns.Verdicts then ns.Verdicts:Changed(true) end
@@ -140,10 +132,7 @@ KeepHere.SPLIT_WAIT = 0.5
 -- won't do one.
 KeepHere.SPLITS = 4
 
-local function Text(value)
-    if type(value) == "string" and value ~= "" then return value end
-    return nil
-end
+local Text = Items.Text
 
 local UNIT_GUID, UNIT_NAME = { "UnitGUID" }, { "UnitName" }
 
@@ -192,6 +181,7 @@ local function Clean(count)
     count = math.floor(tonumber(count) or 0)
     return math.max(0, math.min(KeepHere.MOST, count))
 end
+KeepHere.Clean = Clean
 
 local function CopyMine(items)
     if not ns.charDB then return end
@@ -344,7 +334,7 @@ end
 --- Every character with a list, and the one playing: { guid, name,
 --- count (items listed), playing }, the one playing first, then by name.
 function KeepHere:Characters()
-    local list, playing = {}, self.PlayerGUID()
+    local list, playing, listed = {}, self.PlayerGUID(), false
     for guid, record in pairs(All()) do
         if type(guid) == "string" and type(record) == "table" and type(record.items) == "table" then
             local count = 0
@@ -352,14 +342,11 @@ function KeepHere:Characters()
             if count > 0 or guid == playing then
                 list[#list + 1] = { guid = guid, name = Text(record.name) or L["A character"],
                     count = count, playing = guid == playing }
+                if guid == playing then
+                    listed = true
+                    list[#list].name = self.PlayingName() or list[#list].name
+                end
             end
-        end
-    end
-    local listed = false
-    for _, each in ipairs(list) do
-        if each.playing then
-            listed = true
-            each.name = self.PlayingName() or each.name
         end
     end
     if playing and not listed then
@@ -445,16 +432,7 @@ end
 -- Splitting the extra off
 --------------------------------------------------------------------------------
 
-local function Has(path)
-    return Items.Resolve and Items.Resolve(path) ~= nil
-end
-
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, fighting = pcall(fn)
-    return ok and fighting and true or false
-end
+local InCombat = ns.InCombat
 
 local function CursorBusy()
     local has = Items.Call({ "CursorHasItem" })
@@ -464,7 +442,7 @@ local function CursorBusy()
 end
 
 local function CanSplit()
-    return Has("C_Container.SplitContainerItem") or Has("SplitContainerItem")
+    return (Items.Resolve("C_Container.SplitContainerItem") or Items.Resolve("SplitContainerItem")) ~= nil
 end
 
 --- An empty slot in a bag that takes anything, or nil.
@@ -551,10 +529,6 @@ function KeepHere:OnEnable()
         CopyMine(record.items)
     end
 end
-
---------------------------------------------------------------------------------
--- Chat
---------------------------------------------------------------------------------
 
 --- Print this character's list (with /bbutler lists).
 function KeepHere:PrintMine()

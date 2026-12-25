@@ -49,9 +49,7 @@ local Bags = ns.Bags
 -- Seconds between one stack and the next, so the game has moved the last.
 Errands.STEP = 0.2
 
-local function InCombat()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
-end
+local InCombat = ns.InCombat
 
 --- Tradeskills' Butler table when it is loaded and has `method`.
 function Errands.Tradeskills(method)
@@ -293,8 +291,7 @@ local function MyNames(list)
             Add(Text(entry.name))
         end
     end
-    local ok, first = pcall(Items.Call, { "UnitName" }, "player")
-    if ok then pcall(Add, first) end
+    pcall(Add, (Items.Call({ "UnitName" }, "player")))
     return names
 end
 
@@ -424,19 +421,8 @@ function Errands:FullName(name)
 end
 
 function Errands:Characters()
-    local list, me = Names()
-    if not list then return {} end
-
-    local names, seen = {}, {}
-    for _, entry in ipairs(list) do
-        local short = type(entry) == "table" and (Text(entry.short) or Text(entry.name))
-        if short and not Mine(entry) and not self:IsMe(short) and not seen[short]
-            and ns.Everyone.SameSide(entry, me) then
-            seen[short] = true
-            names[#names + 1] = short
-        end
-    end
-    table.sort(names)
+    local names = {}
+    for i, entry in ipairs(self:CharacterEntries()) do names[i] = entry.name end
     return names
 end
 
@@ -774,7 +760,7 @@ function Errands.BankBagIDs()
     end
     -- Forever's bank is in tabs (CharacterBankTab_1 and on). Bag -1 still
     -- answers there with items the game never shows, and a click on one
-    -- says the spot is empty (seen 2026-11-26, /bbutler bankprobe), so it
+    -- says the spot is empty (seen 2026-11-26), so it
     -- is left out once the client has tabs.
     local tabs = type(index) == "table" and index.CharacterBankTab_1 ~= nil
     if not tabs then Add(type(index) == "table" and index.Bank or -1) end
@@ -794,9 +780,7 @@ function Errands.BankBagIDs()
     return ids
 end
 
-local function NumSlots(bag)
-    return tonumber(Items.Call(Items.NUM_SLOTS, bag)) or 0
-end
+local NumSlots = Bags.NumSlots
 
 --- The Bank group's carried slots: { bag, slot, itemID } in bag order.
 function Errands:ToBank()
@@ -837,11 +821,7 @@ function Errands:BankWants()
     -- An item both want is added up, never the bigger of the two: a craft
     -- that wants more from the bank already uses every one in the bags, so
     -- the whole ask comes from the bank too.
-    local restock = {}
-    for itemID, count in pairs(ns.Restock and ns.Restock:BankWants(clean) or {}) do
-        restock[itemID] = count
-    end
-    for itemID, count in pairs(self:PastKeep(restock)) do
+    for itemID, count in pairs(self:PastKeep(ns.Restock and ns.Restock:BankWants(clean) or {})) do
         clean[itemID] = (clean[itemID] or 0) + count
     end
     return clean
@@ -853,15 +833,7 @@ end
 --- (KeepHere:OnCharacter). Its own crafts are not cut (2026-11-29).
 function Errands:PastKeep(wants)
     if not self.bankOpen or not (ns.KeepHere and next(wants)) then return wants end
-    local banked = {}
-    for _, bag in ipairs(Errands.BankBagIDs()) do
-        for slot = 1, NumSlots(bag) do
-            local entry = Bags.ReadSlot(bag, slot)
-            if entry and entry.itemID and wants[entry.itemID] then
-                banked[entry.itemID] = (banked[entry.itemID] or 0) + (entry.count or 1)
-            end
-        end
-    end
+    local banked = self:BankTotals()
     for itemID, count in pairs(wants) do
         local keep = ns.KeepHere:OnCharacter(itemID)
         if keep > 0 then
@@ -930,20 +902,14 @@ function Errands:WantedCount()
     return count
 end
 
---- The bank stacks to take for what is wanted: smallest first, until each
---- item's count is covered. Read now, while the bank is open.
-function Errands:FromBankSlots()
-    local upgrades = self:BankUpgrades()
-    local wants = self:BankWants()
-    if not next(wants) then return upgrades end
 
+-- The bank's unlocked stacks `wanted(itemID)` says yes to, smallest first.
+local function BankStacks(wanted)
     local stacks = {}
     for _, bag in ipairs(Errands.BankBagIDs()) do
         for slot = 1, NumSlots(bag) do
             local entry = Bags.ReadSlot(bag, slot)
-            if entry and wants[entry.itemID] and not entry.locked then
-                stacks[#stacks + 1] = entry
-            end
+            if entry and wanted(entry.itemID) and not entry.locked then stacks[#stacks + 1] = entry end
         end
     end
     table.sort(stacks, function(a, b)
@@ -951,14 +917,23 @@ function Errands:FromBankSlots()
         if a.bag ~= b.bag then return a.bag < b.bag end
         return a.slot < b.slot
     end)
+    return stacks
+end
+--- The bank stacks to take for what is wanted: smallest first, until each
+--- item's count is covered. Read now, while the bank is open.
+function Errands:FromBankSlots()
+    local upgrades = self:BankUpgrades()
+    local wants = self:BankWants()
+    if not next(wants) then return upgrades end
 
-    local left, slots = {}, {}
+    local stacks = BankStacks(function(itemID) return wants[itemID] end)
+
+    local slots = {}
     for _, step in ipairs(upgrades) do slots[#slots + 1] = step end
-    for itemID, count in pairs(wants) do left[itemID] = count end
     for _, entry in ipairs(stacks) do
-        if left[entry.itemID] > 0 then
+        if wants[entry.itemID] > 0 then
             slots[#slots + 1] = { bag = entry.bag, slot = entry.slot, itemID = entry.itemID }
-            left[entry.itemID] = left[entry.itemID] - entry.count
+            wants[entry.itemID] = wants[entry.itemID] - entry.count
         end
     end
     return slots
@@ -977,7 +952,7 @@ end
 
 --- Move `slots` one at a time with UseContainerItem while the bank stays
 --- open. `full` is said when a stack does not move.
-function Errands:Move(slots, done, full)
+function Errands:Move(slots, full)
     if self.moving then return false, L["Still moving the last ones."] end
     if not self:BankShown() then return false, L["Open your bank first."] end
     if InCombat() then return false, L["Not in combat."] end
@@ -992,7 +967,6 @@ function Errands:Move(slots, done, full)
         Bags:Changed()
         Errands:Update()
         if message then ns.Print(message) end
-        if done then done(moved) end
     end
 
     local function Moved()
@@ -1035,11 +1009,11 @@ function Errands:Move(slots, done, full)
 end
 
 function Errands:MoveToBank()
-    return self:Move(self:ToBank(), nil, function(moved) return L.Format("moved %d, then the bank is full.", moved) end)
+    return self:Move(self:ToBank(), function(moved) return L.Format("moved %d, then the bank is full.", moved) end)
 end
 
 function Errands:TakeFromBank()
-    return self:Move(self:FromBankSlots(), nil, function(moved) return L.Format("moved %d, then your bags are full.", moved) end)
+    return self:Move(self:FromBankSlots(), function(moved) return L.Format("moved %d, then your bags are full.", moved) end)
 end
 
 --- What the open bank holds now, { [itemID] = count }: one read of every
@@ -1077,18 +1051,7 @@ end
 --- the count, and the rest split off one more stack, so what is left over
 --- never comes out to be sold or put back.
 function Errands:CountSlots(itemID, count)
-    local stacks = {}
-    for _, bag in ipairs(Errands.BankBagIDs()) do
-        for slot = 1, NumSlots(bag) do
-            local entry = Bags.ReadSlot(bag, slot)
-            if entry and entry.itemID == itemID and not entry.locked then stacks[#stacks + 1] = entry end
-        end
-    end
-    table.sort(stacks, function(a, b)
-        if a.count ~= b.count then return a.count < b.count end
-        if a.bag ~= b.bag then return a.bag < b.bag end
-        return a.slot < b.slot
-    end)
+    local stacks = BankStacks(function(id) return id == itemID end)
     local slots = {}
     for _, entry in ipairs(stacks) do
         if count <= 0 then break end
@@ -1102,7 +1065,7 @@ end
 
 function Errands:TakeCount(itemID, count)
     if not self:BankShown() then return false, L["Open your bank first."] end
-    return self:Move(self:CountSlots(itemID, count), nil,
+    return self:Move(self:CountSlots(itemID, count),
         function(moved) return L.Format("moved %d, then your bags are full.", moved) end)
 end
 
