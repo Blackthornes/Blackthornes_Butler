@@ -28,20 +28,7 @@ local PAD = 18
 local BOX_WIDTH = 70
 local MAX_BUTTONS = 12
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
-
-local function Ask(object, method, ...)
-    local fn = Field(object, method)
-    if type(fn) ~= "function" then return nil end
-    local ok, value = pcall(fn, object, ...)
-    if ok then return value end
-    return nil
-end
+local Field, Ask = ns.Items.Field, ns.Items.Ask
 
 local function ShiftDown()
     local fn = rawget(_G, "IsShiftKeyDown")
@@ -61,22 +48,10 @@ end
 function BuyManyUI:Build()
     if self.frame then return self.frame end
 
-    local frame = CreateFrame("Frame", "BlackthornesButlerBuyMany", UIParent)
-    frame:SetSize(WIDTH, HEIGHT)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:EnableMouse(true)
-    frame:Hide()
-    Theme.Fill(frame, "window")
-    if ns.Titanforged then
-        self.trim = ns.Titanforged:Dress(frame, {
-            title = L["Buy more"],
-            close = function() BuyManyUI:Hide() end,
-        })
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    local frame, trim = ns.Boxes.New("BlackthornesButlerBuyMany", L["Buy more"], WIDTH,
+        function() BuyManyUI:Hide() end)
+    frame:SetHeight(HEIGHT)
+    self.trim = trim
 
     local icon = frame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(32, 32)
@@ -126,7 +101,6 @@ function BuyManyUI:Build()
     local cancel = Widgets.CreateButton(frame, L["Cancel"], function() BuyManyUI:Hide() end,
         { width = 90, height = 24 })
     cancel:SetPoint("RIGHT", buy, "LEFT", -8, 0)
-    self.cancelButton = cancel
 
     frame:SetScript("OnHide", function()
         if BuyMany:Running() then BuyMany:Stop("player") end
@@ -312,10 +286,6 @@ function BuyManyUI:ProbeText()
         ns.Items.Resolve("BuyMerchantItem") and "found" or "MISSING",
         ns.Items.Resolve("GetMerchantItemMaxStack") and "found" or "MISSING")
 end
-
---------------------------------------------------------------------------------
--- /bbutler buy
---------------------------------------------------------------------------------
 
 ns.RegisterCommand("buy", L["on or off: the Buy more box on Shift-click at a vendor; or an amount and a name, like buy 200 water"], function(rest)
     rest = (rest or ""):gsub("^%s+", ""):gsub("%s+$", "")

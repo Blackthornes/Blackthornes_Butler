@@ -51,10 +51,6 @@ function MailRunsOut:SetOn(on)
     if ns.UI and ns.UI.IsShown and ns.UI:IsShown() and ns.UI.Refresh then ns.UI:Refresh(true) end
 end
 
-local function Now()
-    return type(time) == "function" and time() or 0
-end
-
 local function Number(value)
     if type(value) == "number" and value == value then return value end
     return nil
@@ -66,7 +62,7 @@ function MailRunsOut.Read(entry, now)
     if type(entry) ~= "table" then return nil end
     local soonest, at = Number(entry.mailSoonest), Number(entry.mailAt)
     if not (soonest and at) then return nil end
-    now = now or Now()
+    now = now or time()
     local ago = math.max(0, now - at) / DAY
     local left = soonest - ago
     -- Already run out: it went back or is gone, and the box changed.
@@ -77,8 +73,6 @@ function MailRunsOut.Read(entry, now)
         days = math.max(1, math.ceil(left)),
         count = math.floor(Number(entry.mailCount) or 0),
         soon = math.floor(Number(entry.mailSoonCount) or 0),
-        -- Counted on to now, as the row says it.
-        soonDays = math.max(1, math.ceil(left)),
         returns = math.floor(Number(entry.mailReturns) or 0),
         gone = math.floor(Number(entry.mailGone) or 0),
         seen = math.floor(ago),
@@ -97,7 +91,7 @@ function MailRunsOut:Scan()
     local here, alts = nil, {}
     if self:IsOn() and ns.Errands and ns.Errands.Holdings then
         local list, me = ns.Errands:Holdings()
-        local now = Now()
+        local now = time()
         local seen = {}
         for _, entry in ipairs(list or {}) do
             local mine = ns.Errands.Mine and ns.Errands.Mine(entry)
@@ -174,11 +168,11 @@ function MailRunsOut.TipLines(info)
     lines[#lines + 1] = { info.count == 1 and L["1 mail in the box."] or L.Format("%d mails in the box.", info.count) }
     local soon = math.max(1, info.soon)
     local runs
-    if info.soonDays == 1 then
+    if info.days == 1 then
         runs = soon == 1 and L["1 runs out in 1 day."] or L.Format("%d run out in 1 day.", soon)
     else
-        runs = soon == 1 and L.Format("1 runs out in %d days.", info.soonDays)
-            or L.Format("%d run out in %d days.", soon, info.soonDays)
+        runs = soon == 1 and L.Format("1 runs out in %d days.", info.days)
+            or L.Format("%d run out in %d days.", soon, info.days)
     end
     lines[#lines + 1] = { runs, "orange" }
     local fate = MailRunsOut.FateText(info.returns, info.gone)
@@ -210,21 +204,13 @@ function MailRunsOut:Greet()
     local text = MailRunsOut.NoteText(self:Here())
     if not text or self.told then return end
     self.told = true
-    if ns.Notice and ns.Notice.Show then
-        ns.Notice:Show(text, { icon = [[Interface\Icons\INV_Letter_15]], key = "butlerMailRunsOut" })
-    else
-        ns.Print(text)
-    end
+    ns.Notice:Show(text, { icon = [[Interface\Icons\INV_Letter_15]], key = "butlerMailRunsOut" })
 end
 
 function MailRunsOut:OnEnable()
     ns.RegisterEvent(self, "PLAYER_ENTERING_WORLD", function(_, _, isInitialLogin)
         if not isInitialLogin then return end
-        if C_Timer and C_Timer.After then
-            C_Timer.After(MailRunsOut.LOGIN_DELAY, function() MailRunsOut:Greet() end)
-        else
-            MailRunsOut:Greet()
-        end
+        C_Timer.After(MailRunsOut.LOGIN_DELAY, function() MailRunsOut:Greet() end)
     end)
     -- The box was read at a mailbox: what shows may have changed.
     ns.RegisterEvent(self, "MAIL_CLOSED", function() MailRunsOut.cache = nil end)

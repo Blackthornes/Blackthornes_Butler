@@ -21,18 +21,9 @@ local _, ns = ...
 
 local ListRules = ns.NewModule("ListRules")
 
--- The most Keep Here takes, as Keep on This Character.
-ListRules.MOST = 9999
-
-local function Text(value)
-    if type(value) == "string" and value ~= "" then return value end
-    return nil
-end
-
-local function Clean(count)
-    count = math.floor(tonumber(count) or 0)
-    return math.max(0, math.min(ListRules.MOST, count))
-end
+local Text = ns.Items.Text
+-- The most Keep Here takes is the most Keep on This Character does.
+local Clean = ns.KeepHere.Clean
 
 local function Saved()
     if not ns.db then return nil end

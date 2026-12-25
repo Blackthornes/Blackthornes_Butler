@@ -15,20 +15,7 @@ local SettingsUI = ns.NewModule("SettingsUI")
 local Theme = ns.Theme
 local Widgets = ns.Widgets
 
-local PADDING = 18
--- From the window's top to the gold rule under the header row.
-local HEADER = 44
--- The metal rim sits on the window's edge and reaches this far inward, with
--- room to spare (UI/Titanforged.lua).
-local EDGE_PAD = 11
-
 local COLUMN_WIDTH = 330
-local COLUMN_GAP = 18
--- Where the controls start: room for a label like "Free Bag Space:" in the
--- game's font, which runs wider than it looks.
-local CONTROL_X = 150
-SettingsUI.PADDING, SettingsUI.COLUMN_WIDTH, SettingsUI.COLUMN_GAP = PADDING, COLUMN_WIDTH, COLUMN_GAP
-
 local TITLE = "Blackthornes Butler"
 
 --- Put the Butler window and this one back where they started. The place
@@ -46,13 +33,11 @@ function SettingsUI:ResetPositions()
     db.windowLeft, db.windowTop = nil, nil
     local tabs = ns.ButlerTabs
     if tabs and tabs.Hosted and tabs:Hosted() then return end
-    for _, window in ipairs({ ns.UI }) do
-        local frame = window and rawget(window, "frame")
-        if frame and frame:IsShown() then
-            frame:ClearAllPoints()
-            frame:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
-            if tabs and tabs.Settle then tabs:Settle(frame) end
-        end
+    local frame = ns.UI and rawget(ns.UI, "frame")
+    if frame and frame:IsShown() then
+        frame:ClearAllPoints()
+        frame:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
+        if tabs and tabs.Settle then tabs:Settle(frame) end
     end
 end
 
@@ -97,15 +82,10 @@ SettingsUI.SETTING_KEYS = {
     "keepAcrossBank", "keepAcrossMail", "keepLevelUp", "learn", "learnBuybacks",
     "mailContents", "mailRunsOut", "namePicker", "openAtBank",
     "openAtMailbox", "openAtVendor", "placeBar", "questBuy", "questItems", "rightNow",
-    "sellBelow", "sellCommonDrops", "settingsDescriptions", "skillUpLine", "swapWhenFull", "tooltipShift", "trashCan",
+    "sellBelow", "sellCommonDrops", "skillUpLine", "swapWhenFull", "tooltipShift", "trashCan",
     "useTomTom", "vendorPrice", "verdictTip", "verdictTop", "voice", "wayArrowSize",
     "whoHas", "windowScale",
 }
-
---- The same, for keys saved for one character.
-SettingsUI.CHAR_SETTING_KEYS = {
-}
-
 
 --- Puts every Butler setting back to how it started, then reloads the
 --- game's interface so every window reads them again. Saved data stays.
@@ -116,12 +96,6 @@ function SettingsUI:RestoreDefaults()
         local value = defaults[key]
         if type(value) == "table" and CopyTable then value = CopyTable(value) end
         db[key] = value
-    end
-    if type(ns.charDB) == "table" then
-        local charDefaults = ns.CHAR_DEFAULTS or {}
-        for _, key in ipairs(SettingsUI.CHAR_SETTING_KEYS) do
-            ns.charDB[key] = charDefaults[key]
-        end
     end
 
     -- Said after the reload, once. The one Settings window's Set Default
@@ -268,6 +242,18 @@ function SettingsUI.PlaceDetail(row, name, detail, rightEnd, base)
     return base - 3 + tall + 5, true
 end
 
+--- The whole row is the switch, so the mouse on it lights the row.
+local function LightRow(row, switch)
+    switch:HookScript("OnEnter", function()
+        row.fill:SetColorTexture(Theme.Unpack("glassHover"))
+        row.edge:Show()
+    end)
+    switch:HookScript("OnLeave", function()
+        row.fill:SetColorTexture(Theme.Unpack(row.band or "glass"))
+        row.edge:Hide()
+    end)
+end
+
 --- One row of Characters That Get Them under upgrades, built like the
 --- level up list's rows (AltSendRow): the whole row is the tick, its
 --- label the name; level and class on the right, then Undo when single
@@ -277,31 +263,13 @@ local function UpgradeRow(list, index)
     if row then return row end
     row = CreateFrame("Frame", nil, list)
     row:SetSize(COLUMN_WIDTH, UPGRADE_ROW)
-    row.fill = Theme.Fill(row, "glass")
-    row.line = row:CreateTexture(nil, "BORDER")
-    row.line:SetPoint("BOTTOMLEFT")
-    row.line:SetPoint("BOTTOMRIGHT")
-    row.line:SetHeight(1)
-    row.line:SetColorTexture(Theme.Unpack("border", 0.6))
-    row.edge = row:CreateTexture(nil, "ARTWORK")
-    row.edge:SetPoint("TOPLEFT")
-    row.edge:SetPoint("BOTTOMLEFT")
-    row.edge:SetWidth(2)
-    row.edge:SetColorTexture(Theme.Unpack("accentHi"))
-    row.edge:Hide()
+    Widgets.RowLook(row)
     row.tick = Widgets.CreateSwitch(row, "", function(checked)
         if row.who then ns.Verdicts:HoldAllUpgrades(row.who, not checked) end
         SettingsUI:SyncUpgradeList()
     end)
     row.tick:SetPoint("TOPLEFT", 8, -2)
-    row.tick:HookScript("OnEnter", function()
-        row.fill:SetColorTexture(Theme.Unpack("glassHover"))
-        row.edge:Show()
-    end)
-    row.tick:HookScript("OnLeave", function()
-        row.fill:SetColorTexture(Theme.Unpack(row.band or "glass"))
-        row.edge:Hide()
-    end)
+    LightRow(row, row.tick)
     row.name = row.tick.label
     row.undo = Widgets.CreateButton(row, L["Undo"], function()
         if not row.who then return end
@@ -471,6 +439,15 @@ local function TextHeight(label, least)
     height = ok and tonumber(height) or nil
     return math.max(least, height and (height + 8) or least)
 end
+SettingsUI.TextHeight = TextHeight
+
+--- Gives a list its height, and the page under it moves.
+function SettingsUI:FitList(list, height)
+    if list.fixedHeight == height then return end
+    list.fixedHeight = height
+    list:SetHeight(height)
+    if self.pages and self.pages.fitted then self.pages:Fit() end
+end
 
 --- An item's row: dark glass, its name, the numbers and a status.
 local function AcrossRow(list, index)
@@ -479,17 +456,7 @@ local function AcrossRow(list, index)
     row = CreateFrame("Button", nil, list)
     row:SetWidth(COLUMN_WIDTH)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    row.fill = Theme.Fill(row, "glass")
-    row.line = row:CreateTexture(nil, "BORDER")
-    row.line:SetPoint("BOTTOMLEFT")
-    row.line:SetPoint("BOTTOMRIGHT")
-    row.line:SetHeight(1)
-    row.line:SetColorTexture(Theme.Unpack("border", 0.6))
-    row.edge = row:CreateTexture(nil, "ARTWORK")
-    row.edge:SetPoint("TOPLEFT")
-    row.edge:SetPoint("BOTTOMLEFT")
-    row.edge:SetWidth(2)
-    row.edge:SetColorTexture(Theme.Unpack("accentHi"))
+    Widgets.RowLook(row)
     row.name = Theme.CreateLabel(row, "normal", "text")
     row.name:SetPoint("LEFT", 8, 0)
     row.name:SetWidth(ACROSS_NAME_WIDTH)
@@ -562,17 +529,9 @@ function SettingsUI:SyncKeepAcross()
     local list = controls and controls.acrossList
     if not (list and ns.KeepAcross) then return end
     local across = ns.KeepAcross
-    if controls.acrossBank.SetChecked then controls.acrossBank:SetChecked(across:CountsBank()) end
-    if controls.acrossMail.SetChecked then controls.acrossMail:SetChecked(across:CountsMail()) end
 
     local items = across:Items()
-    local n = #items
-    controls.acrossCount:SetText(n == 1 and L.Format("%d item kept", n) or L.Format("%d items kept", n))
-    if self.frame and self.frame.IsShown and not self.frame:IsShown() then
-        list.stale = true
-        return
-    end
-    list.stale = nil
+    if self.frame and self.frame.IsShown and not self.frame:IsShown() then return end
 
     local y, rowCount, lineCount = ACROSS_HEADER, 0, 0
     for index, each in ipairs(items) do
@@ -628,12 +587,7 @@ function SettingsUI:SyncKeepAcross()
     list.empty:SetShown(rowCount == 0)
     if rowCount == 0 then y = y + ACROSS_ROW end
 
-    local height = math.ceil(y + 2)
-    if list.fixedHeight ~= height then
-        list.fixedHeight = height
-        list:SetHeight(height)
-        if self.pages and self.pages.fitted then self.pages:Fit() end
-    end
+    self:FitList(list, math.ceil(y + 2))
 end
 
 --------------------------------------------------------------------------------
@@ -764,18 +718,7 @@ local function RuleRow(list, index)
     row = CreateFrame("Button", nil, list)
     row:SetWidth(math.max(COLUMN_WIDTH, tonumber(list:GetWidth()) or COLUMN_WIDTH))
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    row.fill = Theme.Fill(row, "glass")
-    row.line = row:CreateTexture(nil, "BORDER")
-    row.line:SetPoint("BOTTOMLEFT")
-    row.line:SetPoint("BOTTOMRIGHT")
-    row.line:SetHeight(1)
-    row.line:SetColorTexture(Theme.Unpack("border", 0.6))
-    row.edge = row:CreateTexture(nil, "ARTWORK")
-    row.edge:SetPoint("TOPLEFT")
-    row.edge:SetPoint("BOTTOMLEFT")
-    row.edge:SetWidth(2)
-    row.edge:SetColorTexture(Theme.Unpack("accentHi"))
-    row.edge:Hide()
+    Widgets.RowLook(row)
     row.name = Theme.CreateLabel(row, "normal", "text")
     row.name:SetPoint("LEFT", columns.nameLeft, 0)
     row.name:SetWidth(columns.name)
@@ -857,32 +800,13 @@ local function AltSendRow(list, index)
     if row then return row end
     row = CreateFrame("Frame", nil, list)
     row:SetSize(COLUMN_WIDTH, ALT_ROW)
-    row.fill = Theme.Fill(row, "glass")
-    row.line = row:CreateTexture(nil, "BORDER")
-    row.line:SetPoint("BOTTOMLEFT")
-    row.line:SetPoint("BOTTOMRIGHT")
-    row.line:SetHeight(1)
-    row.line:SetColorTexture(Theme.Unpack("border", 0.6))
-    row.edge = row:CreateTexture(nil, "ARTWORK")
-    row.edge:SetPoint("TOPLEFT")
-    row.edge:SetPoint("BOTTOMLEFT")
-    row.edge:SetWidth(2)
-    row.edge:SetColorTexture(Theme.Unpack("accentHi"))
-    row.edge:Hide()
+    Widgets.RowLook(row)
     row.check = Widgets.CreateSwitch(row, "", function(checked)
         if row.key then ns.Verdicts:LeaveOut(row.key, not checked) end
         SettingsUI:SyncAltsOut()
     end)
     row.check:SetPoint("TOPLEFT", 8, -2)
-    -- The whole row is the box, so the mouse lights the row it is on.
-    row.check:HookScript("OnEnter", function()
-        row.fill:SetColorTexture(Theme.Unpack("glassHover"))
-        row.edge:Show()
-    end)
-    row.check:HookScript("OnLeave", function()
-        row.fill:SetColorTexture(Theme.Unpack(row.band or "glass"))
-        row.edge:Hide()
-    end)
+    LightRow(row, row.check)
     row.skills = Theme.CreateLabel(row, "small", "muted", "RIGHT")
     list.rows[index] = row
     return row
@@ -916,12 +840,7 @@ function SettingsUI:SyncAltsOut()
         y = y + height
     end
     for i = #alts + 1, #list.rows do list.rows[i]:Hide() end
-    local height = math.max(2, y)
-    if list.fixedHeight ~= height then
-        list.fixedHeight = height
-        list:SetHeight(height)
-        if self.pages and self.pages.fitted then self.pages:Fit() end
-    end
+    self:FitList(list, math.max(2, y))
 end
 
 --- Mail rules: a row a rule, the headings' sort and the count. Only drawn
@@ -935,17 +854,12 @@ function SettingsUI:SyncMailRules()
     end
     local rows = SettingsUI.SortedRules(ns.MailRules:All(SettingsUI.ruleKinds))
     local n = #rows
-    controls.ruleCount:SetText(n == 1 and L.Format("%d rule", n) or L.Format("%d rules", n))
     for by, head in pairs(list.heads) do
         local arrow = ""
         if SettingsUI.ruleSort == by then arrow = SettingsUI.ruleSortDown and " v" or " ^" end
         head.label:SetText(head.text .. arrow)
     end
-    if self.frame and self.frame.IsShown and not self.frame:IsShown() then
-        list.stale = true
-        return
-    end
-    list.stale = nil
+    if self.frame and self.frame.IsShown and not self.frame:IsShown() then return end
 
     local y = RULE_HEADER
     for index, rule in ipairs(rows) do
@@ -972,12 +886,7 @@ function SettingsUI:SyncMailRules()
     list.empty:SetShown(n == 0)
     if n == 0 then y = y + RULE_ROW end
 
-    local height = math.ceil(y + 2)
-    if list.fixedHeight ~= height then
-        list.fixedHeight = height
-        list:SetHeight(height)
-        if self.pages and self.pages.fitted then self.pages:Fit() end
-    end
+    self:FitList(list, math.ceil(y + 2))
 end
 
 --- The bank alt page: who, when, which list and the kinds, as saved.
@@ -1008,9 +917,6 @@ function SettingsUI:SyncBankAlt()
     controls.bankAltList:SetNames(lists)
     controls.bankAltList:Select(list)
 
-    for index, when in ipairs(BankAlt.WHEN) do
-        if when == BankAlt:When() then controls.bankAltWhen:SetValue(index, true) end
-    end
     for key, box in pairs(controls.bankAltKinds) do box:SetChecked(BankAlt:KindOn(key)) end
     for key, kindPicker in pairs(controls.bankAltKindTo or {}) do
         local to = BankAlt:KindTo(key)
@@ -1087,23 +993,12 @@ end
 --- Open Settings on the All Addons page (the one window's gear).
 function SettingsUI:ShowAllAddons()
     -- The one Settings window holds the All Addons pages (2026-12-04).
-    if ns.OneSettings then
-        ns.OneSettings:Open("all")
-        return
-    end
-    self:Show("all")
+    if ns.OneSettings then ns.OneSettings:Open("all") end
 end
 
 --------------------------------------------------------------------------------
 -- Visibility: the one Settings window
 --------------------------------------------------------------------------------
-
--- The old Settings pages and where each is now: Butler's own pages kept
--- their keys; Tooltips and the shared pages went to All Addons.
-SettingsUI.OLD_PAGES = {
-    selling = { "butler", "errands" }, general = { "butler", "panels" },
-    tooltips = { "all", "tooltips" }, all = { "all" }, about = { "all", "about" },
-}
 
 --- Read the page showing again (a slash command or a sister changed a key).
 function SettingsUI:Refresh()
@@ -1116,16 +1011,11 @@ function SettingsUI:IsShown()
 end
 
 --- Open the one Settings window on Butler's pages, on `page` when one is
---- named (an old page name opens the page that holds its rows now).
+--- named.
 function SettingsUI:Show(page)
     local One = ns.OneSettings
     if not One then return end
-    local where = page and SettingsUI.OLD_PAGES[page]
-    if where then
-        One:Open(where[1], where[2])
-    else
-        One:Open("butler", page)
-    end
+    One:Open("butler", page)
     if ns.Errands then ns.Errands:TellTradeskills() end
 end
 
@@ -1188,7 +1078,6 @@ function SettingsUI:RegisterGameOptions()
         registered = pcall(function()
             local category = Settings.RegisterCanvasLayoutCategory(panel, TITLE)
             Settings.RegisterAddOnCategory(category)
-            SettingsUI.optionsCategory = category
         end)
     end
 
@@ -1250,6 +1139,11 @@ ns.commands.config = ns.commands.settings
 --------------------------------------------------------------------------------
 
 if ns.SharedChoices then
+    -- Travel's setter for each arrow choice.
+    local TRAVEL = {
+        arrowRoute = "SetOn", arrowTeleports = "SetTeleports", arrowDanger = "SetDanger",
+        arrowTrail = "SetTrail", arrowCorpse = "SetCorpse",
+    }
     local function WriteShared(choice, value)
         if not ns.db then return end
         if choice == "textSize" then
@@ -1262,16 +1156,8 @@ if ns.SharedChoices then
             if ns.TomTom then ns.TomTom:SetOn(value and true or false) end
         elseif choice == "arrowBy" then
             if ns.Polestar then ns.Polestar:SetBy(value) end
-        elseif choice == "arrowRoute" then
-            if ns.Travel then ns.Travel:SetOn(value and true or false) end
-        elseif choice == "arrowTeleports" then
-            if ns.Travel and ns.Travel.SetTeleports then ns.Travel:SetTeleports(value and true or false) end
-        elseif choice == "arrowDanger" then
-            if ns.Travel and ns.Travel.SetDanger then ns.Travel:SetDanger(value and true or false) end
-        elseif choice == "arrowTrail" then
-            if ns.Travel and ns.Travel.SetTrail then ns.Travel:SetTrail(value and true or false) end
-        elseif choice == "arrowCorpse" then
-            if ns.Travel and ns.Travel.SetCorpse then ns.Travel:SetCorpse(value and true or false) end
+        elseif TRAVEL[choice] then
+            if ns.Travel then ns.Travel[TRAVEL[choice]](ns.Travel, value and true or false) end
         elseif choice == "arrowSize" then
             if ns.WayArrowUI then ns.WayArrowUI:SetSize(value) end
         elseif choice == "muteSounds" then

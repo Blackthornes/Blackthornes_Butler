@@ -10,19 +10,13 @@
 -- (Verdicts:Judge keeps its answer). Nothing runs while no tooltip shows
 -- an item.
 --
--- Last line: the post call is added a moment after the loading screen, so
--- it runs after the lines other addons hooked at login (Butler's own Who
--- has it among them). Nothing is written on the game's tooltips: a line is
--- added, never Hide, Show or a field, and only on GameTooltip and
--- ItemRefTooltip, as UI/WhoHas.lua does.
+-- Nothing is written on the game's tooltips but the word beside the name
+-- (ShowTop): the lines go through the shared block (UI/TooltipBlock.lua).
 
 local _, ns = ...
 local L = ns.L
 
 local VerdictTip = ns.NewModule("VerdictTip")
-
--- Seconds after the first loading screen before the hook goes in.
-VerdictTip.DELAY = 1
 
 -- The line's key for Off, Shift or Always (UI/TooltipShift.lua). Whether it
 -- is on at all stays in ns.db.verdictTip.
@@ -198,8 +192,7 @@ function VerdictTip.TopColor(verdict)
     local mark = VerdictTip.TOP_MARKS[verdict]
     local kind = mark and ns.Marks and ns.Marks.KINDS and ns.Marks.KINDS[mark]
     if type(kind) == "table" and type(kind[2]) == "table" then return kind[2][1], kind[2][2], kind[2][3] end
-    if ns.Theme and ns.Theme.Unpack then return ns.Theme.Unpack(VerdictTip.TOP_THEME[verdict] or "accent") end
-    return 1, 0.82, 0
+    return ns.Theme.Unpack(VerdictTip.TOP_THEME[verdict] or "accent")
 end
 
 -- [tooltip] = the word Butler put beside the name this showing.
@@ -280,73 +273,15 @@ function VerdictTip.CraftWhy(craft)
     return table.concat(parts, " ")
 end
 
-local function Decorates(tooltip)
-    return tooltip ~= nil and (tooltip == _G.GameTooltip or tooltip == _G.ItemRefTooltip)
-end
-
---- Add the line under everything else, then the vendor's price, then
---- "Hold Shift for more." when any of them waited for Shift. Never raises.
-function VerdictTip:Decorate(tooltip, data)
-    if not Decorates(tooltip) then return end
-    local held = ns.WhoHas and ns.WhoHas.held[tooltip] or false
-    if held then ns.WhoHas.held[tooltip] = nil end
-    if self:Enabled() then
-        held = self:AddLine(tooltip, data) or held
-    end
-    -- Under it, what a vendor pays and charges (Logic/VendorPrices.lua), on any item.
-    if ns.VendorPrices then
-        local itemID = ns.WhoHas and ns.WhoHas.ItemID(tooltip, data)
-        held = ns.VendorPrices:AddLine(tooltip, itemID, data) or held
-    end
-    if held then ns.TooltipShift:Held(tooltip) end
-end
-
---- The line itself. True when it was held back for Shift.
-function VerdictTip:AddLine(tooltip, data)
-    local itemID = ns.WhoHas and ns.WhoHas.ItemID(tooltip, data)
-    if not itemID then return false end
-    local held = false
-    local ok = pcall(function()
-        local left, right, why, answer, verdict = self:Line(itemID, tooltip)
-        if not left then return end
-        self:ShowTop(tooltip, verdict, answer)
-        -- On Shift and Shift is up: only the hint, asked each build.
-        if not ns.TooltipShift:Shows(self.SHIFT_KEY) then
-            held = true
-            return
-        end
-        local r, g, b = 1, 0.82, 0
-        if ns.Theme and ns.Theme.Unpack then r, g, b = ns.Theme.Unpack("accent") end
-        if right then
-            tooltip:AddDoubleLine(left, right, r, g, b, 1, 1, 1)
-        else
-            tooltip:AddLine(left, r, g, b)
-        end
-        if why then tooltip:AddLine(why, 0.7, 0.7, 0.7, true) end
-        if not data and tooltip.Show then tooltip:Show() end
-    end)
-    if not ok then ns.Debug("verdict tooltip failed") end
-    return held
-end
-
 --------------------------------------------------------------------------------
 -- The shared tooltip block (UI/TooltipBlock.lua, 2026-11-21)
 --------------------------------------------------------------------------------
 
--- A line on Shift shows only while Shift is held, so it goes at the
--- bottom of the tooltip block (2026-11-26).
-local function MarkShift(lines, key)
-    local shift = ns.TooltipShift
-    if type(lines) ~= "table" or not (shift and shift.Read and shift.Read(key)) then return lines end
-    for _, line in ipairs(lines) do line.shift = true end
-    return lines
-end
-
 --- "Butler Says:" and what Butler would do: "Sell, 12s each". The grey
 --- reason or craft details stay under it. Lines and whether held back.
 function VerdictTip:BlockLines(tooltip, data)
-    if not Decorates(tooltip) or not self:Enabled() then return nil end
-    local itemID = ns.WhoHas and ns.WhoHas.ItemID(tooltip, data)
+    if not ns.WhoHas.Decorates(tooltip) or not self:Enabled() then return nil end
+    local itemID = ns.WhoHas.ItemID(tooltip, data)
     if not itemID then return nil end
     local left, right, why, answer, verdict = self:Line(itemID, tooltip)
     if not left then return nil end
@@ -355,20 +290,19 @@ function VerdictTip:BlockLines(tooltip, data)
     if not ns.TooltipShift:Shows(self.SHIFT_KEY) then return nil, true end
     local lines = { { L["Butler Says:"], right and L.Format("%s, %s", answer, right) or answer } }
     if why then lines[2] = { why, leftColor = { 0.7, 0.7, 0.7 }, wrap = true } end
-    return MarkShift(lines, self.SHIFT_KEY)
+    return ns.WhoHas.MarkShift(lines, self.SHIFT_KEY)
 end
 
 --- What a vendor pays and charges, for the price part of the block.
 function VerdictTip:PriceLines(tooltip, data)
-    if not Decorates(tooltip) or not ns.VendorPrices then return nil end
-    local itemID = ns.WhoHas and ns.WhoHas.ItemID(tooltip, data)
+    if not ns.WhoHas.Decorates(tooltip) then return nil end
+    local itemID = ns.WhoHas.ItemID(tooltip, data)
     return ns.VendorPrices:BlockLines(tooltip, itemID)
 end
 
---- Hand the block Butler's advice and vendor prices. True when it took.
+--- Hand the block Butler's advice and vendor prices.
 function VerdictTip:Provide()
     local block = ns.TooltipBlock
-    if not block then return false end
     block:Provide("Butler:price", "price", 2, function(tooltip, data)
         return VerdictTip:PriceLines(tooltip, data)
     end)
@@ -377,39 +311,6 @@ function VerdictTip:Provide()
     end)
     block:Install()
     self.installed = "tooltip block"
-    return true
-end
-
---- Hook item tooltips once, the same two ways Who has it does. Returns
---- which, for the probe.
-function VerdictTip:Install()
-    if self.installed then return self.installed end
-    if self:Provide() then return self.installed end
-    local processor = rawget(_G, "TooltipDataProcessor")
-    local enum = rawget(_G, "Enum")
-    local itemType = type(enum) == "table" and type(enum.TooltipDataType) == "table" and enum.TooltipDataType.Item
-    if type(processor) == "table" and type(processor.AddTooltipPostCall) == "function" and itemType ~= nil then
-        local ok = pcall(processor.AddTooltipPostCall, itemType, function(tooltip, data)
-            VerdictTip:Decorate(tooltip, data)
-        end)
-        if ok then
-            self.installed = "post call"
-            return self.installed
-        end
-    end
-    local hooked = false
-    for _, name in ipairs({ "GameTooltip", "ItemRefTooltip" }) do
-        local tooltip = rawget(_G, name)
-        if type(tooltip) == "table" and type(tooltip.HookScript) == "function" then
-            if pcall(tooltip.HookScript, tooltip, "OnTooltipSetItem", function(shown)
-                VerdictTip:Decorate(shown, nil)
-            end) then
-                hooked = true
-            end
-        end
-    end
-    self.installed = hooked and "script hook" or "none"
-    return self.installed
 end
 
 --- One line for /bbutler probe.
@@ -418,16 +319,7 @@ function VerdictTip:ProbeText()
 end
 
 function VerdictTip:OnEnable()
-    -- The block sorts the lines itself, so there is no need to wait.
-    if self:Provide() then return end
-    ns.RegisterEvent(self, "PLAYER_ENTERING_WORLD", function()
-        if VerdictTip.installed or VerdictTip.waiting then return end
-        VerdictTip.waiting = true
-        local ok = pcall(function()
-            C_Timer.After(VerdictTip.DELAY, function() VerdictTip:Install() end)
-        end)
-        if not ok then VerdictTip:Install() end
-    end)
+    self:Provide()
 end
 
 ns.RegisterCommand("tooltip", L["show or hide Butler's advice on the tooltips of items in your bags"], function()

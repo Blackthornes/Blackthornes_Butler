@@ -146,7 +146,7 @@ suite.check("the last line is muted", M.TipLines(M:Alts()[1])[5][2] == "muted")
 suite.check("fate: one going back only", M.FateText(1, 0) == "1 goes back to the sender.")
 suite.check("fate: many gone", M.FateText(0, 3) == "3 are gone for good.")
 suite.check("fate: neither says nothing", M.FateText(0, 0) == nil)
-suite.check("seen today", M.TipLines({ count = 1, soon = 1, soonDays = 1, returns = 0, gone = 0, seen = 0 })[4][1]
+suite.check("seen today", M.TipLines({ count = 1, soon = 1, days = 1, returns = 0, gone = 0, seen = 0 })[4][1]
     == "Last seen today.")
 
 -- 6. The login note, once.

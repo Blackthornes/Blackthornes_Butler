@@ -49,35 +49,17 @@ local STOPPED = {
     stuck = L["Stopped early: the vendor stopped selling it."],
     player = L["Stopped early: you clicked Stop."],
 }
-BuyMany.STOPPED = STOPPED
 
-local function Call(paths, ...)
-    return Items.Call(paths, ...)
-end
+local Call = Items.Call
+local InCombat = ns.InCombat
 
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    return type(fn) == "function" and fn() and true or false
-end
-
-local function Purse()
-    local fn = rawget(_G, "GetMoney")
-    if type(fn) ~= "function" then return nil end
-    local ok, money = pcall(function() return tonumber(fn()) end)
-    return ok and money or nil
-end
+local Purse = Items.Purse
 
 local function Now()
     local fn = rawget(_G, "GetTime")
     if type(fn) ~= "function" then return 0 end
     local ok, now = pcall(fn)
     return ok and tonumber(now) or 0
-end
-
-local function IDFromLink(link)
-    if type(link) ~= "string" then return nil end
-    local ok, id = pcall(function() return tonumber(link:match("item:(%d+)")) end)
-    return ok and id or nil
 end
 
 local function Number(value)
@@ -109,7 +91,7 @@ function BuyMany.Item(index)
     local item = ns.Ammo.MerchantItem(index)
     if not item then return nil end
     local link = Call({ "GetMerchantItemLink" }, index)
-    local itemID = IDFromLink(link)
+    local itemID = Items.IDFromLink(link)
     if not itemID then return nil end
     item.index, item.itemID, item.link = index, itemID, link
     local name, _, _, _, _, _, _, stack = Call({ "C_Item.GetItemInfo", "GetItemInfo" }, itemID)
@@ -146,15 +128,12 @@ end
 local function Takes(family, itemFamily)
     if family == 0 then return true end
     if not itemFamily or itemFamily == 0 then return false end
-    local band = rawget(_G, "bit") and bit.band
-    if band then return band(family, itemFamily) ~= 0 end
     for b = 0, 31 do
         local p = 2 ^ b
         if math.floor(family / p) % 2 == 1 and math.floor(itemFamily / p) % 2 == 1 then return true end
     end
     return false
 end
-BuyMany.Takes = Takes
 
 --- How many of `itemID` fit in the bags: empty slots in every bag that
 --- takes it, and the room left in its own stacks. Read live, on a click
@@ -170,15 +149,7 @@ function BuyMany.Room(itemID, stack)
             family = Number(read) or Items.TableBagFamily(bag) or 0
         end
         if Takes(family, itemFamily) then
-            local slots = tonumber((Call(Items.NUM_SLOTS, bag))) or 0
-            for slot = 1, slots do
-                local entry = ns.Bags.ReadSlot(bag, slot)
-                if not entry then
-                    room = room + stack
-                elseif entry.itemID == itemID then
-                    room = room + math.max(0, stack - entry.count)
-                end
-            end
+            room = room + ns.Ammo.Room(bag, itemID, stack)
         end
     end
     return room
@@ -322,7 +293,7 @@ function BuyMany:Start(plan, onDone)
         if state.reason then return Done(state.reason) end
         if not (ns.Selling and ns.Selling:MerchantOpen(true)) then return Done("closed") end
         if InCombat() then return Done("combat") end
-        if IDFromLink(Call({ "GetMerchantItemLink" }, item.index)) ~= item.itemID then return Done("closed") end
+        if Items.IDFromLink(Call({ "GetMerchantItemLink" }, item.index)) ~= item.itemID then return Done("closed") end
         local now = ns.Ammo.MerchantItem(item.index)
         if now and now.available == 0 then return Done("stock") end
 

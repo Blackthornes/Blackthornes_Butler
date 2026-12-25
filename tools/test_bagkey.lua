@@ -96,7 +96,7 @@ suite.check("the game's bag calls are not hooked", (function()
     end
     return not BagWindow.hooked
 end)())
-suite.check("nothing says it covers the game's bags", not BagWindow:Covering())
+suite.check("nothing says it covers the game's bags", not BagWindow:On())
 Press()
 suite.check("a second press closes it", not BagWindow:IsShown())
 suite.check("the game's bags are still left alone", not ns.Veil:Covers(_G.ContainerFrameCombinedBags))

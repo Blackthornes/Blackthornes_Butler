@@ -63,8 +63,6 @@ local SCALE_MIN = 0.6
 local SCALE_MAX = 1.5
 local GRIP_SIZE = 20
 
--- The game's item quality colours (Items.QualityRGB), Common white for an
--- item not read yet.
 -- In glass, how far in the search starts: no portrait to clear.
 UI.GLASS_LEAD = 6
 
@@ -119,25 +117,21 @@ function UI:Build()
 
     -- The house frame (UI/Titanforged.lua): a gold rim with corner gems, the
     -- satchel in a round portrait, the name on a plate and a red close gem.
-    if ns.Titanforged then
-        local opts = {
-            title = "Blackthornes Butler",
-            portrait = true,
-            close = function() UI:Hide() end,
-        }
-        -- In glass, "Butler" in gold beside the small emblem.
-        if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler"]) end
-        local trim = ns.Titanforged:Dress(frame, opts)
-        self.trim = trim
+    local opts = {
+        title = "Blackthornes Butler",
+        portrait = true,
+        close = function() UI:Hide() end,
+    }
+    -- In glass, "Butler" in gold beside the small emblem.
+    if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts, L["Butler"]) end
+    local trim = ns.Titanforged:Dress(frame, opts)
+    self.trim = trim
 
-        -- Kept on the screen whole: the portrait and plate reach out past
-        -- the top left, and the corner gems past every edge.
-        local left, right, top, bottom = ns.Titanforged.Reach(trim)
-        if frame.SetClampRectInsets then
-            frame:SetClampRectInsets(-left, right, top, -bottom)
-        end
-    else
-        Theme.Border(frame, "borderLit")
+    -- Kept on the screen whole: the portrait and plate reach out past
+    -- the top left, and the corner gems past every edge.
+    local left, right, top, bottom = ns.Titanforged.Reach(trim)
+    if frame.SetClampRectInsets then
+        frame:SetClampRectInsets(-left, right, top, -bottom)
     end
 
     -- The secure buttons hide while the window moves and come back where
@@ -155,14 +149,6 @@ function UI:Build()
         if ns.Selling then ns.Selling:Update() end
     end)
     frame:SetScript("OnHide", function()
-        -- Only stepping aside for the Settings tab (UI/ButlerTabs.lua): the
-        -- window is still up, so nothing is said and nothing let go.
-        if ns.ButlerTabs and ns.ButlerTabs.switching then
-            UI.dragging = false
-            UI:HideMenu()
-            if ns.Selling then ns.Selling:Update() end
-            return
-        end
         -- Closed by the player (close gem, Escape, /bbutler, the minimap
         -- button), not by leaving the vendor, mailbox or bank it came up for.
         local byItself = UI.closingByItself
@@ -185,12 +171,10 @@ function UI:Build()
 
     -- The fold gem beside the close gem (UI/FoldWindow.lua): the window
     -- folds to its plate and opens again.
-    if ns.FoldWindow then
-        ns.FoldWindow:Add(frame, { key = "Main", onToggle = function(folded)
-            if not folded then UI:Refresh() end
-            UI:PlaceButtons()
-        end })
-    end
+    ns.FoldWindow:Add(frame, { key = "Main", onToggle = function(folded)
+        if not folded then UI:Refresh() end
+        UI:PlaceButtons()
+    end })
     -- And left of it, the swap gem: it joins every Blackthornes addon into
     -- the one window (UI/SharedWindow.lua).
     if ns.SharedWindow and ns.SharedWindow.AddSwap then ns.SharedWindow.AddSwap(frame, "butler") end
@@ -234,12 +218,10 @@ function UI:Build()
 
     -- Gold goals sit at the bottom, under the list (UI/GoldGoals.lua; the
     -- owner, 2026-10-13).
-    if ns.GoldGoalsUI then
-        local goals = ns.GoldGoalsUI:Build(frame)
-        goals:SetPoint("BOTTOMLEFT", PADDING, FOOT)
-        goals:SetPoint("BOTTOMRIGHT", -PADDING, FOOT)
-        goals:Hide()
-    end
+    local goals = ns.GoldGoalsUI:Build(frame)
+    goals:SetPoint("BOTTOMLEFT", PADDING, FOOT)
+    goals:SetPoint("BOTTOMRIGHT", -PADDING, FOOT)
+    goals:Hide()
 
     -- The house empty block (UI/HouseKit.lua): the emblem faint, one line,
     -- and a button when there's a next step.
@@ -332,12 +314,9 @@ function UI:BuildHeader()
     Theme.SetGradientAlpha(rule, "HORIZONTAL", "accent", 0.6, 0.05)
 
     -- Past the portrait, which reaches 48 pixels into the window.
-    local subtitle = Theme.CreateLabel(header, "small", "muted")
     local lead = band > 0 and UI.GLASS_LEAD or 48
-    subtitle:SetPoint("LEFT", header, "LEFT", lead, -4)
-    self.subtitle = subtitle
 
-    -- All characters' search, in the subtitle's place.
+    -- All characters' search.
     local search = Widgets.CreateSearchBox(header, L["Search all characters"], function()
         UI:Refresh()
     end)
@@ -356,7 +335,6 @@ function UI:BuildHeader()
     bagSearch:SetWidth(260)
     bagSearch:SetShown(self.view ~= "all")
     ns.SearchWords.AttachTip(bagSearch)
-    subtitle:Hide()
     self.bagSearch = bagSearch
 
     -- Bags (a player asked, the owner said build it, 2026-11-26): opens or
@@ -469,8 +447,6 @@ function UI:SetView(view)
     if not self.frame then return end
 
     local all = view == "all"
-    -- Each view's search sits where the line on what is shown sat.
-    self.subtitle:Hide()
     self.search:SetShown(all)
     self.bagSearch:SetShown(not all)
     self:ShowChips(all)
@@ -601,7 +577,7 @@ function UI.RowAction(data)
     end
 end
 
-local function Plural(count, one, many)
+function UI.Plural(count, one, many)
     return L.Format("%d %s", count, count == 1 and one or many)
 end
 
@@ -640,15 +616,10 @@ UI.ROW_PAD = 4
 
 --- How tall a row must be to show all of its text, at least ROW_HEIGHT.
 function UI.RowHeight(row)
-    local ok, rowWidth = pcall(row.GetWidth, row)
-    rowWidth = ok and tonumber(rowWidth) or 0
-    local ok2, worthWidth = pcall(row.worth.GetWidth, row.worth)
-    worthWidth = ok2 and tonumber(worthWidth) or UI.WORTH_WIDTH
-    local nameWidth = 184
-    local reasonWidth = rowWidth - 34 - nameWidth - 8 - 8 - worthWidth - 6
-    if reasonWidth < 40 then reasonWidth = 40 end
+    local reasonWidth, worthWidth, rowWidth = UI.ReasonWidth(row)
+    if rowWidth <= 0 then reasonWidth = 40 end
     local tallest = math.max(
-        TextHeight(row.name, "small", nameWidth),
+        TextHeight(row.name, "small", UI.NAME_WIDTH),
         TextHeight(row.reason, "small", reasonWidth),
         TextHeight(row.worth, "small", worthWidth))
     local shown = row.action and row.action.IsShown and row.action:IsShown()
@@ -669,15 +640,17 @@ UI.FULL_PAD = 6
 
 -- How wide the tag column is when the row can't say (not laid out yet).
 UI.TAG_WIDTH = 240
+UI.NAME_WIDTH = 184
 
---- How wide the note beside a row's name is, as RowHeight measures it.
+--- How wide the note beside a row's name is, then its worth column and the
+--- whole row.
 function UI.ReasonWidth(row)
     local ok, rowWidth = pcall(row.GetWidth, row)
     rowWidth = ok and tonumber(rowWidth) or 0
-    if rowWidth <= 0 then return UI.TAG_WIDTH end
     local ok2, worthWidth = pcall(row.worth.GetWidth, row.worth)
     worthWidth = ok2 and tonumber(worthWidth) or UI.WORTH_WIDTH
-    return math.max(40, rowWidth - 34 - 184 - 8 - 8 - worthWidth - 6)
+    local width = rowWidth > 0 and math.max(40, rowWidth - 34 - UI.NAME_WIDTH - 8 - 8 - worthWidth - 6) or UI.TAG_WIDTH
+    return width, worthWidth, rowWidth
 end
 
 --- The short tag an item row shows in one line: the rule's own tag, else
@@ -742,13 +715,9 @@ UI.MARK_FOR = {
 --- Take a row's ring, corner count and mark away, before it is drawn again
 --- as whatever it shows now.
 function UI.ClearLook(row)
-    if ns.ItemLook and row.icon then
-        ns.ItemLook.SetQuality(row.icon, nil)
-        ns.ItemLook.SetCount(row.icon, nil)
-    end
-    if row.mark then
-        if ns.Marks then ns.Marks.Set(row.mark, nil) else row.mark:Hide() end
-    end
+    ns.ItemLook.SetQuality(row.icon, nil)
+    ns.ItemLook.SetCount(row.icon, nil)
+    if row.mark then ns.Marks.Set(row.mark, nil) end
 end
 
 --- A group heading's mark, and its words in the mark's colour.
@@ -821,7 +790,7 @@ function UI:Sold(item)
         local header = self:HeaderRow("sell")
         if header and header.data then
             local group = header.data.group
-            header.reason:SetText(Plural(group.count, group.one or L["item"], group.many or L["items"])
+            header.reason:SetText(UI.Plural(group.count, group.one or L["item"], group.many or L["items"])
                 .. UI.SoldText(group))
         end
     end
@@ -853,7 +822,6 @@ end
 --- A step on the Right Now card: its mark, what to do and why, and its
 --- button where it has one of its own (Buy, Train All, Show the Way).
 function UI.UpdateNowRow(row, data)
-    row.fold:Hide()
     row.icon:Hide()
     local dot = rawget(row, "dot")
     if not dot then
@@ -888,8 +856,6 @@ end
 --- Greys folded into one line (Calmer rows): "5 grey items", their names
 --- and what they are worth together. A click shows each one.
 function UI.UpdateGreysRow(row, data)
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture(data.icon or [[Interface\Icons\INV_Misc_QuestionMark]])
     if ns.ItemLook then ns.ItemLook.SetQuality(row.icon, 0) end
     row.name:SetTextColor(QualityColor(0))
@@ -938,6 +904,8 @@ function UI.DrawRow(row, data)
     row.reason:SetTextColor(Theme.Unpack("muted"))
     if row.action then row.action:Hide() end
     UI.ClearLook(row)
+    row.fold:Hide()
+    row.icon:Show()
     if data.type == "ammo" then return UI.UpdateAmmoRow(row, data) end
     if data.type == "restock" then return UI.UpdateRestockRow(row, data) end
     if data.type == "everyone" then return UI.UpdateItemRow(row, data) end
@@ -971,22 +939,16 @@ function UI.DrawRow(row, data)
         row.name:SetText(Look and Look.HeadWords(group.label) or group.label:upper())
         UI.MarkHeading(row, group.verdict)
         row.reason:SetText(group.noCount and ""
-            or (Plural(group.count, group.one or L["item"], group.many or L["items"]) .. UI.SoldText(group)))
+            or (UI.Plural(group.count, group.one or L["item"], group.many or L["items"]) .. UI.SoldText(group)))
         row.worth:SetText(group.worth > 0 and Items.FormatMoney(group.worth) or "")
         return
     end
 
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture(data.icon or [[Interface\Icons\INV_Misc_QuestionMark]])
     row.name:SetTextColor(QualityColor(data.quality))
-    if ns.ItemLook then
-        ns.ItemLook.SetQuality(row.icon, data.quality)
-        ns.ItemLook.SetCount(row.icon, data.count)
-        row.name:SetText(data.name)
-    else
-        row.name:SetText(data.count > 1 and L.Format("%s x%d", data.name, data.count) or data.name)
-    end
+    ns.ItemLook.SetQuality(row.icon, data.quality)
+    ns.ItemLook.SetCount(row.icon, data.count)
+    row.name:SetText(data.name)
     -- One line: a short tag, and the whole reason under the row the mouse
     -- is on (Calmer rows, 2026-11-26).
     local tag = UI.Tag(data, UI.ReasonWidth(row))
@@ -999,8 +961,6 @@ function UI.DrawRow(row, data)
     -- Bought to disenchant reads in the tag's violet, as on Tradeskills' tab.
     if data.bought then
         row.reason:SetTextColor(0.73, 0.55, 1)
-    else
-        row.reason:SetTextColor(Theme.Unpack("muted"))
     end
     row.worth:SetText((data.worth or 0) > 0 and Items.FormatMoney(data.worth) or "")
     -- Wait for a better price: the short why in amber and Sell Anyway in
@@ -1018,8 +978,6 @@ end
 --- A gold top-up: who it goes to, what they have and keep, and how much.
 function UI.UpdateGoldRow(row, data)
     local entry = data.entry
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture([[Interface\Icons\INV_Misc_Coin_01]])
     row.name:SetTextColor(Theme.Unpack("text"))
     row.name:SetText(entry.to)
@@ -1032,8 +990,6 @@ end
 function UI.UpdateJobRow(row, data)
     local step = data.step
     local title, detail = ns.Jobs.StepText(step)
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture(ns.Jobs.Icon(step))
     row.name:SetTextColor(Theme.Unpack("text"))
     row.name:SetText(title)
@@ -1072,8 +1028,6 @@ end
 --- (Logic/QuestBuy.lua).
 function UI.UpdateQuestBuyRow(row, data)
     local item = data.item
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture(Items.Call({ "C_Item.GetItemIconByID", "GetItemIcon" }, item.itemID)
         or [[Interface\Icons\INV_Misc_QuestionMark]])
     local quality = Items.Call({ "C_Item.GetItemQualityByID" }, item.itemID)
@@ -1097,8 +1051,6 @@ end
 function UI.UpdateWishlistRow(row, data)
     local entry = data.entry
     local title, detail = ns.Wishlist.Text(entry)
-    row.fold:Hide()
-    row.icon:Show()
     local icon = entry.itemID and Items.Call({ "C_Item.GetItemIconByID", "GetItemIcon" }, entry.itemID)
     row.icon:SetTexture(icon or [[Interface\Icons\INV_Scroll_03]])
     row.name:SetTextColor(Theme.Unpack("text"))
@@ -1118,8 +1070,6 @@ end
 function UI.UpdateSkillUpRow(row, data)
     local entry = data.entry
     local title, detail = ns.SkillUp.Text(entry)
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture(ns.SkillUp.Icon(entry))
     row.name:SetTextColor(Theme.Unpack("text"))
     row.name:SetText(title)
@@ -1140,8 +1090,6 @@ end
 --- Another character with work waiting: who, and what they have to do.
 function UI.UpdateNextRow(row, data)
     local job = data.job
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture([[Interface\Icons\Ability_Rogue_Disguise]])
     row.name:SetTextColor(Theme.Unpack(data.isNext and "accent" or "text"))
     row.name:SetText(data.isFirst and L.Format("First: %s", job.name)
@@ -1160,8 +1108,6 @@ end
 --- Train all at the trainer.
 function UI.UpdateTrainRow(row, data)
     local training = ns.ClassTraining
-    row.fold:Hide()
-    row.icon:Show()
     row.name:SetTextColor(Theme.Unpack("text"))
     if data.type == "train" then
         local plan = data.plan
@@ -1218,8 +1164,6 @@ end
 --- many fit and what they cost, and the Fill button when it can buy.
 function UI.UpdateAmmoRow(row, data)
     local offer = data.offer
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture(offer.ammo.icon or [[Interface\Icons\INV_Ammo_Arrow_02]])
     row.name:SetTextColor(Theme.Unpack("text"))
     row.name:SetText(offer.ammo.name and Items:ColorName(offer.ammo.name, offer.ammo.itemID) or L["Ammo"])
@@ -1239,14 +1183,7 @@ function UI.UpdateRestockRow(row, data)
     local entry, restock = data.row, ns.Restock
     local plan = entry.plan
     local item = entry.ask and entry.ask.itemID or entry.low.item
-    row.fold:Hide()
-    row.icon:Show()
-    local icon = plan and plan.item.icon
-    if not icon and not restock.IsKind(item) then
-        icon = Items.Call({ "C_Item.GetItemIconByID", "GetItemIcon" }, item)
-    end
-    row.icon:SetTexture(icon or (item == "water" and [[Interface\Icons\INV_Drink_07]])
-        or (item == "food" and [[Interface\Icons\INV_Misc_Food_15]]) or [[Interface\Icons\INV_Misc_QuestionMark]])
+    row.icon:SetTexture(plan and plan.item.icon or ns.RestockList.Icon(item))
     row.name:SetTextColor(Theme.Unpack("text"))
     row.name:SetText(restock.RowName(entry))
     row.reason:SetText(restock.RowReason(entry))
@@ -1262,8 +1199,6 @@ end
 --- An item in All characters: its name, who has it and how many in all.
 function UI.UpdateItemRow(row, data)
     local item = data.item
-    row.fold:Hide()
-    row.icon:Show()
     row.icon:SetTexture(item.icon or [[Interface\Icons\INV_Misc_QuestionMark]])
     row.name:SetTextColor(QualityColor(item.quality))
     if ns.ItemLook then ns.ItemLook.SetQuality(row.icon, item.quality) end
@@ -1289,7 +1224,6 @@ end
 function UI.UpdateHolderRow(row, data)
     local holder = data.holder
     local character = holder.character
-    row.fold:Hide()
     row.icon:Hide()
     local name = "    " .. character.short
     if character.isCurrent then
@@ -1304,15 +1238,6 @@ function UI.UpdateHolderRow(row, data)
     row.worth:SetText(ns.Everyone.Age(ns.Everyone.Seen(holder)))
 end
 
---- The restock list's short lines and the mail other characters asked
---- of this one (Restock:Rows).
-function UI.RestockRows()
-    if not ns.Restock then return {} end
-    return ns.Restock:Rows()
-end
-
---- The rows to show: each group's heading, then its items unless folded.
---- Groups with nothing in them are left out.
 --- What the Your bags search asks for, trimmed and lower case; "" for none.
 function UI:BagSearch()
     local text = self.bagSearch and self.bagSearch:GetText() or ""
@@ -1372,82 +1297,52 @@ function UI:Lines()
         self:PlaceMail(lines)
         return lines
     end
+    local function AddGroup(group, rows)
+        if #rows == 0 then return end
+        group.count, group.worth = #rows, group.worth or 0
+        local isFolded = folded[group.verdict] == true
+        lines[#lines + 1] = { type = "header", group = group, folded = isFolded }
+        if isFolded then return end
+        for _, row in ipairs(rows) do lines[#lines + 1] = row end
+    end
     -- The Right Now card on top (UI/RightNow.lua): what to do here, at
     -- most four steps. While it has one, the groups below start folded.
     local steps = ns.RightNow and ns.RightNow:Steps() or {}
     self.nowSteps = #steps > 0 or nil
-    if #steps > 0 then
-        local group = { verdict = "now", label = L["Right Now"], count = #steps, worth = 0, noCount = true }
-        local isFolded = folded.now == true
-        lines[#lines + 1] = { type = "header", group = group, folded = isFolded }
-        if not isFolded then
-            for _, step in ipairs(steps) do lines[#lines + 1] = step end
-        end
-    end
+    AddGroup({ verdict = "now", label = L["Right Now"], noCount = true }, steps)
     -- At a vendor, filling a hunter's quiver or pouch comes first
     -- (Logic/Ammo.lua).
     local offer = ns.Ammo and ns.Ammo:Offer()
     if offer then
         local word = offer.bag and offer.bag.label or ns.Ammo.BAGS[offer.weapon.ammo].label
-        local group = { verdict = "ammo", label = L["Ammo"], count = 1, worth = offer.cost or 0,
-            one = word, many = word }
-        local isFolded = folded.ammo == true
-        lines[#lines + 1] = { type = "header", group = group, folded = isFolded }
-        if not isFolded then lines[#lines + 1] = { type = "ammo", offer = offer } end
+        AddGroup({ verdict = "ammo", label = L["Ammo"], worth = offer.cost, one = word, many = word },
+            { { type = "ammo", offer = offer } })
     end
     -- What the restock list is short of (Logic/Restock.lua), with Buy N
     -- at a vendor who sells it.
-    local restockRows = UI.RestockRows()
-    if #restockRows > 0 then
-        local offer = ns.Restock:Offer()
-        local group = { verdict = "restock", label = L["Restock"], count = #restockRows,
-            worth = offer and offer.cost or 0, one = L["item"], many = L["items"] }
-        local isFolded = folded.restock == true
-        lines[#lines + 1] = { type = "header", group = group, folded = isFolded }
-        if not isFolded then
-            for _, entry in ipairs(restockRows) do lines[#lines + 1] = { type = "restock", row = entry } end
-        end
-    end
+    local restockRows = {}
+    for _, entry in ipairs(ns.Restock:Rows()) do restockRows[#restockRows + 1] = { type = "restock", row = entry } end
+    local restock = #restockRows > 0 and ns.Restock:Offer() or nil
+    AddGroup({ verdict = "restock", label = L["Restock"], worth = restock and restock.cost,
+        one = L["item"], many = L["items"] }, restockRows)
     -- Jobs for the craft queue, here and on other characters
     -- (Logic/Jobs.lua).
-    local jobRows = ns.Jobs and ns.Jobs:Lines() or {}
-    if #jobRows > 0 then
-        local group = { verdict = "jobs", label = L["Jobs"], count = #jobRows, worth = 0,
-            one = L["step"], many = L["steps"] }
-        local isFolded = folded.jobs == true
-        lines[#lines + 1] = { type = "header", group = group, folded = isFolded }
-        if not isFolded then
-            for _, row in ipairs(jobRows) do lines[#lines + 1] = row end
-        end
-    end
+    AddGroup({ verdict = "jobs", label = L["Jobs"], one = L["step"], many = L["steps"] },
+        ns.Jobs and ns.Jobs:Lines() or {})
     -- The cheapest craft for the next skill point in each profession
     -- (Logic/SkillUp.lua), its own group right under Jobs, so the queued
     -- crafts stay on top (the owner, 2026-10-20). Only while "Cheapest
     -- Skill-Up:" is ticked.
-    local levelRows = ns.SkillUp and ns.SkillUp:Rows() or {}
-    if #levelRows > 0 then
-        local group = { verdict = "leveling", label = L["Profession Leveling"], count = #levelRows, worth = 0,
-            one = L["profession"], many = L["professions"] }
-        local isFolded = folded.leveling == true
-        lines[#lines + 1] = { type = "header", group = group, folded = isFolded }
-        if not isFolded then
-            for _, row in ipairs(levelRows) do lines[#lines + 1] = row end
-        end
-    end
+    AddGroup({ verdict = "leveling", label = L["Profession Leveling"], one = L["profession"], many = L["professions"] },
+        ns.SkillUp and ns.SkillUp:Rows() or {})
     -- At a mailbox, the gold fund's top-ups come first (Logic/Funds.lua).
     if ns.Errands.mailOpen and ns.Funds then
-        local plan = ns.Funds:Plan()
-        if #plan > 0 then
-            local worth = 0
-            for _, entry in ipairs(plan) do worth = worth + entry.amount end
-            local group = { verdict = "gold", label = L["Gold"], count = #plan, worth = worth,
-                one = L["character"], many = L["characters"] }
-            local isFolded = folded.gold == true
-            lines[#lines + 1] = { type = "header", group = group, folded = isFolded }
-            if not isFolded then
-                for _, entry in ipairs(plan) do lines[#lines + 1] = { type = "gold", entry = entry } end
-            end
+        local rows, worth = {}, 0
+        for _, entry in ipairs(ns.Funds:Plan()) do
+            rows[#rows + 1] = { type = "gold", entry = entry }
+            worth = worth + entry.amount
         end
+        AddGroup({ verdict = "gold", label = L["Gold"], worth = worth, one = L["character"], many = L["characters"] }, rows)
     end
     for _, group in ipairs(ns.Verdicts:Groups()) do
         if group.count > 0 then
@@ -1458,16 +1353,8 @@ function UI:Lines()
     end
     -- Training that waits for a level or another character goes last,
     -- right above Gold goals (Jobs:LaterLines).
-    local laterRows = ns.Jobs and ns.Jobs:LaterLines() or {}
-    if #laterRows > 0 then
-        local group = { verdict = "later", label = L["Later"], count = #laterRows, worth = 0,
-            one = L["step"], many = L["steps"] }
-        local isFolded = folded.later == true
-        lines[#lines + 1] = { type = "header", group = group, folded = isFolded }
-        if not isFolded then
-            for _, row in ipairs(laterRows) do lines[#lines + 1] = row end
-        end
-    end
+    AddGroup({ verdict = "later", label = L["Later"], one = L["step"], many = L["steps"] },
+        ns.Jobs and ns.Jobs:LaterLines() or {})
     self:PlaceMail(lines)
     return lines
 end
@@ -1832,7 +1719,6 @@ function UI.WaitLines(tip, wait)
     tip:AddLine(L["Sell Anyway moves it to Auction for this visit."], Theme.Unpack("muted"))
 end
 
---- An item in All characters: the item's own tooltip, then who has it.
 --- The training rows' tooltip: each spell and what it costs.
 function UI:EnterTraining(data)
     local training = ns.ClassTraining
@@ -1884,7 +1770,7 @@ function UI:EnterEveryone(data)
     GameTooltip:AddLine(" ")
     local r, g, b = Theme.Unpack("accent")
     GameTooltip:AddLine(L.Format("Butler: %d on %s", item.total,
-        Plural(#item.holders, L["character"], L["characters"])), r, g, b)
+        UI.Plural(#item.holders, L["character"], L["characters"])), r, g, b)
     for _, holder in ipairs(item.holders) do
         GameTooltip:AddDoubleLine(holder.character.short, ns.Everyone.Where(holder), 1, 1, 1, 1, 1, 1)
     end
@@ -1950,20 +1836,36 @@ function UI.MenuRow(parent, text, onClick)
     return row
 end
 
-function UI:BuildMenu()
-    if self.spellMenu then self.spellMenu:Hide() end
-    if self.menu then return self.menu end
+--- Light a menu row under the mouse, with a tooltip while `words(row)`
+--- has any.
+local function RowTip(row, words)
+    row:SetScript("OnEnter", function(self)
+        Widgets.SetRowLight(self, 1)
+        local text = words(self)
+        if GameTooltip and text then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(text, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    row:SetScript("OnLeave", function(self)
+        Widgets.SetRowLight(self, 0)
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+end
 
-    local menu = CreateFrame("Frame", "BlackthornesButlerMenu", UIParent)
-    menu:SetSize(MENU_WIDTH, 112)
+--- The frame both menus are: a thin gold rim round dark glass, the house
+--- menu (UI audit #8), with a title and a fine gold line under it. The back
+--- is a window's solid fill, as the mail picker's is: "well" is a
+--- see-through tint in the glass look, and the bag showed through it.
+local function MenuShell(name, height)
+    local menu = CreateFrame("Frame", name, UIParent)
+    menu:SetSize(MENU_WIDTH, height)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     -- Over the Sell button, which shares this layer.
     menu:SetFrameLevel(50)
     menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
-    -- A thin gold rim round dark glass, the house menu (UI audit #8). The
-    -- back is a window's solid fill, as the mail picker's is: "well" is a
-    -- see-through tint in the glass look, and the bag showed through it.
     Theme.Fill(menu, "window")
     Theme.Border(menu, "accent")
     -- The inner metal line; the glass body has its own rim, and a square
@@ -1974,23 +1876,43 @@ function UI:BuildMenu()
         inner:SetPoint("BOTTOMRIGHT", -1, 1)
         Theme.Border(inner, "metal", 0.8)
     end
-
     menu.title = Theme.CreateLabel(menu, "small", "accent")
     menu.title:SetPoint("TOPLEFT", 8, -8)
     menu.title:SetPoint("TOPRIGHT", -8, -8)
-    -- A fine gold line under the item's name.
     menu.rule = menu:CreateTexture(nil, "BORDER")
     menu.rule:SetPoint("TOPLEFT", 6, -24)
     menu.rule:SetPoint("TOPRIGHT", -6, -24)
     menu.rule:SetHeight(1)
     menu.rule:SetColorTexture(Theme.Unpack("metal", 0.9))
+    if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, name) end
+    menu:Hide()
+    return menu
+end
+
+--- Show a menu with its corner at the mouse.
+local function ShowAtCursor(menu)
+    local x, y = 0, 0
+    if type(GetCursorPosition) == "function" then
+        x, y = GetCursorPosition()
+        local scale = UIParent:GetEffectiveScale() or 1
+        x, y = x / scale, y / scale
+    end
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x - 10, y + 10)
+    menu:Show()
+end
+
+function UI:BuildMenu()
+    if self.spellMenu then self.spellMenu:Hide() end
+    if self.menu then return self.menu end
+
+    local menu = MenuShell("BlackthornesButlerMenu", 112)
 
     local function Pick(choice, to)
         local data = UI.menu.data
         UI:HideMenu()
         if data then ns.Verdicts:SetChoice(data.itemID, choice, to) end
     end
-    menu.Pick = Pick
 
     -- Sell Anyway, first for a row that waits for a better price (the owner
     -- said build it from a mockup, 2026-11-14).
@@ -2002,13 +1924,11 @@ function UI:BuildMenu()
     menu.sellAnyway:SetPoint("TOPLEFT", 8, -26)
     menu.sellAnyway:Hide()
     menu.keep = UI.MenuRow(menu, L["Always Keep"], function() Pick("keep") end)
-    menu.keep:SetPoint("TOPLEFT", 8, -26)
     menu.sell = UI.MenuRow(menu, L["Always Sell"], function() Pick("sell") end)
     menu.sell:SetPoint("TOPLEFT", menu.keep, "BOTTOMLEFT", 0, 0)
     -- Always auction (a player asked, the owner said build it 2026-11-12).
     menu.auction = UI.MenuRow(menu, L["Always Auction"], function() Pick("auction") end)
     menu.bank = UI.MenuRow(menu, L["Always Bank"], function() Pick("bank") end)
-    menu.bank:SetPoint("TOPLEFT", menu.sell, "BOTTOMLEFT", 0, 0)
     -- Greens and better that sell for more go to auction; this breaks
     -- them anyway (the owner, 2026-10-17).
     menu.disenchant = UI.MenuRow(menu, L["Always Disenchant"], function() Pick("disenchant") end)
@@ -2024,9 +1944,7 @@ function UI:BuildMenu()
         end
         ns.Verdicts:Changed(true)
     end)
-    menu.bought:SetPoint("TOPLEFT", menu.bank, "BOTTOMLEFT", 0, 0)
     menu.mail = UI.MenuRow(menu, L["Always Mail To..."], function() UI:ShowMailMenu() end)
-    menu.mail:SetPoint("TOPLEFT", menu.bank, "BOTTOMLEFT", 0, 0)
     -- Reset This Item (the owner said build it, 2026-11-15): clears every
     -- choice the player made for this item. The first click arms it, red
     -- "Confirm" for UI.CLEAR_ARMED seconds; the second resets.
@@ -2050,18 +1968,7 @@ function UI:BuildMenu()
         UI.FitMenu(menu, { menu.sellAnyway, menu.keep, menu.sell, menu.auction, menu.bank, menu.disenchant, menu.bought,
             menu.mail, menu.hold, menu.holdAll, menu.keepHere, menu.keepAcross, menu.decide })
     end
-    menu.decide:SetScript("OnEnter", function(self)
-        Widgets.SetRowLight(self, 1)
-        if GameTooltip then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["Clears every choice you made for this item. Butler decides again."], 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end
-    end)
-    menu.decide:SetScript("OnLeave", function(self)
-        Widgets.SetRowLight(self, 0)
-        if GameTooltip then GameTooltip:Hide() end
-    end)
+    RowTip(menu.decide, function() return L["Clears every choice you made for this item. Butler decides again."] end)
     -- Keep a number on this character (Logic/KeepHere.lua, a player asked,
     -- the owner said build it 2026-10-17): its own page with a box.
     menu.keepHere = UI.MenuRow(menu, L["Keep on This Character..."], function() UI:ShowKeepMenu() end)
@@ -2072,15 +1979,15 @@ function UI:BuildMenu()
         UI.menu:Hide()
         if data and ns.KeepAcrossUI then ns.KeepAcrossUI:Open(data.itemID, UI.ItemTitle(data)) end
     end)
-    local function SaveKeep()
+    local function KeepCount(count)
         local data = UI.menu.data
-        local count = tonumber(menu.keepBox.editBox:GetText()) or 0
         UI:HideMenu()
         if not data then return end
         local done, why = ns.KeepHere:Set(data.itemID, count)
         if not done and why then ns.Print(why) end
         if ns.SettingsUI and ns.SettingsUI.SyncKeepHere then ns.SettingsUI:SyncKeepHere() end
     end
+    local function SaveKeep() KeepCount(tonumber(menu.keepBox.editBox:GetText()) or 0) end
     menu.keepBox = Widgets.CreateSearchBox(menu, "0", nil, SaveKeep, { plain = true })
     menu.keepBox:SetSize(MENU_WIDTH - 16, 24)
     local keepEdit = menu.keepBox.editBox
@@ -2091,14 +1998,8 @@ function UI:BuildMenu()
     menu.keepSave = Widgets.CreateButton(menu, L["Save"], SaveKeep,
         { width = math.floor((MENU_WIDTH - 20) / 2), height = 20, primary = true })
     -- Keep All (asked the same day): every one stays, nothing to type.
-    menu.keepAll = Widgets.CreateButton(menu, L["Keep All"], function()
-        local data = UI.menu.data
-        UI:HideMenu()
-        if not data then return end
-        local done, why = ns.KeepHere:Set(data.itemID, ns.KeepHere.MOST)
-        if not done and why then ns.Print(why) end
-        if ns.SettingsUI and ns.SettingsUI.SyncKeepHere then ns.SettingsUI:SyncKeepHere() end
-    end, { width = math.floor((MENU_WIDTH - 20) / 2), height = 20 })
+    menu.keepAll = Widgets.CreateButton(menu, L["Keep All"], function() KeepCount(ns.KeepHere.MOST) end,
+        { width = math.floor((MENU_WIDTH - 20) / 2), height = 20 })
     -- An alt's upgrade under Mail: hold this one back from them, or every
     -- upgrade (the owner asked 2026-10-12). Undone in Settings.
     menu.hold = UI.MenuRow(menu, L["Don't mail this"], function()
@@ -2114,7 +2015,6 @@ function UI:BuildMenu()
         if to then ns.Verdicts:HoldAllUpgrades(to, true) end
     end)
 
-    -- The characters page: one button a character, made as needed, and Back.
     -- A character's jobs line: put away until that character logs in.
     menu.ignoreJobs = UI.MenuRow(menu, L["Ignore Until Next Login"], function()
         local data = UI.menu.data
@@ -2136,17 +2036,8 @@ function UI:BuildMenu()
         UI:HideMenu()
         ns.Jobs:ClearItems(data.job.name)
     end)
-    menu.clearItems:SetScript("OnEnter", function(self)
-        Widgets.SetRowLight(self, 1)
-        if GameTooltip then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["Forget this character's saved bags, bank, mail and gold. Log in on them to read it again."], 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end
-    end)
-    menu.clearItems:SetScript("OnLeave", function(self)
-        Widgets.SetRowLight(self, 0)
-        if GameTooltip then GameTooltip:Hide() end
+    RowTip(menu.clearItems, function()
+        return L["Forget this character's saved bags, bank, mail and gold. Log in on them to read it again."]
     end)
     menu.clearItems:Hide()
     -- Clear a job at its source (the owner said build it, 2026-12-03): Take
@@ -2163,18 +2054,9 @@ function UI:BuildMenu()
         UI:HideMenu()
         ns.Jobs:Clear(action)
     end)
-    menu.clearSource:SetScript("OnEnter", function(self)
-        Widgets.SetRowLight(self, 1)
+    RowTip(menu.clearSource, function(self)
         local action = rawget(self, "action")
-        if GameTooltip and type(action) == "table" then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(action.tip, 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end
-    end)
-    menu.clearSource:SetScript("OnLeave", function(self)
-        Widgets.SetRowLight(self, 0)
-        if GameTooltip then GameTooltip:Hide() end
+        return type(action) == "table" and action.tip or nil
     end)
     menu.clearSource:Hide()
     local function RefitJobMenu()
@@ -2243,11 +2125,6 @@ function UI:BuildMenu()
         if frame.away > 1.5 then UI:HideMenu() end
     end)
 
-    if type(UISpecialFrames) == "table" then
-        table.insert(UISpecialFrames, "BlackthornesButlerMenu")
-    end
-
-    menu:Hide()
     self.menu = menu
     return menu
 end
@@ -2259,15 +2136,15 @@ function UI.ItemTitle(data)
 end
 
 --- Put away the mail page's own pieces (headings, other players, the box).
-function UI.HideMailPage(menu)
-    if not menu or not menu.ownHead then return end
-    menu.ownHead:Hide()
-    menu.otherHead:Hide()
+-- Everything the menu's pages show; each page hides all of it first, then
+-- shows its own.
+local MENU_ROWS = { "sellAnyway", "auction", "keep", "sell", "bank", "disenchant", "bought", "mail", "hold", "holdAll",
+    "keepHere", "keepAcross", "decide", "ignoreJobs", "clearItems", "clearSource", "keepBox", "keepNote", "keepSave",
+    "keepAll", "back", "ownHead", "otherHead", "typeName", "mailBox", "mailNote", "mailSave" }
+local function HideAll(menu)
+    for _, key in ipairs(MENU_ROWS) do menu[key]:Hide() end
+    for _, button in ipairs(menu.characters) do button:Hide() end
     for _, button in ipairs(menu.others) do button:Hide() end
-    menu.typeName:Hide()
-    menu.mailBox:Hide()
-    menu.mailNote:Hide()
-    menu.mailSave:Hide()
 end
 
 --- Send the menu's item (or the Settings rule it was opened for) to `name`.
@@ -2292,15 +2169,7 @@ function UI:ShowMailMenuFor(data)
     local menu = self:BuildMenu()
     menu.data = data
     menu.away = 0
-    local x, y = 0, 0
-    if type(GetCursorPosition) == "function" then
-        x, y = GetCursorPosition()
-        local scale = UIParent:GetEffectiveScale() or 1
-        x, y = x / scale, y / scale
-    end
-    menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x - 10, y + 10)
-    menu:Show()
+    ShowAtCursor(menu)
     if data.askItem then return self:ShowMailBox(true) end
     menu.askingItem = nil
     self:ShowMailMenu()
@@ -2314,16 +2183,7 @@ function UI:ShowMenu(data, stay)
     menu.away = 0
     menu.title:SetText(UI.ItemTitle(data))
 
-    for _, button in ipairs(menu.characters) do button:Hide() end
-    menu.back:Hide()
-    menu.ignoreJobs:Hide()
-    menu.clearItems:Hide()
-    menu.clearSource:Hide()
-    menu.keepBox:Hide()
-    menu.keepNote:Hide()
-    menu.keepSave:Hide()
-    menu.keepAll:Hide()
-    UI.HideMailPage(menu)
+    HideAll(menu)
 
     local choice, mailTo = ns.Verdicts:Choice(data.itemID)
     menu.keep:SetText(choice == "keep" and L["Always Keep (now)"] or L["Always Keep"])
@@ -2414,27 +2274,18 @@ function UI:ShowMenu(data, stay)
     -- Reset This Item on every item (the owner, 2026-11-15). With no choice
     -- made for it (a list, a keep number, a habit Butler learned, a held
     -- mail, Sell Anyway) it shows dim and a click does nothing.
-    local decides = true
     menu.decide.empty = not ns.Verdicts:HasOwnChoices(data.itemID)
     menu.decide:Show()
     UI.ArmClear(menu.decide, false)
 
     local rows = 3 + (waits and 1 or 0) + (canList and 1 or 0) + (canBreak and 1 or 0) + (canMark and 1 or 0) + (canMail and 1 or 0) + (upgradeTo and 2 or 0)
-        + (ns.KeepHere and 1 or 0) + (ns.KeepAcross and 1 or 0) + (decides and 1 or 0)
+        + (ns.KeepHere and 1 or 0) + (ns.KeepAcross and 1 or 0) + 1
     menu:SetHeight(30 + rows * MENU_ROW)
     UI.FitMenu(menu, { menu.sellAnyway, menu.keep, menu.sell, menu.auction, menu.bank, menu.disenchant, menu.bought,
         menu.mail, menu.hold, menu.holdAll, menu.keepHere, menu.keepAcross, menu.decide })
 
     if stay and menu:IsShown() then return end
-    local x, y = 0, 0
-    if type(GetCursorPosition) == "function" then
-        x, y = GetCursorPosition()
-        local scale = UIParent:GetEffectiveScale() or 1
-        x, y = x / scale, y / scale
-    end
-    menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x - 10, y + 10)
-    menu:Show()
+    ShowAtCursor(menu)
 end
 
 --- The menu for a character's jobs line: its name, and one choice.
@@ -2443,14 +2294,7 @@ function UI:ShowJobMenu(data)
     menu.data = data
     menu.away = 0
     menu.title:SetText(data.job.name)
-    for _, button in ipairs({ menu.sellAnyway, menu.auction, menu.keep, menu.sell, menu.bank, menu.disenchant, menu.bought, menu.mail,
-        menu.hold, menu.holdAll, menu.keepHere, menu.keepAcross, menu.decide, menu.back, menu.keepSave, menu.keepAll }) do
-        button:Hide()
-    end
-    for _, button in ipairs(menu.characters) do button:Hide() end
-    menu.keepBox:Hide()
-    menu.keepNote:Hide()
-    UI.HideMailPage(menu)
+    HideAll(menu)
 
     -- The row that clears the job where it came from, first, when there
     -- is one (Jobs.ClearFor): none for a cooldown, a buy or a quest, or
@@ -2469,7 +2313,6 @@ function UI:ShowJobMenu(data)
         menu.ignoreJobs:SetPoint("TOPLEFT", menu.clearSource, "BOTTOMLEFT", 0, 0)
         rows = 2
     else
-        menu.clearSource:Hide()
         menu.ignoreJobs:SetPoint("TOPLEFT", 8, -26)
     end
     menu.ignoreJobs:Show()
@@ -2480,21 +2323,11 @@ function UI:ShowJobMenu(data)
         menu.clearItems:SetPoint("TOPLEFT", menu.ignoreJobs, "BOTTOMLEFT", 0, 0)
         menu.clearItems:Show()
         rows = rows + 1
-    else
-        menu.clearItems:Hide()
     end
     menu:SetHeight(30 + MENU_ROW * rows)
     UI.FitMenu(menu, { menu.clearSource, menu.ignoreJobs, menu.clearItems })
 
-    local x, y = 0, 0
-    if type(GetCursorPosition) == "function" then
-        x, y = GetCursorPosition()
-        local scale = UIParent:GetEffectiveScale() or 1
-        x, y = x / scale, y / scale
-    end
-    menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x - 10, y + 10)
-    menu:Show()
+    ShowAtCursor(menu)
 end
 
 --------------------------------------------------------------------------------
@@ -2531,49 +2364,14 @@ local function SpellRow(menu)
         local extra = self.skipped and (Theme.TextWidth("small", L["Bring Back"]) or 0) + 16 or 0
         self:SetWidth(math.max(MENU_WIDTH - 16, (Theme.TextWidth("small", value) or 0) + SPELL_ICON + 26 + extra))
     end
-    row:SetScript("OnEnter", function(self)
-        Widgets.SetRowLight(self, 1)
-        if GameTooltip and not self.skipped then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["Skips every rank, now and later."], 1, 1, 1, 1, true)
-            GameTooltip:Show()
-        end
-    end)
-    row:SetScript("OnLeave", function(self)
-        Widgets.SetRowLight(self, 0)
-        if GameTooltip then GameTooltip:Hide() end
-    end)
+    RowTip(row, function(self) return not self.skipped and L["Skips every rank, now and later."] or nil end)
     return row
 end
 
 function UI:BuildSpellMenu()
     if self.spellMenu then return self.spellMenu end
-    local menu = CreateFrame("Frame", "BlackthornesButlerSpellMenu", UIParent)
-    menu:SetSize(MENU_WIDTH, 60)
-    menu:SetFrameStrata("FULLSCREEN_DIALOG")
-    menu:SetFrameLevel(50)
-    menu:SetClampedToScreen(true)
-    menu:EnableMouse(true)
-    -- Solid, as the item menu is.
-    Theme.Fill(menu, "window")
-    Theme.Border(menu, "accent")
-    -- The inner metal line; the glass body has its own rim, and a square
-    -- line would poke out at its cut corners.
-    if not rawget(menu, "glassBody") then
-        local inner = CreateFrame("Frame", nil, menu)
-        inner:SetPoint("TOPLEFT", 1, -1)
-        inner:SetPoint("BOTTOMRIGHT", -1, 1)
-        Theme.Border(inner, "metal", 0.8)
-    end
-    menu.title = Theme.CreateLabel(menu, "small", "accent")
-    menu.title:SetPoint("TOPLEFT", 8, -8)
-    menu.title:SetPoint("TOPRIGHT", -8, -8)
+    local menu = MenuShell("BlackthornesButlerSpellMenu", 60)
     menu.title:SetText(L["Skip a Spell"])
-    menu.rule = menu:CreateTexture(nil, "BORDER")
-    menu.rule:SetPoint("TOPLEFT", 6, -24)
-    menu.rule:SetPoint("TOPRIGHT", -6, -24)
-    menu.rule:SetHeight(1)
-    menu.rule:SetColorTexture(Theme.Unpack("metal", 0.9))
     menu.skippedHead = Theme.CreateLabel(menu, "small", "accent")
     menu.skippedHead:SetText(L["Skipped:"])
     menu.rows = {}
@@ -2582,10 +2380,6 @@ function UI:BuildSpellMenu()
         frame.away = (ok and over) and 0 or (frame.away or 0) + (elapsed or 0)
         if frame.away > 1.5 then frame:Hide() end
     end)
-    if type(UISpecialFrames) == "table" then
-        table.insert(UISpecialFrames, "BlackthornesButlerSpellMenu")
-    end
-    menu:Hide()
     self.spellMenu = menu
     return menu
 end
@@ -2676,15 +2470,7 @@ function UI:ShowSpellMenu(data, stay)
     menu:SetWidth(width + 16)
     menu:SetHeight(height + 4)
     if stay and menu:IsShown() then return end
-    local x, y = 0, 0
-    if type(GetCursorPosition) == "function" then
-        x, y = GetCursorPosition()
-        local scale = UIParent:GetEffectiveScale() or 1
-        x, y = x / scale, y / scale
-    end
-    menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x - 10, y + 10)
-    menu:Show()
+    ShowAtCursor(menu)
 end
 
 UI.CLEAR_ARMED = 4
@@ -2697,11 +2483,9 @@ function UI.ArmClear(row, on)
     if on then
         row.label:SetTextColor(Theme.Unpack("loss"))
         local at = row.armedAt
-        if C_Timer and C_Timer.After then
-            C_Timer.After(UI.CLEAR_ARMED, function()
-                if row.armed and row.armedAt == at then UI.ArmClear(row, false) end
-            end)
-        end
+        C_Timer.After(UI.CLEAR_ARMED, function()
+            if row.armed and row.armedAt == at then UI.ArmClear(row, false) end
+        end)
     else
         row.label:SetTextColor(Theme.Unpack(rawget(row, "empty") and "dim" or "text"))
     end
@@ -2755,14 +2539,7 @@ function UI:ShowMailMenu()
     local others = ns.MailRules and ns.MailRules:OtherNames() or {}
     menu.title:SetText(L.Format("Always mail %s to", rule and (rule.name or "?") or UI.ItemTitle(data)))
 
-    for _, button in ipairs({ menu.sellAnyway, menu.auction, menu.keep, menu.sell, menu.bank, menu.mail, menu.bought, menu.hold, menu.holdAll,
-        menu.decide, menu.keepHere, menu.keepAcross, menu.disenchant, menu.auction, menu.ignoreJobs,
-        menu.clearItems, menu.clearSource, menu.keepSave, menu.keepAll }) do
-        button:Hide()
-    end
-    menu.keepBox:Hide()
-    menu.keepNote:Hide()
-    UI.HideMailPage(menu)
+    HideAll(menu)
 
     local height, shown = 30, {}
     local above
@@ -2813,8 +2590,6 @@ function UI:ShowMailMenu()
         Place(menu.back)
         height = height + MENU_ROW
         shown[#shown + 1] = menu.back
-    else
-        menu.back:Hide()
     end
     menu:SetHeight(height)
     UI.FitMenu(menu, shown)
@@ -2827,16 +2602,7 @@ function UI:ShowMailBox(askItem)
     if not data then return end
     menu.away = 0
     menu.askingItem = askItem and true or nil
-    -- Every other page's rows go, or the last menu's (a jobs line, an
-    -- item, the keep page) draw over the box.
-    for _, button in ipairs({ menu.sellAnyway, menu.auction, menu.keep, menu.sell, menu.bank, menu.mail, menu.bought,
-        menu.hold, menu.holdAll, menu.decide, menu.keepHere, menu.keepAcross, menu.disenchant, menu.ignoreJobs,
-        menu.clearItems, menu.clearSource, menu.keepSave, menu.keepAll, menu.keepBox, menu.keepNote }) do
-        button:Hide()
-    end
-    for _, button in ipairs(menu.characters) do button:Hide() end
-    UI.HideMailPage(menu)
-    menu.back:Hide()
+    HideAll(menu)
     menu.title:SetText(askItem and L["Add Rule"] or L["Mail To"])
 
     menu.mailBox:ClearAllPoints()
@@ -2870,12 +2636,7 @@ function UI:ShowKeepMenu()
     if not data or not ns.KeepHere then return end
     menu.away = 0
     menu.title:SetText(L.Format("Keep %s on this character", UI.ItemTitle(data)))
-    for _, button in ipairs({ menu.sellAnyway, menu.auction, menu.keep, menu.sell, menu.bank, menu.disenchant, menu.bought, menu.mail,
-        menu.hold, menu.holdAll, menu.keepHere, menu.keepAcross, menu.decide, menu.ignoreJobs, menu.clearItems, menu.clearSource }) do
-        button:Hide()
-    end
-    for _, button in ipairs(menu.characters) do button:Hide() end
-    UI.HideMailPage(menu)
+    HideAll(menu)
 
     local count = ns.KeepHere:Count(data.itemID)
     menu.keepBox:ClearAllPoints()
@@ -2954,7 +2715,6 @@ function UI:Refresh(force)
 
     local total = 0
     for _, entry in pairs(ns.Bags.slots) do total = total + 1 end
-    self.subtitle:SetText(total > 0 and L.Format("Your bags: %s", Plural(total, L["stack"], L["stacks"])) or L["Your bags"])
 
     if total == 0 and (ns.Bags.scanning or ns.Bags.stale) then
         self.emptyLabel:SetText(L["Reading your bags..."])
@@ -3089,12 +2849,12 @@ function UI:UpdateFooter()
             local filtered = (self.search:GetText() or "") ~= "" or self:ChipKey() ~= ""
             if filtered then
                 text = L.Format("%d of %s on %s.", self.shownItems or 0,
-                    Plural(#everyone.sorted, L["item"], L["items"]),
-                    Plural(everyone:Holders(), L["character"], L["characters"]))
+                    UI.Plural(#everyone.sorted, L["item"], L["items"]),
+                    UI.Plural(everyone:Holders(), L["character"], L["characters"]))
             else
                 text = L.Format("%s on %s.",
-                    Plural(#everyone.sorted, L["item"], L["items"]),
-                    Plural(everyone:Holders(), L["character"], L["characters"]))
+                    UI.Plural(#everyone.sorted, L["item"], L["items"]),
+                    UI.Plural(everyone:Holders(), L["character"], L["characters"]))
             end
         end
         self.footer:SetText(text)
@@ -3110,7 +2870,7 @@ function UI:UpdateFooter()
         text = L["Sold items stay in the vendor's Buyback tab."]
     elseif sell and sell.count > 0 then
         text = L.Format("To sell: %s, %s.",
-            Plural(sell.count, L["item"], L["items"]), Items.FormatMoney(sell.worth))
+            UI.Plural(sell.count, L["item"], L["items"]), Items.FormatMoney(sell.worth))
     else
         text = L["Nothing to sell."]
     end
@@ -3344,7 +3104,6 @@ function UI:UpdateErrands()
     self.bankButton:SetShown(offers.toBank > 0)
     self.bankCount = offers.toBank
     self.takeButton:SetShown(offers.fromBank > 0)
-    self.takeButton:SetText(L["Take From Bank"])
 
     local count = (mail and 1 or 0) + (offers.toBank > 0 and 1 or 0) + (offers.fromBank > 0 and 1 or 0)
     if mail or onRows then
@@ -3506,11 +3265,6 @@ function UI:LeftVendor()
     if ns.PlaceBar then ns.PlaceBar:Left("vendor") end
     if self.openedByVendor then
         self.openedByVendor = false
-        if not self:IsShown() and ns.ButlerTabs and ns.ButlerTabs:AnyShown() then
-            -- Settings is the tab up: the whole window goes, as it came.
-            ns.ButlerTabs:Close(true)
-            return
-        end
         self.closingByItself = true
         self:Hide()
     elseif ns.Selling then
@@ -3857,7 +3611,6 @@ ns.RegisterCommand("window", L["open the Butler window (so does /bbutler on its 
 end)
 
 ns.RegisterCommand("all", L["every character's items in one list, with where each one is"], function()
-
     if UI:IsShown() and UI.view == "all" then
         UI:Hide()
     else
@@ -3868,6 +3621,4 @@ ns.RegisterCommand("all", L["every character's items in one list, with where eac
 end)
 
 -- Kept folded through a /reload, its round button opens it (UI/FoldWindow.lua).
-if ns.FoldWindow and ns.FoldWindow.Opener then
-    ns.FoldWindow:Opener("Main", { open = function() UI:Show() end })
-end
+ns.FoldWindow:Opener("Main", { open = function() UI:Show() end })

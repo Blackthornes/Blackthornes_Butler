@@ -10,7 +10,6 @@ local UI = ns.UI
 
 UI:Show()
 suite.check("it opens", UI.frame:IsShown())
-suite.check("the header says what it shows", UI.subtitle:GetText() == "Your bags", UI.subtitle:GetText())
 suite.check("the empty list says what is coming",
     UI.emptyLabel:GetText():find("bags", 1, true) ~= nil)
 suite.check("in a well sunk into the window", UI.well ~= nil)

@@ -87,26 +87,11 @@ GG.ICONS = {
 }
 
 local function Call(name, ...)
-    local fn = _G
-    for part in name:gmatch("[^%.]+") do
-        if type(fn) ~= "table" then return nil end
-        fn = rawget(fn, part)
-    end
-    if type(fn) ~= "function" then return nil end
-    local function Pass(ok, ...)
-        if not ok then return nil end
-        return ...
-    end
-    return Pass(pcall(fn, ...))
+    return ns.Items.Call({ name }, ...)
 end
 
 local function Has(name)
-    local fn = _G
-    for part in name:gmatch("[^%.]+") do
-        if type(fn) ~= "table" then return false end
-        fn = rawget(fn, part)
-    end
-    return type(fn) == "function"
+    return ns.Items.Resolve(name) ~= nil
 end
 
 local function Text(value)
@@ -119,10 +104,6 @@ end
 local function Number(value)
     local ok, read = pcall(function() return tonumber(value) end)
     return ok and read or nil
-end
-
-local function Now()
-    return type(time) == "function" and time() or 0
 end
 
 --------------------------------------------------------------------------------
@@ -309,18 +290,9 @@ end
 --- The next rank of one profession: { spell, name, cost, level, guess }.
 function GG:NextRank(line, profession, cap)
     local ranks = self.RANKS[line]
-    local max = profession.max
-    local index
-    if max >= 300 then
-        index = nil
-    elseif max >= 225 then
-        index = 3
-    elseif max >= 150 then
-        index = 2
-    elseif max >= 75 then
-        index = 1
-    end
-    local rank = ranks and index and ranks[index]
+    -- The rank to learn next: 1 at a top of 75, 2 at 150, 3 at 225.
+    local index = math.floor(profession.max / 75)
+    local rank = ranks and ranks[index]
     if not rank or profession.skill < rank[2] then return nil end
     local level = self:LevelOf(rank[1], rank[3])
     if level > cap then return nil end
@@ -334,9 +306,8 @@ end
 
 --- And, with Tradeskills: the trainers' recipes each could learn now.
 local function LearnCost()
-    local ts = rawget(_G, "BlackthornesTS")
-    local butler = type(ts) == "table" and rawget(ts, "Butler")
-    if type(butler) ~= "table" or type(butler.LearnCost) ~= "function" then return nil end
+    local butler = ns.Errands.Tradeskills("LearnCost")
+    if not butler then return nil end
     local ok, answer = pcall(butler.LearnCost, butler)
     if ok and type(answer) == "table" then return answer end
     return nil
@@ -495,11 +466,9 @@ end
 --- The gold the gold fund will mail to another character from this one.
 function GG.SetAside()
     local funds = ns.Funds
-    if not (funds and funds.IsOn and funds:IsOn()) then return 0 end
-    local ok, plan = pcall(funds.Plan, funds)
-    if not ok or type(plan) ~= "table" then return 0 end
+    if not funds:IsOn() then return 0 end
     local total = 0
-    for _, entry in ipairs(plan) do
+    for _, entry in ipairs(funds:Plan()) do
         total = total + (entry.amount or 0) + (funds.POSTAGE or 0)
     end
     return total
@@ -583,8 +552,7 @@ function GG:Note(result)
     for _, goal in ipairs(result.goals) do
         goals[#goals + 1] = { kind = goal.kind, cost = goal.cost or 0, level = goal.level, label = goal.label }
     end
-    local _, class = Call("UnitClass", "player")
-    local className = Call("UnitClass", "player")
+    local className, class = Call("UnitClass", "player")
     local data = self:Data().characters
     local old = data[guid]
     -- The realm and side, so All characters keeps to the ones here. A realm
@@ -606,7 +574,7 @@ function GG:Note(result)
     if same then return end
     data[guid] = {
         name = Text(Call("UnitName", "player")), level = result.level, class = Text(class),
-        className = Text(className), money = result.purse, goals = goals, at = Now(),
+        className = Text(className), money = result.purse, goals = goals, at = time(),
         realm = realm, faction = faction,
     }
 end
@@ -738,7 +706,7 @@ function GG:ReadTrainer()
             local spell = self:ServiceSpell(index, name, rank)
             local cost = Number((Call("GetTrainerServiceCost", index)))
             if spell and cost and cost >= 0 then
-                prices[spell] = { cost = cost, level = Number(Call("GetTrainerServiceLevelReq", index)), at = Now() }
+                prices[spell] = { cost = cost, level = Number(Call("GetTrainerServiceLevelReq", index)), at = time() }
                 found = true
             end
         end
@@ -827,10 +795,6 @@ function GG:OnEnable()
     ns.RegisterEvent(self, "TRAINER_CLOSED", Soon)
     ns.RegisterEvent(self, "PLAYER_LOGOUT", function() pcall(GG.Goals, GG) end)
 end
-
---------------------------------------------------------------------------------
--- Command
---------------------------------------------------------------------------------
 
 ns.RegisterCommand("goals", L["list your gold goals: class spells, profession training and riding (goals on|off to show them or not)"], function(rest)
     local word = (rest or ""):lower():match("^%s*(%a+)")

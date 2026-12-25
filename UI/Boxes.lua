@@ -5,6 +5,7 @@
 -- (SharedWindow.KeepSpot, windowSpots[key]), and one that would open on
 -- another opens beside it.
 --
+--   ns.Boxes.New(name, title, width, close) -- a box's frame, dressed, hidden
 --   ns.Boxes.Add(frame, key)   -- once, as the box is built
 --   ns.Boxes.Kept(key)         -- true once the player has dragged it
 --   ns.Boxes.Settle(frame, key) -- after the box is placed and shown
@@ -18,18 +19,24 @@ Boxes.GAP = 10
 
 local boxes = {}
 
+function Boxes.New(name, title, width, close)
+    local frame = CreateFrame("Frame", name, UIParent)
+    frame:SetWidth(width)
+    frame:SetFrameStrata("DIALOG")
+    frame:SetToplevel(true)
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(true)
+    frame:Hide()
+    ns.Theme.Fill(frame, "window")
+    return frame, ns.Titanforged:Dress(frame, { title = title, close = close })
+end
+
 function Boxes.Add(frame, key)
-    if type(frame) ~= "table" or type(key) ~= "string" then return end
-    for _, box in ipairs(boxes) do
-        if box.frame == frame then return end
-    end
     boxes[#boxes + 1] = { frame = frame, key = key }
-    pcall(function()
-        frame:SetMovable(true)
-        frame:RegisterForDrag("LeftButton")
-        frame:SetScript("OnDragStart", frame.StartMoving)
-        frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
-    end)
+    frame:SetMovable(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     local shared = ns.SharedWindow
     if shared and shared.KeepSpot then shared.KeepSpot(frame, key) end
 end

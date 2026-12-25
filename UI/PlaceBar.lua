@@ -58,10 +58,6 @@ local function Tip(button)
     end)
 end
 
-local function InFight()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() == true
-end
-
 function Bar:IsOn()
     return ns.db ~= nil and ns.db.placeBar == true
 end
@@ -103,10 +99,9 @@ function Bar:Build()
         { height = 22 })
     self.open:SetPoint("RIGHT", -PAD, 0)
 
-    local function Run(fn, ...)
-        local arguments = { ... }
+    local function Run(fn)
         return function()
-            local _, message = fn(ns.Errands, unpack(arguments))
+            local _, message = fn(ns.Errands)
             if message then ns.Print(message) end
         end
     end
@@ -144,7 +139,6 @@ end
 function Bar:OpenWindow()
     local place = self.place
     if not (ns.UI and place) then return end
-    self.opened = true
     ns.UI:Show("bags")
     if place == "vendor" then
         ns.UI.openedByVendor = true
@@ -161,24 +155,20 @@ end
 function Bar:Arrived(place)
     if not self:IsOn() or not Bar.Game(place) then return false end
     self.place = place
-    self.opened = false
     -- Ask afresh, as the window does when it opens, and read the bags if
     -- they changed while nothing was looking.
     if ns.Verdicts then ns.Verdicts:Forget() end
     if ns.Bags then ns.Bags:Fresh(function() Bar:Changed() end) end
     self:Refresh()
     -- The game can show its window a moment after the event.
-    if C_Timer and C_Timer.After then
         C_Timer.After(0, function() Bar:Refresh() end)
         C_Timer.After(0.3, function() Bar:Refresh() end)
-    end
     return true
 end
 
 function Bar:Left(place)
     if not place or self.place ~= place then return end
     self.place = nil
-    self.opened = false
     self:Refresh()
 end
 
@@ -195,7 +185,7 @@ end
 --- The Sell button, sat on the bar. False in a fight.
 function Bar:PlaceSell(button)
     local frame = self.frame
-    if not (button and frame) or InFight() then return false end
+    if not (button and frame) or ns.InCombat() then return false end
     if button:GetParent() ~= frame then button:SetParent(frame) end
     button:SetScale(1)
     button:SetFrameStrata(frame:GetFrameStrata() or "HIGH")
@@ -219,65 +209,49 @@ function Bar:LetGo()
     end)
 end
 
---- Buy, left of Sell when Sell is on the bar, else left of Open.
-function Bar:PlaceBuy()
-    local buy = self.buy
-    if not (buy and buy:IsShown()) then return end
-    local sell = self.sell
-    local right = (sell and sell:IsShown() and sell:GetParent() == self.frame) and sell or self.open
-    buy:ClearAllPoints()
-    buy:SetPoint("RIGHT", right, "LEFT", -GAP, 0)
+--- Buy left of Sell when Sell is on the bar, else left of Open; Restock
+--- left of Buy, else where Buy would be.
+function Bar:PlaceLeft()
+    local sell, right = self.sell, self.open
+    if sell and sell:IsShown() and sell:GetParent() == self.frame then right = sell end
+    for _, button in ipairs({ self.buy, self.restock }) do
+        if button:IsShown() then
+            button:ClearAllPoints()
+            button:SetPoint("RIGHT", right, "LEFT", -GAP, 0)
+            right = button
+        end
+    end
 end
 
---- Restock, left of Buy, else of Sell, else of Open.
-function Bar:PlaceRestock()
-    local restock = self.restock
-    if not (restock and restock:IsShown()) then return end
-    local sell = self.sell
-    local right = self.open
-    if self.buy and self.buy:IsShown() then
-        right = self.buy
-    elseif sell and sell:IsShown() and sell:GetParent() == self.frame then
-        right = sell
-    end
-    restock:ClearAllPoints()
-    restock:SetPoint("RIGHT", right, "LEFT", -GAP, 0)
-end
-
---- Words and width for Restock from what this vendor sells of the
---- restock list (Restock:Offer). As wide as its longest words.
-function Bar:WordRestock()
-    local button, restock = self.restock, ns.Restock
-    local offer = restock and restock:IsOn() and restock:Offer()
-    if not (offer and (restock.buying or offer.count > 0)) then
-        button:Hide()
-        return
-    end
-    button:SetText(restock.buying and L["Buying..."] or L.Format("Restock %d", offer.count))
-    button:SetWidth(math.max(Theme.TextWidth("small", L.Format("Restock %d", math.max(offer.count, 99))),
+-- A buy button's words and width, as wide as its longest words so it never
+-- jumps; hidden with nothing to buy. `words` is "Buy %d" or "Restock %d".
+local function Word(button, words, count, buying, tooltip)
+    if not (buying or count > 0) then return button:Hide() end
+    button:SetText(buying and L["Buying..."] or L.Format(words, count)) -- house-ok
+    button:SetWidth(math.max(Theme.TextWidth("small", L.Format(words, math.max(count, 99))),
         Theme.TextWidth("small", L["Buying..."])) + 12)
-    button.tooltipText = L.Format("Tops up what you keep in your bags. %s in all.",
-        ns.Items.FormatMoney(offer.cost))
+    button.tooltipText = tooltip()
     button:Show()
 end
 
---- Words and width for Buy from what this vendor has for the queue
---- (Jobs:VendorOffer, read afresh: the window is shut, so nothing else
---- reads it). As wide as its longest words, so it never jumps.
-function Bar:WordBuy()
-    local buy, jobs = self.buy, ns.Jobs
-    local offer = jobs and jobs:VendorOffer()
-    if not (offer and (offer.buying or offer.count > 0)) then
-        buy:Hide()
-        return
-    end
-    local words = offer.buying and L["Buying..."] or L.Format("Buy %d", offer.count)
-    buy:SetText(words)
-    buy:SetWidth(math.max(Theme.TextWidth("small", L.Format("Buy %d", math.max(offer.count, 99))),
-        Theme.TextWidth("small", L["Buying..."])) + 12)
-    buy.tooltipText = jobs.BuyTooltip()
-    buy:Show()
+--- Restock, from what this vendor sells of the restock list (Restock:Offer).
+function Bar:WordRestock()
+    local restock = ns.Restock
+    local offer = restock:IsOn() and restock:Offer()
+    if not offer then return self.restock:Hide() end
+    Word(self.restock, "Restock %d", offer.count, restock.buying, function()
+        return L.Format("Tops up what you keep in your bags. %s in all.", ns.Items.FormatMoney(offer.cost))
+    end)
 end
+
+--- Buy, from what this vendor has for the queue (Jobs:VendorOffer, read
+--- afresh: the window is shut, so nothing else reads it).
+function Bar:WordBuy()
+    local offer = ns.Jobs:VendorOffer()
+    if not offer then return self.buy:Hide() end
+    Word(self.buy, "Buy %d", offer.count, offer.buying, ns.Jobs.BuyTooltip)
+end
+
 
 local function Width(control)
     return control and control:IsShown() and (tonumber(control:GetWidth()) or 0) + GAP or 0
@@ -287,8 +261,7 @@ end
 function Bar:Fit()
     local frame, game = self.frame, self.place and Bar.Game(self.place)
     if not (frame and game) then return end
-    self:PlaceBuy()
-    self:PlaceRestock()
+    self:PlaceLeft()
     local need = PAD + Theme.TextWidth("small", self.title:GetText() or "") + 10
         + Theme.TextWidth("small", self.text:GetText() or "") + 12
         + Width(self.sell) + Width(self.buy) + Width(self.restock) + Width(self.mail) + Width(self.toBank) + Width(self.fromBank)
@@ -303,10 +276,10 @@ function Bar:Refresh()
     local okShown, gameShown = false, false
     if game then okShown, gameShown = pcall(game.IsShown, game) end
     local windowUp = ns.UI and ns.UI:IsShown()
-    local show = self:IsOn() and game ~= nil and okShown and gameShown == true and not windowUp and not InFight()
+    local show = self:IsOn() and game ~= nil and okShown and gameShown == true and not windowUp and not ns.InCombat()
 
     if not show then
-        if self.frame and self.frame:IsShown() and not InFight() then
+        if self.frame and self.frame:IsShown() and not ns.InCombat() then
             self:LetGo()
             self.frame:Hide()
         end

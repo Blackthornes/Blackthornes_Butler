@@ -45,7 +45,6 @@ Kinds.ROW_LABELS = {
     petFood = L["Pet Food:"],
 }
 -- What a kind's rule can say; nil is As Butler Says.
-Kinds.CHOICES = { "keep", "sell", "bank" }
 local CHOICE = { keep = true, sell = true, bank = true }
 
 local CONSUMABLE, RECIPE = 0, 9

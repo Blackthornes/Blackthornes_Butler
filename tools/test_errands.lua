@@ -144,8 +144,8 @@ local oreReason
 for _, row in ipairs(ore) do if row.itemID == 404 then oreReason = row.reason end end
 suite.check("and the row says what stays", oreReason == "Mail 6 to Bob for their crafts, keep 4 for yours",
     tostring(oreReason))
-suite.check("own crafts alone still keep it", ns.Verdicts:Kept({ ts = { need = 4 } }) == "keep")
-suite.check("and nothing to spare keeps it", ns.Verdicts:Kept({ ts = { need = 4, mailTo = "Bob", mailCount = 0 } }) == "keep")
+suite.check("own crafts alone still keep it", ns.Verdicts:KeptQueue({ ts = { need = 4 } }) == "keep")
+suite.check("and nothing to spare keeps it", ns.Verdicts:KeptQueue({ ts = { need = 4, mailTo = "Bob", mailCount = 0 } }) == "keep")
 suite.check("then the next character", Errands:NextRecipient().to == "Ana")
 ClickFill("Ana")
 suite.check("the enchanter gets the whole item", filled[2] and filled[2].name == "Ana"

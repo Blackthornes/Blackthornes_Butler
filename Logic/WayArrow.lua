@@ -26,7 +26,6 @@ local WayArrow = ns.NewModule("WayArrow")
 
 -- How close counts as there, in yards.
 local ARRIVED = 15
-WayArrow.ARRIVED = ARRIVED
 
 -- How often the place is worked out again, seconds. The pointing and the
 -- distance are redone every time the dial draws.
@@ -313,7 +312,6 @@ function WayArrow:State(clock)
     local facing = WayArrow.Facing()
     state.yards, state.bearing = yards, bearing
     state.turn = WayArrow.Turn(bearing, facing)
-    state.facing = facing ~= nil
 
     if yards <= ARRIVED then
         state.mode = "arrived"
@@ -338,7 +336,6 @@ function WayArrow:TripState(state, trip, here)
         state.yards, state.bearing = yards, bearing
         local facing = WayArrow.Facing()
         state.turn = WayArrow.Turn(bearing, facing)
-        state.facing = facing ~= nil
         state.mode = "point"
         local point = ns.Travel.MapPos(trip.continent, trip.north, trip.west)
         if point then point.mx, point.my = point.x, point.y end

@@ -25,14 +25,7 @@ local SkillUp = ns.NewModule("SkillUp")
 
 local Items = ns.Items
 
---- Tradeskills' Butler table when it is loaded and has `method`.
-local function Tradeskills(method)
-    local global = rawget(_G, "BlackthornesTS")
-    if type(global) ~= "table" then return nil end
-    local butler = rawget(global, "Butler")
-    if type(butler) ~= "table" or type(butler[method]) ~= "function" then return nil end
-    return butler
-end
+local Tradeskills = ns.Errands.Tradeskills
 
 local function Whole(value)
     value = tonumber(value)
@@ -41,6 +34,7 @@ local function Whole(value)
     end
     return nil
 end
+SkillUp.Whole = Whole
 
 function SkillUp:IsOn()
     return ns.db ~= nil and ns.db.skillUpLine == true
@@ -146,10 +140,7 @@ end
 
 --- The gold on hand, or nil when the client won't say.
 function SkillUp.Purse()
-    local fn = rawget(_G, "GetMoney")
-    if type(fn) ~= "function" then return nil end
-    local ok, money = pcall(fn)
-    return ok and Whole(money) or nil
+    return Whole(Items.Purse())
 end
 
 --- "You need about 47s to buy what's missing. You have 30s." when what

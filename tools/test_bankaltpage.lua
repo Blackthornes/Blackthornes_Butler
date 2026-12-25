@@ -33,7 +33,7 @@ _G.BlackthornesTS = { Butler = {
     Mailbox = function() end,
 } }
 env.Enable(ns)
-for _, id in ipairs({ 4306, 2589, 2592, 4338 }) do ns.MailRules:MailTo(id, "Bob Wither") end
+for _, id in ipairs({ 4306, 2589, 2592, 4338 }) do ns.Verdicts:SetChoice(id, "mail", "Bob Wither") end
 
 local One = ns.OneSettings
 local Window = One.Window

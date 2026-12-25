@@ -49,9 +49,7 @@ Selling.soldIDs = {}
 local BUTTON_WIDTH = 150
 local BUTTON_HEIGHT = 24
 
-local function InCombat()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
-end
+local InCombat = ns.InCombat
 
 --- Is a vendor's window open? MERCHANT_SHOW and MERCHANT_CLOSED say so.
 --- `strict`, asked just before a sale, also wants the game's vendor window
@@ -102,25 +100,31 @@ function Selling:Queue(limit)
     return queue
 end
 
---- A stack sold: the window slides its row out and counts the gold up
---- (UI:Sold, Calmer rows, 2026-11-26).
+--- A stack sold: counted, and the window slides its row out and counts the
+--- gold up (UI:Sold).
 function Selling:Told(item)
+    self.soldIDs[item.itemID] = true
+    self.sold = (self.sold or 0) + 1
+    self.soldWorth = (self.soldWorth or 0) + (item.unit or 0) * (item.count or 1)
     if ns.UI and type(ns.UI.Sold) == "function" then pcall(ns.UI.Sold, ns.UI, item) end
 end
 
---- The next stack to sell that the bags still hold, or nil.
 --- Does the slot still hold this item, unlocked, and is it still under
---- Sell? Read and judged again just before a sale: the same item ID can
---- be another copy now (an upgrade "of the Eagle" put where a "of the
---- Monkey" was), or a choice changed since the list was drawn.
-local function StillSell(item)
-    if not Bags.Holds(item.bag, item.slot, item.itemID) then return false end
+--- `verdict` ("sell")? Read and judged again just before a sale: the same
+--- item ID can be another copy now (an upgrade "of the Eagle" put where a
+--- "of the Monkey" was), or a choice changed since the list was drawn.
+function Selling.Still(item, verdict)
     local entry = Bags.ReadSlot(item.bag, item.slot)
-    if not entry then return false end
+    if not entry or entry.itemID ~= item.itemID or entry.locked then return false end
     entry.quest = Bags.ReadQuest(item.bag, item.slot, item.itemID)
-    return ns.Verdicts:VerdictOf(entry) == "sell"
+    return ns.Verdicts:VerdictOf(entry) == verdict
 end
 
+local function StillSell(item)
+    return Selling.Still(item, "sell")
+end
+
+--- The next stack to sell that the bags still hold, or nil.
 function Selling:Next()
     for _, item in ipairs(self:Queue()) do
         if StillSell(item) then return item end
@@ -160,9 +164,6 @@ function Selling:SellBatch()
             return
         end
         if SellOne(item) then
-            Selling.soldIDs[item.itemID] = true
-            Selling.sold = (Selling.sold or 0) + 1
-            Selling.soldWorth = (Selling.soldWorth or 0) + (item.unit or 0) * (item.count or 1)
             Selling:Told(item)
         end
         C_Timer.After(Selling.GAP, Step)
@@ -244,9 +245,6 @@ function Selling:Create()
             frame:SetAttribute("macrotext", nil)
         end
         if item then
-            Selling.soldIDs[item.itemID] = true
-            Selling.sold = (Selling.sold or 0) + 1
-            Selling.soldWorth = (Selling.soldWorth or 0) + (item.unit or 0) * (item.count or 1)
             Selling:Told(item)
             if Selling:TestResult() == nil then
                 -- Once the click's own sale has settled.
@@ -450,9 +448,6 @@ function Selling:QuietTest(clicked)
         ns.db.sellTest = { at = time(), result = works and "works" or "blocked", quiet = true,
             error = (not called and err) and tostring(err):sub(1, 120) or nil }
         if gone then
-            Selling.soldIDs[item.itemID] = true
-            Selling.sold = (Selling.sold or 0) + 1
-            Selling.soldWorth = (Selling.soldWorth or 0) + (item.unit or 0) * (item.count or 1)
             Selling:Told(item)
         end
         Selling:Update()

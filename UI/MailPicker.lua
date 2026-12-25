@@ -38,34 +38,8 @@ local MENU_PAD = 4
 -- How long the list waits after the mouse leaves before it closes.
 local LEAVE_CLOSE = 0.3
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
-
-local function Ask(object, method, ...)
-    local fn = Field(object, method)
-    if type(fn) ~= "function" then return nil end
-    local ok, value = pcall(fn, object, ...)
-    if ok then return value end
-    return nil
-end
-
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, value = pcall(fn)
-    return ok and value and true or false
-end
-
-local function Now()
-    local fn = rawget(_G, "GetTime")
-    if type(fn) ~= "function" then return 0 end
-    local ok, value = pcall(fn)
-    return ok and tonumber(value) or 0
-end
+local Ask = ns.Items.Ask
+local InCombat = ns.InCombat
 
 local function Trim(text)
     if type(text) ~= "string" then return nil end
@@ -92,8 +66,7 @@ end
 --- Where the character playing is: { key, realm, faction }, each nil when
 --- the client won't say, as Everyone.SameSide reads it.
 function Picker.Here()
-    local Call = ns.Items and ns.Items.Call
-    if not Call then return {} end
+    local Call = ns.Items.Call
     local function Text(value)
         local ok, text = pcall(function() return type(value) == "string" and value ~= "" and value or nil end)
         return ok and text or nil
@@ -223,10 +196,8 @@ function Picker:BuildButton()
     end, { height = 20 })
     button:SetFrameStrata("DIALOG")
     button:SetClampedToScreen(true)
-    if button.label then
-        button.label:ClearAllPoints()
-        button.label:SetPoint("LEFT", button, "LEFT", 8, 0)
-    end
+    button.label:ClearAllPoints()
+    button.label:SetPoint("LEFT", button, "LEFT", 8, 0)
     local width = Theme.TextWidth and Theme.TextWidth("small", L["Pick"]) or 30
     button.naturalWidth = math.max(44, (tonumber(width) or 30) + 30)
     button:SetWidth(button.naturalWidth)
@@ -490,8 +461,8 @@ function Picker:Update()
         if over then
             self.leftAt = nil
         elseif not self.leftAt then
-            self.leftAt = Now()
-        elseif Now() - self.leftAt >= LEAVE_CLOSE then
+            self.leftAt = GetTime()
+        elseif GetTime() - self.leftAt >= LEAVE_CLOSE then
             self:CloseMenu()
         end
     end

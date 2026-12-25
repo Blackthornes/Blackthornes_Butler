@@ -492,11 +492,7 @@ end
 --- One stack's share of a mail's postage: a mail costs the same however
 --- many stacks it carries, up to the game's attachment limit.
 function BankAlt.StackPostage()
-    local postage = ns.Funds and ns.Funds.POSTAGE or 30
-    local stacks = (ns.Errands and tonumber(ns.Errands.ATTACHMENTS))
-        or tonumber(rawget(_G, "ATTACHMENTS_MAX_SEND")) or 12
-    if stacks < 1 then stacks = 1 end
-    return math.ceil(postage / stacks)
+    return math.ceil(ns.Funds.POSTAGE / ns.Errands.ATTACHMENTS)
 end
 
 --- On the character a ticked kind would be sent to (the bank alt, or the

@@ -33,7 +33,7 @@ end
 -- Without Tradeskills: the bags of the character playing.
 ns.HandleSlash("all")
 suite.check("/bbutler all opens All characters", UI:IsShown() and UI.view == "all")
-suite.check("the search box takes the subtitle's place", UI.search:IsShown() and not UI.subtitle:IsShown())
+suite.check("with its own search box", UI.search:IsShown())
 local linen = Find("Linen Cloth")
 suite.check("stacks of one item are counted together", linen and linen.total == 25, linen and linen.total)
 suite.check("held by the character playing", linen and linen.holders[1].character.short == "Mia", linen and linen.holders[1].character.short)

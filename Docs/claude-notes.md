@@ -16,7 +16,7 @@ project's files.
 **Equipment sets** (a player asked, the owner said check and fix,
 2026-10-13): anything in one of the player's equipment sets is Keep,
 "In your NAME equipment set", before every other rule, so no list or
-sister can sell, mail or break it (`Verdicts:InSet`, step 0;
+sister can sell, mail or break it (`Verdicts:InSet`, before every rule;
 `C_EquipmentSet` read in a pcall, else the classic set calls, else no
 sets; read again on `EQUIPMENT_SETS_CHANGED` and each time the window
 opens). Matched by item ID, so a spare copy of a set piece is kept too.
@@ -206,7 +206,7 @@ disenchant to be marked, easy to break, and followed by Butler.
 Tradeskills keeps the marks, account wide (its `Logic/DisenchantBuys.lua`:
 a buy after a search from its Disenchanting tab, or marked by hand), so
 mail and the bank keep them. Butler reads `bought` from Advise
-(`Verdicts:Bought`, step 8b, after the sisters' Keep; an item marked
+(`Verdicts:Bought`, rule `bought`, after the sisters' Keep; an item marked
 bought is never an alt's upgrade, 2026-10-13): Disenchant whatever
 else it would fetch, Mail to the enchanter when this character can't, else
 Look at it. Bought rows head their group, their reason in violet; the
@@ -336,7 +336,7 @@ material the character's own Enchanting still lacks for a guaranteed skill
 point goes under Disenchant. Tradeskills works it out (its Advise's
 `forEnchanting`: `{ recipe, material, materialName, short, yield }`,
 the orange recipes known, cheapest first, less what the character owns in
-bags, bank and mailbox) and `Verdicts:ForEnchanting`, step 8bb after the
+bags, bank and mailbox) and `Verdicts:ForEnchanting`, rule `levelEnch` after the
 sisters' Keep and Bought to disenchant, says Disenchant, "To level
 Enchanting: RECIPE needs MATERIAL", whatever a vendor or the auction house
 pays. Only while this character can break it, only greens. Once the
@@ -441,7 +441,7 @@ part is left out. Tested in `tools/test_craftdetails.lua`.
 
 The owner asked (2026-10-14) for an option, off unless ticked, that on the
 character set as the disenchanter says Disenchant for every green,
-whatever it is worth. `Verdicts:GreensHere`, step 8be after Bought to
+whatever it is worth. `Verdicts:GreensHere`, rule `greensHere` after Bought to
 disenchant and Levelling Enchanting: with "Disenchant greens here" ticked
 (Selling page, DISENCHANTING; `disenchantGreens`, account wide, never
 rename it; `/bbutler greens [on|off]`), a green this character can break
@@ -462,7 +462,7 @@ setting (its Settings, Mail page: "Disenchanter" and "Mail gear up to").
 Advise's `disenchanter` names that character when Tradeskills' own Mail
 page would send the item there (its `QueueMail:GoesToDisenchanter`: green
 up to the quality picked, can be disenchanted, never crafted gear, bind
-on pickup or an upgrade for the character playing). `Verdicts:ForDisenchanter`, step 8c
+on pickup or an upgrade for the character playing). `Verdicts:ForDisenchanter`, rule `disenchanter`
 after the sisters' Keep and Bought to disenchant, puts it under Mail to
 that character, whatever the auction house or a vendor pays; a soulbound
 copy and the character playing never get it. With nobody typed there,
@@ -486,8 +486,8 @@ or better gear that binds when worn, `bindType` 2), kept in
 `bankAltKinds[kind] = false` for each one unticked. With Tradeskills,
 everything on one shopping list goes too (`bankAltList`, its name;
 Tradeskills' `Butler:Lists()`, read once per `Verdicts.version`).
-`bankAltWhen` is where it sits: "first" (Before Everything: whatever step 12
-or 13 says), "vendor" (Before a vendor: only Sell and Look at it) or
+`bankAltWhen` is where it sits: "first" (Before Everything: whatever
+`best` or `look` says), "vendor" (Before a vendor: only Sell and Look at it) or
 "leftovers" (only Look at it). `Verdicts:Decide` asks `BankAlt:Verdict`
 after `Best`, so the player's lists, sets, quest items, the sisters'
 Keep, an alt's queued crafts and every other mail come first; greys
@@ -889,7 +889,7 @@ amount is only for mailing gold, never for spending (the owner,
 2026-10-11), so Ammo and anything else that buys ignore it. A bag that
 doesn't match the weapon, or no ammo bag, gets a row that says so and no
 button; a full bag gets no row. `Ammo:Keeps` keeps the weapon's own ammo
-out of Sell (step 4b). No setting: it shows only where it can help. Not
+out of Sell (rule `noValue`). No setting: it shows only where it can help. Not
 yet seen in game; `/bbutler probe` has an ammo line. Tested in
 `tools/test_ammo.lua`.
 
@@ -1202,7 +1202,7 @@ at `Quests:Announce`). Judging every bag item again asked the four
 sisters about each one and hitched each clam opened with Butler Bags up
 (the owner, 2026-11-25). Tested in `tools/test_questjudge.lua`.
 
-- Every item an open quest collects is Keep (`Verdicts:Decide` step 2,
+- Every item an open quest collects is Keep (rule `quests`,
   `Quests:Reason`: "Westfall Stew needs 5 more", "For Westfall Stew" once
   there are enough for the hand-in), Always sell or not.
 - Jobs leads with "For your quests" (`Quests:Step`, kind `quest`): what is
@@ -1354,7 +1354,7 @@ the same file in Pets, Tradeskills, Butler and Farmer; Equipment's
 `MapPins:Spotlight` is the same look, a fix to one belongs in all): a gold
 ring with the name under it, two waves for `WAVE_FOR` seconds then a
 breathing glow (Effects Subtle a still glow, Off still). It goes when you
-stand within `WayArrow.ARRIVED` of it, or at the next Show the way.
+reach it, or at the next Show the way.
 Tested in `tools/test_classtraining.lua`.
 
 ## The arrow
@@ -1540,7 +1540,7 @@ page, column 1, its own section LEVELING PROFESSIONS under YOUR LISTS;
 yellow craft on Tradeskills' Level Up list still uses stays under Keep,
 "Used to level your %s" with the client's profession name, in every
 profession the character has, Cooking and First Aid too. Rule `levelUp`
-(step 7b) comes right after `queue`, so the player's Always sell, Always
+comes right after `queue`, so the player's Always sell, Always
 mail, Always auction and Always disenchant lists, an alt's queued-craft
 share and this character's own queue all still win. It has its own switch
 on the Order page (`OWN_SWITCH.levelUp`), with the setting's words. Once a
@@ -1573,7 +1573,7 @@ never rename either:
   judged again with `noAlt`, so the extra still sells; Fill Mail sends at
   most `mailCount`.
 - "Mail Recipes to Who Can Learn Them:" (Errands page, MAIL AND BANK;
-  `altRecipes`). Rule `altRecipes` (step 7d): a recipe item goes to the
+  `altRecipes`). Rule `altRecipes`: a recipe item goes to the
   alt Tradeskills names, "%s can learn this" or "%s can learn this at %s
   %d", one copy (a second goes on down the rules).
 
@@ -1587,7 +1587,7 @@ _G.BlackthornesTS.Butler:AltLevelUp(leaveOut)        -- { [itemID] = { to, count
 _G.BlackthornesTS.Butler:RecipeFor(itemID, leaveOut) -- { to, profession, skill, has, now }, or nil
 ```
 
-"Recipes You Can Learn:" (rule `learnRecipes`, step 7e, right after
+"Recipes You Can Learn:" (rule `learnRecipes`, right after
 `altRecipes`; always on, turned off on the Order page like any rule; a
 225 tailor was told to sell a 250 Tailoring recipe, the owner said fix it,
 2026-12-05): a recipe the one playing has the profession for and doesn't
@@ -1661,7 +1661,7 @@ A player asked for anything looted below a value they set to be marked
 junk, and the owner said add it to Butler (2026-10-11). "Sell below" on
 the Errands page (`Widgets.CreateMoneyBox`: gold, silver and copper boxes,
 saved on Enter or leaving a box) and `/bbutler sellbelow 50s` (`off` to
-stop) save `sellBelow`, copper, account wide, nil when off. It is step 11
+stop) save `sellBelow`, copper, account wide, nil when off. It is rule `sellBelow`
 in `Verdicts:Best`: after the player's lists, quest items, no vendor value
 and every sister's Keep, an item whose most (vendor, Tradeskills' auction,
 a usable disenchant) is under the amount goes under Sell, "Worth less than
@@ -2577,8 +2577,7 @@ The owner asked (2026-10-09) for Tradeskills' Settings upgrade in Pets,
 Equipment and Farmer, and Butler copied it. `UI/SettingsPages.lua` is the
 same file in all four (a fix to it belongs in all four): category pages
 along the top (`settingsPage`, the one left on), two columns a page, what a
-setting does as the row's tooltip ("Show descriptions",
-`settingsDescriptions`, off by default, puts it back under the rows), "Find
+setting does as the row's tooltip, "Find
 a setting", and Text size (`textSize` normal/large/larger adds 0/1/2 to
 `Theme.sizes`, a lookup over `Theme.BASE_SIZES`; read once, so it waits for
 /reload). The window fits its fullest page, so no page scrolls. Add a
@@ -2729,7 +2728,7 @@ replacing the last one; chat adds "Saved. /reload to write it."
 It wraps `/bts probe` (Tradeskills, saved under `BlackthornesTSDB.global`),
 `/beq probe` and `/beq arrow check` (Equipment), `/bpet probe` and `/bpet
 arrow check` (Pets), `/farm arrow check` and `/farm gathering check`
-(Farmer, which has no probe), `/bbutler probe` and `/bbutler bankprobe` (Butler; the bank one, 2026-11-26, asks what a Butler Bank window needs and shows one test square of the first bank item, kept again once the player clicks it; see "The bank" in `docs/FOREVER_API_FINDINGS.md`). None has a Settings button (the owner, 2026-10-23: checks and debug are typed only, so players never see them; `RegisterHiddenCommand` keeps them out of help, Tradeskills' short help leaves them out). Never rename `lastProbe`; a new check that players run for
+(Farmer, which has no probe), `/bbutler probe` (Butler). None has a Settings button (the owner, 2026-10-23: checks and debug are typed only, so players never see them; `RegisterHiddenCommand` keeps them out of help, Tradeskills' short help leaves them out). Never rename `lastProbe`; a new check that players run for
 a report goes through `ns.KeepCheck` too, and a fix to it belongs in all
 five.
 
@@ -3500,8 +3499,7 @@ in `UI/Widgets.lua` (the same helper in all five addons): Shift-click
 (`IsModifiedClick("CHATLINK")`) puts the link in the chat box only while one
 is open (`Widgets.ChatBoxOpen`); Ctrl-click (`DRESSUP`) tries gear on. The
 game's `HandleModifiedItemClick` does the work where it is there, else
-`ChatEdit_InsertLink` / `DressUpItemLink`, all in pcall. `Widgets.ItemLink`
-and `Widgets.ItemTooltip(owner, id, link)` go with it. `CreateRowList`
+`ChatEdit_InsertLink` / `DressUpItemLink`, all in pcall. `CreateRowList`
 takes `itemOf(data) -> itemID, link`, checked on a left click before
 `onClick`. Here: the Butler window's item rows, All characters' rows, quest
 buys, ammo and wishlist rows (`UI.ItemOfRow`), and the Bags window's Bank
@@ -3806,7 +3804,7 @@ when the GUID won't read. An empty list is off: no group, no button.
   counts: needs the most level, then cheapest a piece (`VendorIndex`).
 - `Restock:Low()` lists lines short of their number, read once a change
   of the bags, the list or the level. The Butler window shows them as a
-  RESTOCK group right after Ammo (`UI.RestockRows`, row type `restock`):
+  RESTOCK group right after Ammo (row type `restock`):
   "4 Healing Potion" with "You have 1 of 5." away from a vendor, "Buy 14
   Haunch of Meat" with "This vendor sells it." and a Buy 14 button at one
   who sells it. The Butler Bar shows "Restock N" left of Buy (or Sell, or
@@ -3875,7 +3873,8 @@ Squares are `ContainerFrameItemButtonTemplate` on a holder carrying the bag
 `PLAYERBANKSLOTS_CHANGED` and `ITEM_LOCK_CHANGED`, coalesced, only while
 shown. Move to Bank stays on Butler Bags' own Bank heading.
 
-`/bbutler bankprobe` (PRs 370 and 380) showed Forever's bank is in tabs
+A bank probe (PRs 370 and 380, gone since; what it found is under "The
+bank" in `docs/FOREVER_API_FINDINGS.md`) showed Forever's bank is in tabs
 (bag 6 on) and that bag -1 answers with items the game never shows, so
 `Errands.BankBagIDs` leaves -1 out once `Enum.BagIndex.CharacterBankTab_1`
 exists. That also takes them out of Butler Bags' Bank tab, the kept bank
@@ -3943,8 +3942,7 @@ switch made on it when clicked anywhere (`row.flipsSwitch`, `rowSwitch`,
 OnMouseUp; right click does nothing). Rows that pick several things are
 chips (`Widgets.CreateToggleChip`, same calls; `Widgets.PlaceChips`).
 Two to four short choices show side by side in a pick bar:
-`Widgets.CreatePickBar` takes CreateChoice's opts and calls,
-`Widgets.CreatePickDropdown` takes CreateDropdown's; both keep the
+`Widgets.CreatePickDropdown` takes CreateDropdown's calls and keeps the
 drop-down for more choices, headers, a multi pick or words wider than
 `Widgets.PICK_BAR_MAX` (150). A pick bar is as wide as its words and
 ignores SetWidth, so even-width checks skip `isPickBar`. The art is the
@@ -4259,7 +4257,7 @@ and Your Disenchanter skips the character it names.
   nothing. Saved account wide as
   `sentToDisenchant[GUID][itemID] = { count, at, held }` (never rename).
 - On that character, the Your Disenchanter rule says Disenchant first
-  (`Verdicts:SentHere`, reusing the step 12 words "Disenchant, about %s"),
+  (`Verdicts:SentHere`, reusing the best price words "Disenchant, about %s"),
   when it can break the item. Upgrades to wear now still win (Allowed).
 - `Verdicts:SettleSent` runs on each bag change and Groups build: each
   copy fewer than `held` takes one off the count. Notes last 30 days
@@ -4293,7 +4291,7 @@ tooltip's first line, beside the item's name.
   right side (a right side someone else wrote is left alone) and takes its
   word off on OnTooltipCleared, only if the text is still its own.
 - Code in `UI/VerdictTip.lua` (`ShowTop`, `ClearTop`, `TopColor`), called
-  from `BlockLines` and the older `AddLine` path. `UI/TooltipBlock.lua`
+  from `BlockLines`. `UI/TooltipBlock.lua`
   (shared by four addons) is unchanged. Tested in `tools/test_verdicttop.lua`.
 - Mockup: the project's Docs/mockups/butler-verdict-top-tooltip/.
 
@@ -4412,10 +4410,8 @@ helpers, the list helpers and Sync functions that `OnePages.copy` draws
 with (`CharacterPicker` through `SyncLists`), the game's AddOns options
 entry, the slash commands, `WriteShared` and the Join.
 
-- `SettingsUI:Show(pageKey)` opens the one window on Butler's pages. Old
-  page names map through `SettingsUI.OLD_PAGES`: `selling` is Errands,
-  `general` is Panels, `tooltips`, `all` and `about` open All Addons; a
-  new page's own key (`order`, `keep`) opens that page. `Hide`,
+- `SettingsUI:Show(pageKey)` opens the one window on Butler's pages, on
+  the page named (`order`, `keep`) when there is one. `Hide`,
   `IsShown`, `Toggle` and `ShowAllAddons` ask the one window, and
   `Refresh` calls `OneSettings:Refresh()`.
 - Settings is no longer a Butler tab window. The tab strip's Settings tab
@@ -4550,7 +4546,7 @@ that merge in each of the five.
   to the glass values (each with its own alpha, which `Theme.Unpack`
   multiplies into the caller's) and wraps the house pieces (`Titanforged`
   `Dress`, `Reach`, `Opened`, `StartGlint`; `Theme` `PaintPlate`,
-  `PlateSheen`, `SetHalo`, `HeaderGlow`, `Bevel`, `HouseHeader`, `Recess`,
+  `PlateSheen`, `SetHalo`, `Recess`,
   `Fill`; `Widgets` `CreateTabStrip`; later `SharedWindow.AddSwap` and
   `FoldWindow.Add`).
   Each wrapper asks `Glass.On()` as it runs, so with the look off the house
@@ -4800,8 +4796,8 @@ five addons, from the approved glass mockups:
   fill and its gold edge. A small B (the emblem's `Center` art) sits
   before "Settings", level with the name.
 - A pick bar's picked choice has a thin gold line along its foot
-  (`Glass.MarkPicked`, wrapped over `CreatePickDropdown` and
-  `CreatePickBar`). Hidden when greyed out or when nothing is picked.
+  (`Glass.MarkPicked`, wrapped over `CreatePickDropdown`). Hidden when
+  greyed out or when nothing is picked.
 - The gold line under an open tab is as wide as its words plus
   `Glass.TAB_LINE_PAD` each side (`Glass.LineUnder`). A strip's gliding
   line (`Glass.ShortLine`) blends the gap it takes off from the old tab's

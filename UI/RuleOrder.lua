@@ -351,8 +351,6 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
     self.mark = mark
 
     self.rows = {}
-    local words = { L["Always First"], L["Your Order"], L["Last"], L["Set Default"] }
-    for id, rule in pairs(self.RULES) do words[#words + 1] = rule[1] end
     for _, id in ipairs(Verdicts.DEFAULT_ORDER) do
         self.rows[id] = MakeRow(board, id, columnWidth, false)
     end
@@ -372,7 +370,6 @@ function RuleOrderUI:Build(parent, columnWidth, columnGap, showPage)
         lastY + HEADING + #Verdicts.LAST * SLOT)
     board:SetHeight(height)
     board.fixedHeight = height
-    board.words = table.concat(words, " ")
 
     self.undo = {}
     board:SetScript("OnHide", function() ui:LetGo() end)
@@ -613,7 +610,6 @@ ns.RegisterCommand("order", L["open the order Butler asks its rules in (order de
     local word = (rest or ""):lower():match("^%s*(.-)%s*$")
     if word == "default" then
         ns.Verdicts:SetDefault()
-        RuleOrderUI:Refresh()
         if ns.OnePages and ns.OnePages.board then ns.OnePages.board:Refresh() end
         ns.Print(L["Butler asks its rules in the usual order again."])
         return

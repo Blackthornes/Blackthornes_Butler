@@ -1,7 +1,5 @@
 -- Blackthornes Butler -- Logic/Restock.lua
--- The restock list (the top Discord ask; the owner said "build 1-10",
--- 2026-11-26, from the mockup butler-improve-2-restock): tell Butler what
--- this character should always carry, and it says when the bags run low.
+-- The restock list: tell Butler what
 -- At a vendor who sells it, one click buys the rest (BuyMany's plan and
 -- run). Nothing is bought without that click. An empty list is off.
 --
@@ -44,10 +42,7 @@ local CONSUMABLE, FOOD_AND_DRINK = 0, 5
 
 Restock.version = 0
 
-local function Text(value)
-    if type(value) == "string" and value ~= "" then return value end
-    return nil
-end
+local Text = Items.Text
 
 local function Number(value)
     local ok, read = pcall(function() return tonumber(value) end)
@@ -325,12 +320,6 @@ end
 -- At a vendor
 --------------------------------------------------------------------------------
 
-local function IDFromLink(link)
-    if type(link) ~= "string" then return nil end
-    local ok, id = pcall(function() return tonumber(link:match("item:(%d+)")) end)
-    return ok and id or nil
-end
-
 --- Where this vendor sells what a line wants: the item's index, or for a
 --- kind the best food or drink that counts (needs the most level, then
 --- the cheapest). Nil when it doesn't.
@@ -339,7 +328,7 @@ function Restock:VendorIndex(item)
     local level = Level()
     local best, bestNeeds, bestPrice
     for index = 1, count do
-        local itemID = IDFromLink(Items.Call({ "GetMerchantItemLink" }, index))
+        local itemID = Items.IDFromLink(Items.Call({ "GetMerchantItemLink" }, index))
         if itemID and not Restock.IsKind(item) then
             if itemID == item then return index end
         elseif itemID and Restock.Fits(item, itemID, level) then
@@ -433,12 +422,7 @@ end
 -- bought at a vendor.
 --------------------------------------------------------------------------------
 
-local function Tradeskills(method)
-    local global = rawget(_G, "BlackthornesTS")
-    local butler = type(global) == "table" and rawget(global, "Butler")
-    if type(butler) ~= "table" or type(butler[method]) ~= "function" then return nil end
-    return butler
-end
+local Tradeskills = ns.Errands.Tradeskills
 
 --- Who on the account can craft the item, from Tradeskills, checked field
 --- by field: { recipeID, per, makers = { { short, playing } } }, or nil.
@@ -470,8 +454,7 @@ end
 
 --- How many another character can spare: what it carries and banks, less
 --- what it keeps itself. Its "Food for my level" or "Water for my level"
---- line keeps food or drink of that kind too, whatever its level (its own
---- food was counted as spare, 2026-12-07).
+--- line keeps food or drink of that kind too, whatever its level.
 local function Spare(entry, itemID)
     local bags, bank = entry.bags[itemID] or 0, entry.bank[itemID] or 0
     local keep = ns.KeepHere:CountFor(entry.key, itemID) or 0
@@ -482,8 +465,7 @@ local function Spare(entry, itemID)
             keep = math.max(keep, Clean(line.keep))
         end
     end
-    -- What another character already asked it for is not spare either
-    -- (two characters were each offered the same copies, 2026-12-07).
+    -- What another character already asked it for is not spare either.
     local spare = math.max(0, bags + bank - keep - Restock.Promised(entry, itemID))
     return spare, bags, bank
 end
@@ -495,6 +477,7 @@ function Restock:Sources(low)
     local sources = {}
     local itemID = low.item
     if Restock.IsKind(itemID) then return sources end
+    local best
     for _, entry in ipairs(ns.KeepAcross and ns.KeepAcross:Characters() or {}) do
         if entry.isCurrent then
             -- At the bank, what it holds now: Tradeskills reads it a moment
@@ -508,11 +491,7 @@ function Restock:Sources(low)
             end
             local bank = (self.bankNow or entry.bank)[itemID] or 0
             if bank > 0 then sources[#sources + 1] = { bank = bank } end
-        end
-    end
-    local best
-    for _, entry in ipairs(ns.KeepAcross and ns.KeepAcross:Characters() or {}) do
-        if not entry.isCurrent and not entry.linked and not ns.Errands:IsMe(entry.name) then
+        elseif not entry.linked and not ns.Errands:IsMe(entry.name) then
             local spare, bags, bank = Spare(entry, itemID)
             if spare > 0 and (not best or spare > best.count) then
                 best = { alt = entry, count = spare, inBank = bank > bags }
@@ -590,12 +569,9 @@ local function MyBank()
     local version = ns.Verdicts and ns.Verdicts.version
     if bankCache and version ~= nil and version == bankVersion then return bankCache end
     local bank, at = nil, 0
-    local errands = ns.Errands
-    if errands and errands.Holdings then
-        local _, me = errands:Holdings()
-        if type(me) == "table" and type(me.bank) == "table" then
-            bank, at = me.bank, tonumber(me.bankAt) or 0
-        end
+    local _, me = ns.Errands:Holdings()
+    if type(me) == "table" and type(me.bank) == "table" then
+        bank, at = me.bank, tonumber(me.bankAt) or 0
     end
     local own, ownAt
     if ns.BagView and ns.BagView.OwnBankCopy then own, ownAt = ns.BagView:OwnBankCopy() end
@@ -666,8 +642,7 @@ end
 --- What other characters asked the one playing to mail: { ask, to (the
 --- name the mail goes to), count (what it can give of the ask) }. The
 --- asks share what it holds past its own keep (Restock.Giveable), oldest
---- first; an ask with nothing left to give waits, with no row and no mail
---- (two asks took a giver below its keep, 2026-12-07).
+--- first; an ask with nothing left to give waits, with no row and no mail.
 function Restock:AsksHere()
     local list = {}
     -- No asks, nothing to read everyone's counts for.
@@ -693,8 +668,7 @@ end
 
 --- Asks mailed to `to` go once what was attached covered them. `ids` is
 --- what the mail carried ({ [itemID] = count or true }), nil to trust it.
---- A mail that carried fewer than asked leaves the ask for the rest (the
---- bags held 5 of 20 and the whole ask was dropped, 2026-12-07).
+--- A mail that carried fewer than asked leaves the ask for the rest.
 function Restock:Mailed(to, ids)
     local asks = Asks()
     local changed = false
@@ -766,7 +740,6 @@ end
 
 --- Queue enough crafts for a low line in Tradeskills.
 function Restock:QueueCraft(low, makers)
-    if not (makers and low) then return false end
     local crafts = math.ceil(low.need / makers.per)
     local done = ns.Sisters:QueueCraft(makers.recipeID, crafts)
     if done then
@@ -831,9 +804,7 @@ function Restock.RowName(row)
             or Restock.Label(low.item)
         return L.Format("Buy %d %s", plan.count, name)
     end
-    local name = Restock.Label(low.item)
-    if not Restock.IsKind(low.item) then name = Items:ColorName(name, low.item) or name end
-    return L.Format("%d %s", low.need, name)
+    return L.Format("%d %s", low.need, ItemName(low.item))
 end
 
 --- The name of the character an ask went to, as it is called now.

@@ -2,96 +2,20 @@
 -- One verdict for every item in the bags, and the reason for it.
 --
 -- The first rule that applies wins, and keeping always beats selling.
--- This is the usual order (Verdicts.DEFAULT_ORDER, the steps in
--- Verdicts.STEPS). Since 2026-10-17 the player can move the rules between
--- sets (always first; quests moved too since 2026-12-05) and the best price and Look at it
--- (always last) on Settings' Order page, and turn them off, saved account
--- wide as ruleOrder (a list of rule ids, nil for the usual order) and
--- rulesOff ([id] = true); never rename either. Whatever the order, an
--- upgrade to wear now is never sold, auctioned, broken or mailed but by
--- the player's own lists, nothing bound is mailed and nothing is mailed
--- to the character playing (Allowed).
+-- The usual order is Verdicts.DEFAULT_ORDER, and each rule says what it does
+-- in Verdicts.STEPS. The player can move the rules between sets (always
+-- first; quests moved too) and the best price and Look at it (always last)
+-- on Settings' Order page, and turn them off, saved account wide as
+-- ruleOrder (a list of rule ids, nil for the usual order) and rulesOff
+-- ([id] = true); never rename either. Whatever the order, an upgrade to
+-- wear now is never sold, auctioned, broken or mailed but by the player's
+-- own lists, nothing bound is mailed and nothing is mailed to the character
+-- playing (Allowed).
 --
---   0. In one of the player's equipment sets       Keep
---   0b. Kept on this character: the player keeps a number of it here
---      (Logic/KeepHere.lua); stacks past that number go on down the
---      rules                                        Keep
---   1. On the player's Always keep list            Keep
---      ... or Always bank list                     Bank
---      ... or learned: bought back after Butler sold it   Keep
---   1b. On one of the player's Tradeskills lists with Mail To set here
---      (Logic/ListRules.lua), less what is kept    Mail
---   2. A quest item, or one that starts one        Keep
---      ... or one an open quest collects           Keep
---   3. A vendor won't buy it                       Keep
---   4. On the player's Always sell list            Sell, unless Equipment
---      says it is an upgrade to wear now          Look at it
---   4a. On the player's Always disenchant list     Disenchant, or Mail to
---                                                  the enchanter
---   4b. Ammo for the hunter's bow or gun           Keep
---   5. Equipment: an upgrade now or later, a tool  Keep
---   6. Farmer: a goal of this character needs it   Keep
---   7. Tradeskills: the craft queue needs it here  Keep
---      ... or an alt needs it for theirs           Mail
---   7b. Tradeskills: an orange or yellow craft on its
---      Level Up list uses it, with "Keep Level Up
---      Materials:" ticked (keepLevelUp)            Keep
---   7c. Tradeskills: another character's Road to 300
---      still needs it, less what that one has,
---      with "Send Level Up Materials to Alts:"
---      ticked (altLevelUp); past what it needs a
---      stack goes on down the rules                Mail
---   7d. A recipe item nobody on the account knows,
---      for the character who has the profession,
---      with "Mail Recipes to Who Can Learn Them:"
---      ticked (altRecipes)                         Mail
---   7e. A recipe item one of the player's characters
---      on this realm and side has the profession for
---      and doesn't know, even when their skill is
---      still too low (learnRecipes)                Keep
---   8. Pets: the pet eats it                       Keep
---   8b. Tradeskills: bought on the auction house
---      to disenchant                              Disenchant, or Mail to
---                                                  the enchanter
---   8bb. Tradeskills: a green, not crafted, that
---      gives a material this character's
---      Enchanting still lacks for a sure point,
---      even when it sells for more                 Disenchant
---   8be. "Disenchant greens here" ticked, and this
---      character is the disenchanter (Tradeskills'
---      Mail page): a green it can break, not
---      crafted, whatever it would sell for         Disenchant
---   8c. Tradeskills: gear its Mail page sends to
---      the disenchanter typed in its Settings,
---      when breaking it pays as much as selling   Mail to the disenchanter
---      ... on the character a mail Butler filled
---      sent it to, to be broken there             Disenchant
---   8d. Learned: the player mails it to one of
---      their characters by hand                    Mail
---   9. Its price has not loaded yet                Look at it
---   9b. Learned: the player sells it by hand       Sell
---  10. Grey (worth vendor only)                    Sell
---  10b. "Sell Common Gear Drops:" on: common (white) gear this character
---      looted (Logic/Drops.lua) that Equipment judged and has no use for,
---      unless the auction house pays at least 1 gold more than a
---      vendor                                      Sell
---  11. Worth less than the player's Sell below amount (vendor, auction
---      and disenchant, whichever is most)          Sell
---  12. The best of vendor, auction (marked down when it sells slowly)
---      and disenchant                              Sell, Auction,
---                                                  Disenchant or Mail
---      ... Auction, but today's cheapest listing
---      is well under its usual price               Wait for a better price
---  13. Anything else                               Look at it
---  14. The bank alt, when the player picked one and ticked the item's kind
---      or listed it (Logic/BankAlt.lua): what step 12 or 13 said becomes
---      Mail to the bank alt, all of it, or only Sell and Look at it, or
---      only Look at it, as the player picked.  Mail
---
--- Steps 5 to 8, 11 and 12 ask the other four addons (Logic/Sisters.lua); a
--- sister that is not loaded is skipped. "Look at it" is never sold for the
--- player, and neither is soulbound green or better gear: it can only be
--- disenchanted or looked at.
+-- The other four addons are asked through Logic/Sisters.lua; a sister that
+-- is not loaded is skipped. "Look at it" is never sold for the player, and
+-- neither is soulbound green or better gear: it can only be disenchanted or
+-- looked at.
 --
 -- The Always keep, Always sell and Always bank lists are the player's own
 -- choices, per character, by item ID: BlackthornesButlerCharDB.marks.alwaysKeep,
@@ -276,12 +200,7 @@ end
 --- rules and Tradeskills' marks are left alone.
 function Verdicts:ResetItem(itemID)
     if not itemID then return false end
-    List("alwaysKeep")[itemID] = nil
-    List("alwaysSell")[itemID] = nil
-    List("alwaysAuction")[itemID] = nil
-    List("alwaysBank")[itemID] = nil
-    List("alwaysDisenchant")[itemID] = nil
-    List("alwaysMail")[itemID] = nil
+    for _, name in ipairs(Verdicts.MARK_LISTS) do List(name)[itemID] = nil end
     if ns.Learning then ns.Learning:Forget(itemID) end
     if ns.KeepHere and (ns.KeepHere:Count(itemID) or 0) > 0 then pcall(ns.KeepHere.Set, ns.KeepHere, itemID, 0) end
     if ns.KeepAcross and (ns.KeepAcross:Count(itemID) or 0) > 0 then pcall(ns.KeepAcross.Set, ns.KeepAcross, itemID, 0) end
@@ -656,14 +575,11 @@ end
 --- pickup (1) or as a quest item (4). nil until the client has loaded it,
 --- and the quest rule keeps it until then.
 function Verdicts.QuestItemTrades(itemID)
-    if not Items or not itemID then return nil end
-    local ok, results = pcall(function()
-        return { Items.Call({ "C_Item.GetItemInfo", "GetItemInfo" }, itemID) }
-    end)
-    if not ok or type(results) ~= "table" then return nil end
+    if not itemID then return nil end
+    local results = { Items.Call({ "C_Item.GetItemInfo", "GetItemInfo" }, itemID) }
     local bind = tonumber(results[14])
     if not results[1] or bind == nil then
-        if Items.RequestLoad then Items:RequestLoad(itemID) end
+        Items:RequestLoad(itemID)
         return nil
     end
     return bind ~= 1 and bind ~= 4
@@ -1300,12 +1216,7 @@ local setItems
 --- Call a client function by dotted name inside a pcall: its results, or
 --- nothing when it is missing or raises.
 local function Client(path, ...)
-    local fn = _G
-    for part in path:gmatch("[^%.]+") do
-        fn = type(fn) == "table" and fn[part] or nil
-    end
-    if type(fn) ~= "function" then return nil end
-    return ns.Items.Answers(pcall(fn, ...))
+    return Items.Call({ path }, ...)
 end
 
 --- Every item in the player's equipment sets, by ID: the retail calls
@@ -1362,7 +1273,6 @@ local copyPlaces, copyPlacesVersion
 
 local function SetCopyPlaces(itemID)
     local Bags = ns.Bags
-    if not Bags then return {} end
     if Bags.stale or Bags.scanning or copyPlacesVersion ~= Bags.version or not copyPlaces then
         copyPlaces = {}
         for _, bag in ipairs(Bags.BagIDs()) do
@@ -1503,11 +1413,6 @@ function Verdicts:AltCraftShare(entry)
     return { to = mailTo, count = count }
 end
 
---- The short name of the character playing, as Tradeskills gives it (the
---- way Always mail and mail rows name characters), read once per
---- Verdicts.version (its last name can arrive after login). nil without
---- Tradeskills. Nothing is ever mailed to it.
-local playing, playingVersion
 --- Is this name the character playing? Errands:IsMe, the one test: never
 --- a mail, an upgrade or a learned habit to it. No name is not.
 function Verdicts:IsMe(name)
@@ -1522,32 +1427,6 @@ function Verdicts:Elsewhere(name)
     if type(name) ~= "string" or name == "" then return false end
     local errands = ns.Errands
     return errands ~= nil and errands.Elsewhere ~= nil and errands:Elsewhere(name) == true
-end
-
-function Verdicts:Playing()
-    if playingVersion ~= self.version then
-        playingVersion = self.version
-        playing = ns.Errands and ns.Errands.PlayingName and ns.Errands:PlayingName() or nil
-    end
-    return playing
-end
-
---- Steps 5 to 8: a sister says to keep the item (or mail it to the alt who
---- needs it). Returns verdict, reason, what one is worth and, for Mail,
---- { to, count }; or nil. `entry` (the bag slot) says whether it is
---- soulbound, which can't be mailed.
-function Verdicts:Kept(said, entry, noAlt)
-    local verdict, reason, worth, extra = self:KeptUpgrade(said, entry and entry.itemID)
-    if verdict then return verdict, reason, worth, extra end
-    verdict, reason, worth, extra = self:KeptAltCraft(said, entry)
-    if verdict then return verdict, reason, worth, extra end
-    verdict, reason, worth, extra = self:KeptGoal(said)
-    if verdict then return verdict, reason, worth, extra end
-    verdict, reason, worth, extra = self:KeptQueue(said, entry)
-    if verdict then return verdict, reason, worth, extra end
-    verdict, reason, worth, extra = self:KeptAltUpgrade(said, entry, noAlt)
-    if verdict then return verdict, reason, worth, extra end
-    return self:KeptPetFood(said)
 end
 
 --- Equipment: an upgrade now or later, or a tool. Only as many copies as
@@ -1632,7 +1511,7 @@ end
 --- less any already mailed to them, and Groups judges the rest as if no
 --- alt wanted them (a pair too many went in the mail, 2026-10-11).
 --- Bought to disenchant (Tradeskills' mark) is for breaking, never an
---- alt's upgrade (a player was told to mail one, 2026-10-13): step 8b.
+--- alt's upgrade (a player was told to mail one, 2026-10-13).
 --- Off unless the player ticks "Mail upgrades to your characters" (the
 --- owner, 2026-10-13): Verdicts:AltUpgradesOn.
 --- An alt still too many levels short of it ("Mail Upgrades Within:",
@@ -2127,10 +2006,6 @@ local function SentNotes(make)
     return all
 end
 
-local function PlayerGUID()
-    return ns.KeepHere and ns.KeepHere.PlayerGUID and ns.KeepHere.PlayerGUID() or nil
-end
-
 local function Fresh(note)
     return type(note) == "table" and (tonumber(note.count) or 0) > 0
         and type(note.at) == "number" and (time() - note.at) < Verdicts.MAILED_KEEP
@@ -2160,7 +2035,7 @@ end
 --- The character playing's notes, or nil when the client won't say who
 --- that is.
 local function MyNotes()
-    local guid = PlayerGUID()
+    local guid = ns.KeepHere.PlayerGUID()
     local all = guid and SentNotes()
     return all and type(all[guid]) == "table" and all[guid] or nil
 end
@@ -2212,7 +2087,7 @@ function Verdicts:SentHere(entry, said)
         or L["Disenchant"], value
 end
 
---- Step 8b: bought on the auction house to disenchant (Tradeskills' mark,
+--- Bought on the auction house to disenchant (Tradeskills' mark,
 --- a player's purchase after a search from its Disenchanting tab, or marked
 --- by hand). Disenchant it whatever else it would fetch; mail it to the
 --- enchanter when this character can't. Returns verdict, reason, worth and
@@ -2240,7 +2115,7 @@ function Verdicts:Bought(entry, said)
     return "look", L["Bought to disenchant, but none of your characters can yet"], value, { bought = bought }
 end
 
---- Step 8bb: level Enchanting with your own greens (the owner asked
+--- Level Enchanting with your own greens (the owner asked
 --- 2026-10-13). Tradeskills' `forEnchanting` names a green this character
 --- can break, not crafted, whose likely material its Enchanting still lacks
 --- for the crafts that give a point every time, after what it owns. Then
@@ -2269,7 +2144,7 @@ function Verdicts:ForEnchanting(entry, said)
         { enchanting = material, short = short, yield = Number(wanted, "yield") or 1 }
 end
 
---- Step 8be: "Disenchant greens here" (the owner asked 2026-10-14). On the
+--- "Disenchant greens here" (the owner asked 2026-10-14). On the
 --- character Tradeskills' Mail page names as the disenchanter (its
 --- `youDisenchant`), every green it can break goes under Disenchant,
 --- unless a vendor or the auction house pays more (STEPS.greensHere asks
@@ -2347,7 +2222,7 @@ function Verdicts:SetAlwaysDisenchant(on)
     self:Changed(true)
 end
 
---- Step 8c: Tradeskills' disenchanter (the owner asked 2026-10-11: Butler
+--- Tradeskills' disenchanter (the owner asked 2026-10-11: Butler
 --- follows that setting). Gear its Mail page would send there (green up
 --- to the quality picked, can be disenchanted, never crafted, bind on
 --- pickup or an upgrade for this character) is mailed there, whatever else it would
@@ -2433,7 +2308,7 @@ function Verdicts.ParseMoney(text)
     return total
 end
 
---- Step 11: worth less than the player's Sell below amount, judged on the
+--- Worth less than the player's Sell below amount, judged on the
 --- most it could fetch (vendor, auction after the cut, a disenchant this
 --- character or an enchanter can do). Only once Tradeskills has priced it,
 --- and never soulbound green or better, which always gets a second look.
@@ -2455,7 +2330,7 @@ function Verdicts:BelowAmount(entry, unit, said)
     end
 end
 
---- Step 12: the best of what a vendor pays, the auction house (after the
+--- The best of what a vendor pays, the auction house (after the
 --- cut) and disenchanting. Returns verdict, reason and one's worth.
 --- Sell below is asked first unless `noBelow` (the Order page puts it
 --- where the player wants it).
@@ -2959,6 +2834,12 @@ end
 -- Commands
 --------------------------------------------------------------------------------
 
+local function ItemName(itemID)
+    local itemName, link = Items.Call({ "C_Item.GetItemInfo", "GetItemInfo" }, itemID)
+    if not itemName then Items:RequestLoad(itemID) end
+    return link or itemName or L.Format("item %s", tostring(itemID))
+end
+
 local function PrintList(name, title)
     local ids = {}
     for itemID in pairs(List(name)) do ids[#ids + 1] = itemID end
@@ -2969,10 +2850,8 @@ local function PrintList(name, title)
     end
     local names = {}
     for _, itemID in ipairs(ids) do
-        local itemName, link = Items.Call({ "C_Item.GetItemInfo", "GetItemInfo" }, itemID)
-        if not itemName then Items:RequestLoad(itemID) end
         local to = List(name)[itemID]
-        local shown = link or itemName or L.Format("item %s", tostring(itemID))
+        local shown = ItemName(itemID)
         names[#names + 1] = type(to) == "string" and L.Format("%s to %s", shown, to) or shown
     end
     ns.PrintRaw(("  |c%s%s|r %s"):format(ns.COLORS.muted, L.Format("%s (%d):", title, #ids), table.concat(names, ", ")))
@@ -2990,17 +2869,15 @@ ns.RegisterCommand("lists", L["show your Always keep, Always sell, Always bank a
     if ns.Learning then ns.Learning:PrintLearned() end
 end)
 
-local function ItemName(itemID)
-    local itemName, link = Items.Call({ "C_Item.GetItemInfo", "GetItemInfo" }, itemID)
-    if not itemName then Items:RequestLoad(itemID) end
-    return link or itemName or L.Format("item %d", itemID)
+--- "on" or "off" as typed after a command, else the other way from `now`.
+local function OnOff(arg, now)
+    arg = (arg or ""):lower():match("^%s*(.-)%s*$")
+    if arg == "on" then return true elseif arg == "off" then return false end
+    return not now
 end
 
 ns.RegisterCommand("greens", L["turn disenchanting every green on your disenchanter on or off"], function(arg)
-    arg = (arg or ""):lower():match("^%s*(.-)%s*$")
-    local on
-    if arg == "on" then on = true elseif arg == "off" then on = false
-    else on = not Verdicts:DisenchantGreensOn() end
+    local on = OnOff(arg, Verdicts:DisenchantGreensOn())
     Verdicts:SetDisenchantGreens(on)
     ns.Print(on and L["On your disenchanter, Butler says to disenchant every green it can break."]
         or L["On your disenchanter, Butler goes back to judging greens by what they're worth."])
@@ -3008,19 +2885,13 @@ end)
 
 -- Craft When It Pays More: typed only, so it stays out of the help line.
 ns.commands.craft = { fn = function(arg)
-    arg = (arg or ""):lower():match("^%s*(.-)%s*$")
-    local on
-    if arg == "on" then on = true elseif arg == "off" then on = false
-    else on = not Verdicts:CraftPaysOn() end
+    local on = OnOff(arg, Verdicts:CraftPaysOn())
     Verdicts:SetCraftPays(on)
     ns.Print(L["Craft When It Pays More:"] .. " " .. (on and L["On"] or L["Off"]))
 end }
 
 ns.RegisterCommand("levelup", L["keep materials for leveling your professions (levelup on|off)"], function(arg)
-    arg = (arg or ""):lower():match("^%s*(.-)%s*$")
-    local on
-    if arg == "on" then on = true elseif arg == "off" then on = false
-    else on = not Verdicts:KeepLevelUpOn() end
+    local on = OnOff(arg, Verdicts:KeepLevelUpOn())
     Verdicts:SetKeepLevelUp(on)
     ns.Print(on and L["Butler keeps your Level Up materials now."]
         or L["Butler stopped keeping your Level Up materials."])

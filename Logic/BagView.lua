@@ -84,13 +84,6 @@ function BagView.TypeWord(key)
     return BagView.TYPE_WORDS[key]
 end
 
---- A heading's words: capitals, or as written in the glass look.
-function BagView.HeadWords(text)
-    text = text or ""
-    if Glass() then return text end
-    return text:upper()
-end
-
 -- Moves whenever what the window shows could change.
 BagView.version = 0
 
@@ -284,18 +277,15 @@ end
 -- its glow either way. Nothing is saved.
 --------------------------------------------------------------------------------
 
-BagView.seen = nil
 BagView.looked = {}
 
 --- The game's own flag for a slot: true or false, or nil without the call.
 function BagView.GameSaysNew(bag, slot)
     local api = _G.C_NewItems
     if type(api) ~= "table" or type(api.IsNewItem) ~= "function" then return nil end
-    local ok, new = pcall(api.IsNewItem, bag, slot)
+    local ok, new = pcall(function() return api.IsNewItem(bag, slot) and true or false end)
     if not ok then return nil end
-    local okBool, value = pcall(function() return new and true or false end)
-    if not okBool then return nil end
-    return value
+    return new
 end
 
 local function LookKey(entry)
@@ -410,28 +400,33 @@ function BagView.SpecialBags()
     return special
 end
 
+--- `places` in a list of those in bags that take anything, and a section
+--- each (its key `prefix` and the bag) for the bags that take only some.
+local function SplitSpecial(places, prefix)
+    local special = BagView.SpecialBags()
+    local general, extra, byBag = {}, {}, {}
+    for _, place in ipairs(places) do
+        local list = general
+        if special[place.bag] then
+            local section = byBag[place.bag]
+            if not section then
+                section = { key = prefix .. place.bag, places = {} }
+                byBag[place.bag] = section
+                extra[#extra + 1] = section
+            end
+            list = section.places
+        end
+        list[#list + 1] = place
+    end
+    return general, extra
+end
+
 --- One Grid: the bags that take anything as one grid, then each bag that
 --- takes only some things on rows of its own, so what the game's Sort puts
 --- there (a pick in a mining bag) never looks dropped in the middle.
 function BagView.GridSections()
-    local special = BagView.SpecialBags()
-    local sections = { { key = "grid", places = {} } }
-    local byBag = {}
-    for _, place in ipairs(BagView.AllSlots()) do
-        if special[place.bag] then
-            local section = byBag[place.bag]
-            if not section then
-                section = { key = "grid:" .. place.bag, places = {} }
-                byBag[place.bag] = section
-                sections[#sections + 1] = section
-            end
-            section.places[#section.places + 1] = place
-        else
-            local places = sections[1].places
-            places[#places + 1] = place
-        end
-    end
-    if #sections[1].places == 0 then table.remove(sections, 1) end
+    local general, sections = SplitSpecial(BagView.AllSlots(), "grid:")
+    if #general > 0 then table.insert(sections, 1, { key = "grid", places = general }) end
     return sections
 end
 
@@ -466,7 +461,7 @@ function BagView.BagSections()
         if not section then
             local name, icon, invSlot = BagView.BagInfo(place.bag)
             section = {
-                key = "bag:" .. place.bag, bag = place.bag, label = BagView.HeadWords(name),
+                key = "bag:" .. place.bag, bag = place.bag, label = ns.ButlerGlass.HeadWords(name),
                 icon = icon, invSlot = invSlot, places = {}, free = 0,
             }
             byBag[place.bag] = section
@@ -526,7 +521,7 @@ function BagView:Sections(groupBy)
         if #places > 0 then
             sections[#sections + 1] = {
                 key = group.verdict, verdict = group.verdict,
-                label = BagView.HeadWords(group.label), places = places,
+                label = ns.ButlerGlass.HeadWords(group.label), places = places,
                 worth = (group.worth or 0) > 0 and group.worth or nil,
             }
         end
@@ -541,23 +536,11 @@ end
 --- only some things keeps its empty slots on rows of its own under it, as
 --- One Grid lays them out, with no heading or count.
 function BagView:WithEmpty(sections)
-    local special = self.SpecialBags()
-    local general, extra, byBag = {}, {}, {}
+    local empty = {}
     for _, place in ipairs(self.AllSlots()) do
-        if not place.entry then
-            if special[place.bag] then
-                local section = byBag[place.bag]
-                if not section then
-                    section = { key = "empty:" .. place.bag, places = {} }
-                    byBag[place.bag] = section
-                    extra[#extra + 1] = section
-                end
-                section.places[#section.places + 1] = place
-            else
-                general[#general + 1] = place
-            end
-        end
+        if not place.entry then empty[#empty + 1] = place end
     end
+    local general, extra = SplitSpecial(empty, "empty:")
     if #general > 0 or #extra > 0 then
         sections[#sections + 1] = { key = "empty", label = L["Empty Slots"], places = general }
     end

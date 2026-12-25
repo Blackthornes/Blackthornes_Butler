@@ -56,13 +56,6 @@ local function Text(value)
     return value ~= "" and value or nil
 end
 
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, fighting = pcall(fn)
-    return ok and fighting and true or false
-end
-
 --------------------------------------------------------------------------------
 -- What is set already
 --------------------------------------------------------------------------------
@@ -104,7 +97,7 @@ end
 function QuickSetup:Wanted()
     local db = ns.db
     if type(db) ~= "table" or db.quickSetupShown then return false end
-    if InCombat() then return false end
+    if ns.InCombat() then return false end
     return not self:AnySet()
 end
 
@@ -138,7 +131,6 @@ local function Column(parent, index, heading, hover)
     hit:SetSize(math.min(width, Theme.TextWidth("normal", heading) + 4), 18)
     hit:EnableMouse(true)
     if ns.SettingsUI and ns.SettingsUI.Hover then ns.SettingsUI.Hover(hit, hover) end
-    column.headingHit = hit
     column.hover = hover
 
     column.line = Theme.CreateLabel(column, "small", "muted")
@@ -147,8 +139,6 @@ local function Column(parent, index, heading, hover)
     column.line:SetWordWrap(true)
     column.line:SetJustifyV("TOP")
     column.line:SetText("")
-
-    column.inner = width
     return column
 end
 
@@ -202,17 +192,13 @@ function QuickSetup:Build()
     frame:EnableMouse(true)
     frame:Hide()
     Theme.Fill(frame, "window")
-    if ns.Titanforged then
-        local opts = {
-            title = L["Set Up Butler"],
-            portrait = true,
-            close = function() QuickSetup:Later() end,
-        }
-        if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts) end
-        self.trim = ns.Titanforged:Dress(frame, opts)
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    local opts = {
+        title = L["Set Up Butler"],
+        portrait = true,
+        close = function() QuickSetup:Later() end,
+    }
+    if ns.ButlerTabs then ns.ButlerTabs.DressOptions(opts) end
+    self.trim = ns.Titanforged:Dress(frame, opts)
     -- Escape closes it as the game's own windows close.
     local special = rawget(_G, "UISpecialFrames")
     if type(special) == "table" then special[#special + 1] = "BlackthornesButlerQuickSetup" end
@@ -230,7 +216,6 @@ function QuickSetup:Build()
         rule:SetPoint("TOPRIGHT", -PAD, -(TOP + 1))
         rule:SetHeight(1)
         Theme.SetGradientAlpha(rule, "HORIZONTAL", "accent", 0.6, 0.05)
-        self.rule = rule
     end
     self.intro = intro
 
@@ -263,12 +248,10 @@ function QuickSetup:Build()
     local confirm = Widgets.CreateButton(frame, L["Confirm"], function() QuickSetup:Confirm() end,
         { width = width, height = 24, primary = true })
     confirm:SetPoint("BOTTOMRIGHT", -PAD, PAD - 4)
-    self.confirmButton = confirm
     local later = Widgets.CreateButton(frame, L["Later"], function() QuickSetup:Later() end,
         { width = width, height = 24 })
     later:SetPoint("RIGHT", confirm, "LEFT", -8, 0)
     if ns.SettingsUI and ns.SettingsUI.Hover then ns.SettingsUI.Hover(later, L["Change them any time in Settings."]) end
-    self.laterHover = L["Change them any time in Settings."]
     self.laterButton = later
 
     frame:SetHeight(TOP + IntroRoom() + columnHeight + 24 + PAD + 14)
@@ -320,7 +303,6 @@ end
 
 --- Later: shut for good, nothing written.
 function QuickSetup:Later()
-    if ns.db then ns.db.quickSetupShown = true end
     self:Hide()
 end
 
@@ -337,8 +319,6 @@ end
 function QuickSetup:Confirm()
     local db = ns.db
     if not (db and self.frame) then return self:Hide() end
-    db.quickSetupShown = true
-
     local bankAlt = Picked(self.bankAlt)
     if bankAlt and ns.BankAlt then ns.BankAlt:SetName(bankAlt) end
 

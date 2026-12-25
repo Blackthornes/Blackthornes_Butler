@@ -34,8 +34,6 @@ QuickMarks.ICON = 18
 QuickMarks.PAD = 4
 QuickMarks.CHECK = 0.1
 
-QuickMarks.BAR_BINDING = "BLACKTHORNESBUTLER_QUICKBAR"
-
 -- The marks, in the bar's order: id, the mark it wears (UI/Marks.lua), its
 -- name. Keep For Now has a line under its name.
 QuickMarks.MARKS = {
@@ -51,17 +49,10 @@ QuickMarks.MARKS = {
 local BY_ID = {}
 for _, mark in ipairs(QuickMarks.MARKS) do BY_ID[mark.id] = mark end
 
-_G.BINDING_HEADER_BLACKTHORNESBUTLER = L["Blackthornes Butler"]
-_G.BINDING_CATEGORY_BLACKTHORNESBUTLER = _G.BINDING_HEADER_BLACKTHORNESBUTLER
 _G.BINDING_NAME_BLACKTHORNESBUTLER_MARKSELL = L["Mark to Sell"]
 _G.BINDING_NAME_BLACKTHORNESBUTLER_MARKKEEP = L["Mark to Keep"]
 _G.BINDING_NAME_BLACKTHORNESBUTLER_KEEPNOW = L["Keep For Now"]
 _G.BINDING_NAME_BLACKTHORNESBUTLER_QUICKBAR = L["Quick Marks Bar"]
-
-local function InFight()
-    local fn = rawget(_G, "InCombatLockdown")
-    return type(fn) == "function" and fn() and true or false
-end
 
 local function MouseOver(frame)
     if type(frame) ~= "table" or type(frame.IsMouseOver) ~= "function" then return false end
@@ -140,7 +131,7 @@ end
 --- off when the item has it already (a click on the bar); a key only ever
 --- sets it. Returns true when something changed. Never in a fight.
 function QuickMarks:Pick(entry, id, toggle)
-    if InFight() or type(entry) ~= "table" or not entry.itemID then return false end
+    if ns.InCombat() or type(entry) ~= "table" or not entry.itemID then return false end
     if not BY_ID[id] or not Fits(entry, id) then return false end
     local Verdicts = ns.Verdicts
     local has = QuickMarks.Has(entry, id)
@@ -155,10 +146,8 @@ function QuickMarks:Pick(entry, id, toggle)
     end
     if id == "mail" then
         -- Mail needs a character: the menu's own page asks who.
-        if ns.UI and ns.UI.ShowMailMenuFor then
             local name = ns.Items and ns.Items.NameFromLink and ns.Items.NameFromLink(entry.link)
             ns.UI:ShowMailMenuFor({ itemID = entry.itemID, name = name or tostring(entry.itemID) })
-        end
         return false
     end
     Verdicts:SetChoice(entry.itemID, id)
@@ -172,7 +161,7 @@ end
 --- Mark to Sell, Mark to Keep and Keep For Now: the item under the mouse.
 --- A short line in chat says what was set.
 function QuickMarks:Key(id)
-    if InFight() then return false end
+    if ns.InCombat() then return false end
     local entry = self:Hovered()
     if not entry then return false end
     if not self:Pick(entry, id, false) then return false end
@@ -192,19 +181,10 @@ end
 -- The bar
 --------------------------------------------------------------------------------
 
-local function Color(key, alpha)
-    local theme = ns.Theme
-    if theme and theme.Unpack then
-        local ok, r, g, b, a = pcall(theme.Unpack, key, alpha)
-        if ok and r then return r, g, b, a or alpha or 1 end
-    end
-    return 0.8, 0.65, 0.3, alpha or 1
-end
-
 local function PaintSlot(slot, hover)
     local active = slot.active
     local key = active and "glassActive" or (hover and "glassHover") or (slot.index % 2 == 1 and "glass" or "glassAlt")
-    slot.fill:SetColorTexture(Color(key))
+    slot.fill:SetColorTexture(ns.Theme.Unpack(key))
     slot.edge:SetShown((hover or active) and true or false)
 end
 
@@ -230,7 +210,7 @@ local function MakeSlot(bar, index)
         local mark = self.mark
         if not mark or not GameTooltip then return end
         GameTooltip:SetOwner(QuickMarks.bar, "ANCHOR_TOP")
-        GameTooltip:SetText(mark.label, Color("accentHi"))
+        GameTooltip:SetText(mark.label, ns.Theme.Unpack("accentHi"))
         if mark.note then GameTooltip:AddLine(mark.note, 1, 1, 1, true) end
         GameTooltip:Show()
     end)
@@ -252,10 +232,8 @@ function QuickMarks:BuildBar()
     bar:SetClampedToScreen(true)
     bar:EnableMouse(true)
     -- A thin gold rim round dark glass, the house menu.
-    if ns.Theme then
         ns.Theme.Fill(bar, "well")
         ns.Theme.Border(bar, "accent")
-    end
     bar.slots = {}
     bar.entry, bar.owner = false, false
     bar.wait = 0
@@ -272,7 +250,7 @@ end
 
 --- Show the bar over the item under the mouse. Never in a fight.
 function QuickMarks:ShowBar()
-    if InFight() then return false end
+    if ns.InCombat() then return false end
     local entry, owner = self:Hovered()
     if not entry then return false end
     local marks = QuickMarks.Fits(entry)
@@ -347,7 +325,7 @@ end
 function QuickMarks:Check()
     local bar = self.bar
     if not bar or not bar:IsShown() then return end
-    if InFight() or not (MouseOver(bar.owner) or MouseOver(bar)) then
+    if ns.InCombat() or not (MouseOver(bar.owner) or MouseOver(bar)) then
         self:HideBar()
     end
 end

@@ -45,7 +45,6 @@ Quests.auctionOpen = false
 
 -- { [itemID] = { itemID, need, want, have, quests = { title, ... }, trade } }
 Quests.byItem = {}
-Quests.signature = ""
 
 function Quests:IsOn()
     return not (ns.db and ns.db.questItems == false)
@@ -111,48 +110,19 @@ local function ObjectivesByID(questID)
     return found
 end
 
---- One quest's item objectives, Classic's way, by log index.
-local function ObjectivesByIndex(index)
-    local count = Number(Items.Call({ "GetNumQuestLeaderBoards" }, index)) or 0
-    local found = {}
-    for objective = 1, count do
-        local text, kind, done = Items.Call({ "GetQuestLogLeaderBoard" }, objective, index)
-        if kind == "item" then
-            local name, have, want = Quests.ParseObjective(text)
-            if name then
-                found[#found + 1] = { name = name, have = have or 0, want = want or 1, done = done == true or done == 1 }
-            end
-        end
-    end
-    return found
-end
-
 --- Every quest in the log with an item to collect:
 --- { { questID, title, objectives } }.
 function Quests.ReadLog()
     local quests = {}
-    if Items.Resolve("C_QuestLog.GetNumQuestLogEntries") and Items.Resolve("C_QuestLog.GetInfo") then
-        local count = Number(Items.Call({ "C_QuestLog.GetNumQuestLogEntries" })) or 0
-        for index = 1, count do
-            local info = Items.Call({ "C_QuestLog.GetInfo" }, index)
-            if type(info) == "table" and Field(info, "isHeader") ~= true then
-                local questID = Number(Field(info, "questID"))
-                local objectives = questID and ObjectivesByID(questID)
-                if objectives and #objectives > 0 then
-                    quests[#quests + 1] = { questID = questID, title = Plain(Field(info, "title")) or "",
-                        objectives = objectives }
-                end
-            end
-        end
-        return quests
-    end
-    local count = Number(Items.Call({ "GetNumQuestLogEntries" })) or 0
+    local count = Number(Items.Call({ "C_QuestLog.GetNumQuestLogEntries" })) or 0
     for index = 1, count do
-        local title, _, _, isHeader, _, _, _, questID = Items.Call({ "GetQuestLogTitle" }, index)
-        if not isHeader and Plain(title) then
-            local objectives = ObjectivesByIndex(index)
-            if #objectives > 0 then
-                quests[#quests + 1] = { questID = Number(questID), title = Plain(title), objectives = objectives }
+        local info = Items.Call({ "C_QuestLog.GetInfo" }, index)
+        if type(info) == "table" and Field(info, "isHeader") ~= true then
+            local questID = Number(Field(info, "questID"))
+            local objectives = questID and ObjectivesByID(questID)
+            if objectives and #objectives > 0 then
+                quests[#quests + 1] = { questID = questID, title = Plain(Field(info, "title")) or "",
+                    objectives = objectives }
             end
         end
     end
@@ -254,37 +224,25 @@ function Quests:Read()
         end
     end
     if self:IsOn() and ns.QuestBuy then ns.QuestBuy:LogRead(byItem) end
-    local parts, each = {}, {}
-    for itemID, item in pairs(byItem) do
-        local part = ("%d:%d:%d:%s:%s"):format(itemID, item.need, item.want, tostring(item.trade),
-            table.concat(item.quests, "|"))
-        parts[#parts + 1] = part
-        each[itemID] = part
-    end
-    table.sort(parts)
-    local signature = table.concat(parts, ",")
-    local before = self.each or {}
+    local each, before = {}, self.each or {}
     self.byItem = byItem
     self.unnamedAt = unnamed and (ns.Bags and ns.Bags.version or 0) or nil
     self.each = each
-    if signature ~= self.signature then
-        self.signature = signature
-        self.version = self.version + 1
-        -- The items whose quest wants moved, gathered until Announce: only
-        -- they are judged again. One Clam Meat looted judged every bag item
-        -- again and asked the four sisters about each, a hitch with Butler
-        -- Bags open (the owner, 2026-11-25).
-        local moved = self.moved or {}
-        for itemID, part in pairs(each) do
-            if before[itemID] ~= part then moved[itemID] = true end
-        end
-        for itemID in pairs(before) do
-            if each[itemID] == nil then moved[itemID] = true end
-        end
-        self.moved = moved
-        return true
+    -- The items whose quest wants moved, gathered until Announce: only
+    -- they are judged again.
+    local moved, changed = self.moved or {}, false
+    for itemID, item in pairs(byItem) do
+        each[itemID] = ("%d:%d:%d:%s:%s"):format(itemID, item.need, item.want, tostring(item.trade),
+            table.concat(item.quests, "|"))
+        if before[itemID] ~= each[itemID] then moved[itemID], changed = true, true end
     end
-    return false
+    for itemID in pairs(before) do
+        if each[itemID] == nil then moved[itemID], changed = true, true end
+    end
+    if not changed then return false end
+    self.version = self.version + 1
+    self.moved = moved
+    return true
 end
 
 local function Fresh()
@@ -362,11 +320,7 @@ end
 --------------------------------------------------------------------------------
 
 local function Tradeskills(method)
-    local global = rawget(_G, "BlackthornesTS")
-    if type(global) ~= "table" then return nil end
-    local butler = rawget(global, "Butler")
-    if type(butler) ~= "table" or type(butler[method]) ~= "function" then return nil end
-    return butler
+    return ns.Errands.Tradeskills(method)
 end
 
 --- Does the line get a Search button? At the auction house, with Tradeskills.
@@ -461,26 +415,15 @@ Quests.announced = 0
 function Quests:Announce()
     if self.version == self.announced then return end
     self.announced = self.version
-    local moved = self.moved
+    ns.Verdicts:ForgetItems(self.moved)
     self.moved = nil
-    local verdicts = ns.Verdicts
-    if not verdicts then return end
-    if moved and type(verdicts.ForgetItems) == "function" then
-        verdicts:ForgetItems(moved)
-    else
-        verdicts:Changed()
-    end
 end
 
 function Quests:Stale()
     self.stale = true
     if self.settling then return end
     self.settling = true
-    if C_Timer and C_Timer.After then
-        C_Timer.After(Quests.SETTLE, function() Quests:Settle() end)
-    else
-        self:Settle()
-    end
+    C_Timer.After(Quests.SETTLE, function() Quests:Settle() end)
 end
 
 --- Items the log was waiting on came in (Items:Loaded).

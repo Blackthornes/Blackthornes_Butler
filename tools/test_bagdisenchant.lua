@@ -95,7 +95,7 @@ suite.check("inside the bag window", button and button:GetParent() == BagWindow.
 local point = button and button._point or {}
 local heading = BagWindow.disenchantHeading
 suite.check("on the Disenchant heading", heading and heading.section.verdict == "disenchant")
-suite.check("left of its price", point[1] == "RIGHT" and heading and point[2] == heading.worthLabel
+suite.check("left of its price", point[1] == "RIGHT" and heading and point[2] == heading.rightLabel
     and point[3] == "LEFT" and point[4] == -8, tostring(point[1]) .. " " .. tostring(point[3]))
 suite.check("over the heading", heading and button:GetFrameLevel() == heading:GetFrameLevel() + 2)
 suite.check("wide enough for its word", button and button:GetWidth() >= ns.Theme.TextWidth("small", "Disenchant") + 24)

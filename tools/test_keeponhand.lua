@@ -48,7 +48,7 @@ local function Count(verdict)
     return total, reason
 end
 
-ns.MailRules:MailTo(4776, "Bob Wither")
+ns.Verdicts:SetChoice(4776, "mail", "Bob Wither")
 suite.check("without a keep, the feathers mail", Count("mail") == 3, Count("mail"))
 
 -- Keep on Hand 3, all 3 carried here: every copy stays.

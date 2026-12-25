@@ -1,6 +1,5 @@
 -- Blackthornes Butler -- UI/Trash.lua
--- A small gold can on the item worth the least, while the bags are full
--- (the owner asked 2026-10-13, for a player who wants to throw something away).
+-- A small gold can on the item worth the least, while the bags are full.
 --
 -- What it picks: only what Butler would sell, auction or disenchant anyway,
 -- with a price, in a bag that takes anything (a herb in the herb bag frees
@@ -65,25 +64,7 @@ local TRADE_GOODS = 7
 local MAX_FRAMES = 13
 local MAX_BUTTONS = 36
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
-
-local function Ask(object, method, ...)
-    local fn = Field(object, method)
-    if type(fn) ~= "function" then return nil end
-    local ok, value = pcall(fn, object, ...)
-    if ok then return value end
-    return nil
-end
-
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    return type(fn) == "function" and fn() and true or false
-end
+local Field, Ask = ns.Items.Field, ns.Items.Ask
 
 function Trash:Enabled()
     return ns.db ~= nil and ns.db.trashCan ~= false
@@ -292,6 +273,35 @@ end
 -- The can
 --------------------------------------------------------------------------------
 
+-- A slow pulse while `frame` shows, down to `low` and back; it grows by
+-- `grow` too when there is one.
+local function Pulse(frame, low, seconds, grow)
+    pcall(function()
+        local group = frame:CreateAnimationGroup()
+        group:SetLooping("BOUNCE")
+        local fade = group:CreateAnimation("Alpha")
+        fade:SetFromAlpha(1)
+        fade:SetToAlpha(low)
+        fade:SetDuration(seconds)
+        fade:SetSmoothing("IN_OUT")
+        if grow then
+            local size = group:CreateAnimation("Scale")
+            size:SetScaleFrom(1, 1)
+            size:SetScaleTo(grow, grow)
+            size:SetDuration(seconds)
+            size:SetSmoothing("IN_OUT")
+            size:SetOrigin("CENTER", 0, 0)
+        end
+        frame.pulse = group
+    end)
+    frame:SetScript("OnShow", function(owner)
+        if owner.pulse then pcall(owner.pulse.Play, owner.pulse) end
+    end)
+    frame:SetScript("OnHide", function(owner)
+        if owner.pulse then pcall(owner.pulse.Stop, owner.pulse) end
+    end)
+end
+
 function Trash:Can()
     if self.can then return self.can end
     local can = CreateFrame("Button", "BlackthornesButlerTrashCan", UIParent)
@@ -301,29 +311,8 @@ function Trash:Can()
     icon:SetAllPoints(can)
     icon:SetTexture(self.ART)
     can.icon = icon
-    -- A slow pulse (size and glow) so it is easy to spot among the icons.
-    pcall(function()
-        local group = can:CreateAnimationGroup()
-        group:SetLooping("BOUNCE")
-        local fade = group:CreateAnimation("Alpha")
-        fade:SetFromAlpha(1)
-        fade:SetToAlpha(0.5)
-        fade:SetDuration(0.6)
-        fade:SetSmoothing("IN_OUT")
-        local grow = group:CreateAnimation("Scale")
-        grow:SetScaleFrom(1, 1)
-        grow:SetScaleTo(1.3, 1.3)
-        grow:SetDuration(0.6)
-        grow:SetSmoothing("IN_OUT")
-        grow:SetOrigin("CENTER", 0, 0)
-        can.pulse = group
-    end)
-    can:SetScript("OnShow", function(owner)
-        if owner.pulse then pcall(owner.pulse.Play, owner.pulse) end
-    end)
-    can:SetScript("OnHide", function(owner)
-        if owner.pulse then pcall(owner.pulse.Stop, owner.pulse) end
-    end)
+    -- The pulse (size and glow) makes it easy to spot among the icons.
+    Pulse(can, 0.5, 0.6, 1.3)
     can:SetScript("OnClick", function() Trash:Take() end)
     can:SetScript("OnEnter", function(owner) Trash:ShowTooltip(owner) end)
     can:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -342,22 +331,7 @@ function Trash:Glow()
     texture:SetAllPoints(glow)
     texture:SetTexture(self.GLOW_ART)
     glow.texture = texture
-    pcall(function()
-        local group = glow:CreateAnimationGroup()
-        group:SetLooping("BOUNCE")
-        local fade = group:CreateAnimation("Alpha")
-        fade:SetFromAlpha(1)
-        fade:SetToAlpha(0.45)
-        fade:SetDuration(0.8)
-        fade:SetSmoothing("IN_OUT")
-        glow.pulse = group
-    end)
-    glow:SetScript("OnShow", function(owner)
-        if owner.pulse then pcall(owner.pulse.Play, owner.pulse) end
-    end)
-    glow:SetScript("OnHide", function(owner)
-        if owner.pulse then pcall(owner.pulse.Stop, owner.pulse) end
-    end)
+    Pulse(glow, 0.45, 0.8)
     self.glow = glow
     return glow
 end
@@ -411,7 +385,7 @@ end
 function Trash:Changed()
     self.stale = true
     if self.settling or self.waiting then return end
-    if not self:Enabled() or InCombat() or self.atVendor then return self:Hide() end
+    if not self:Enabled() or ns.InCombat() or self.atVendor then return self:Hide() end
     self.settling = true
     C_Timer.After(self.SETTLE, function()
         Trash.settling = false
@@ -421,13 +395,13 @@ end
 
 function Trash:Refresh()
     self.stale = false
-    if not self:Enabled() or InCombat() or self.atVendor then return self:Hide() end
+    if not self:Enabled() or ns.InCombat() or self.atVendor then return self:Hide() end
     -- While the cursor holds something (the item the can picked up, say),
     -- the can waits rather than jump to the next item.
     local cursor = rawget(_G, "GetCursorInfo")
     if type(cursor) == "function" and cursor() then return self:Hide() end
     local frames
-    if ns.BagWindow and ns.BagWindow:Covering() then
+    if ns.BagWindow and ns.BagWindow:On() then
         if not ns.BagWindow:ShowsBags() then return self:Hide() end
         frames = self.BUTLER_BAGS
     else
@@ -439,7 +413,6 @@ function Trash:Refresh()
 
     local bags = {}
     for _, entry in ipairs(read.bags) do bags[entry.bag] = true end
-    self.free = read.free
     ns.Verdicts:ForgetIfOld()
     self.waiting = true
     ns.Bags:Fresh(function() Trash:Place(frames, bags) end)
@@ -484,7 +457,7 @@ end
 --- Butler never deletes it; the game's own box asks when it is dropped.
 function Trash:Take()
     local pick = self.pick
-    if not pick or InCombat() then return false end
+    if not pick or ns.InCombat() then return false end
     local entry = pick.entry
     local now = ns.Bags.ReadSlot(entry.bag, entry.slot)
     if not now or now.key ~= entry.key then
@@ -565,7 +538,7 @@ function Trash:ProbeText()
         if pick then
             parts[#parts + 1] = ("would pick bag %d slot %d, %s"):format(pick.entry.bag, pick.entry.slot,
                 tostring(pick.row.name or pick.row.itemID or "?"))
-            local covering = ns.BagWindow and ns.BagWindow:Covering()
+            local covering = ns.BagWindow and ns.BagWindow:On()
             local found = self:FindButton(covering and self.BUTLER_BAGS or self:ShownFrames(),
                 pick.entry.bag, pick.entry.slot)
             parts[#parts + 1] = found and "its button was found" or "its button was NOT found"

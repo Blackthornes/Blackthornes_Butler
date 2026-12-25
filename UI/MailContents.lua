@@ -37,9 +37,7 @@ function MailContents:SetEnabled(on)
 end
 
 local function Call(name, ...)
-    local fn = rawget(_G, name)
-    if type(fn) ~= "function" then return nil end
-    return ns.Items.Answers(pcall(fn, ...))
+    return ns.Items.Call({ name }, ...)
 end
 
 --- What one of an item is worth to Butler: a vendor's price for greys,
@@ -51,11 +49,8 @@ function MailContents.Worth(itemID, link, quality)
     if quality == 0 then
         return (type(vendor) == "number" and vendor > 0) and vendor or nil
     end
-    local auction
-    if ns.Sisters then
-        local ts = ns.Sisters:Ask("ts", { itemID = itemID, link = link })
-        auction = ts and ns.Sisters.Number(ts, "auction") or nil
-    end
+    local ts = ns.Sisters:Ask("ts", { itemID = itemID, link = link })
+    local auction = ts and ns.Sisters.Number(ts, "auction")
     local best = math.max(type(vendor) == "number" and vendor or 0, auction or 0)
     return best > 0 and best or nil
 end
@@ -113,10 +108,8 @@ function MailContents.Lines(info)
     local function Add(left, right, r, g, b)
         lines[#lines + 1] = { left = left, right = right, r = r or 1, g = g or 1, b = b or 1 }
     end
-    local white = "|c" .. ns.COLORS.text
     if #info.items > 0 or info.money or info.cod then
-        local r, g, b = 1, 0.82, 0
-        if ns.Theme and ns.Theme.Unpack then r, g, b = ns.Theme.Unpack("accent") end
+        local r, g, b = ns.Theme.Unpack("accent")
         Add(L["In This Mail"], nil, r, g, b)
         for _, item in ipairs(info.items) do
             local hex = ns.Items.QualityHex(item.quality) or ns.COLORS.text
@@ -132,7 +125,6 @@ function MailContents.Lines(info)
     if info.cod then
         Add("|c" .. ns.COLORS.bad .. L["Costs:"] .. "|r", ns.Items.FormatMoney(info.cod))
     end
-    lines.white = white
     return lines
 end
 

@@ -113,18 +113,7 @@ local function Row(list, index, width)
     if row then return row end
     row = CreateFrame("Button", nil, list)
     row:SetWidth(width)
-    row.fill = Theme.Fill(row, "glass")
-    row.line = row:CreateTexture(nil, "BORDER")
-    row.line:SetPoint("BOTTOMLEFT")
-    row.line:SetPoint("BOTTOMRIGHT")
-    row.line:SetHeight(1)
-    row.line:SetColorTexture(Theme.Unpack("border", 0.6))
-    row.edge = row:CreateTexture(nil, "ARTWORK")
-    row.edge:SetPoint("TOPLEFT")
-    row.edge:SetPoint("BOTTOMLEFT")
-    row.edge:SetWidth(2)
-    row.edge:SetColorTexture(Theme.Unpack("accent"))
-    row.edge:Hide()
+    Widgets.RowLook(row, "accent")
     row.icon = row:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(ICON, ICON)
     row.icon:SetPoint("LEFT", 8, 0)
@@ -160,12 +149,6 @@ local function Row(list, index, width)
     return row
 end
 
-local function TextHeight(label, least)
-    local ok, height = pcall(label.GetStringHeight, label)
-    height = ok and tonumber(height) or nil
-    return math.max(least, height and (height + 8) or least)
-end
-
 --- Draw the list again from Restock's lines. Only while Settings shows.
 function RestockList:Sync()
     local list, restock = self.list, ns.Restock
@@ -174,10 +157,8 @@ function RestockList:Sync()
     -- window's copy (UI/SettingsOnePages.lua).
     local settings = self.settings or ns.SettingsUI
     if settings and settings.frame and settings.frame.IsShown and not settings.frame:IsShown() then
-        list.stale = true
         return
     end
-    list.stale = nil
     local y = HEADER
     local lines = restock:MyLines()
     for index, line in ipairs(lines) do
@@ -194,7 +175,7 @@ function RestockList:Sync()
         local have = restock:Have(line.item)
         row.have:SetText(tostring(have))
         row.have:SetTextColor(Theme.Unpack(have < line.keep and "warn" or "text"))
-        local height = TextHeight(row.name, ROW)
+        local height = ns.SettingsUI.TextHeight(row.name, ROW)
         row:SetHeight(height)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
@@ -208,10 +189,5 @@ function RestockList:Sync()
     add:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
     y = y + (add:GetHeight() or ROW)
 
-    local height = math.ceil(y + 2)
-    if list.fixedHeight ~= height then
-        list.fixedHeight = height
-        list:SetHeight(height)
-        if settings and settings.pages and settings.pages.fitted then settings.pages:Fit() end
-    end
+    settings:FitList(list, math.ceil(y + 2))
 end

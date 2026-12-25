@@ -39,10 +39,7 @@ ButlerTabs.TOP_BAND = 30
 ButlerTabs.DOCKED_X = 10
 
 --- True when the tabs run along the window's top (the glass look).
-function ButlerTabs.OnTop()
-    local Glass = ns.GlassLook
-    return Glass ~= nil and type(Glass.On) == "function" and Glass.On() == true
-end
+ButlerTabs.OnTop = ns.ButlerGlass.On
 
 --- How far down a window's own contents start below where they always
 --- have: the band the tabs use in glass, else nothing.
@@ -86,7 +83,6 @@ local function Owner(key)
     if key == "bags" or key == "all" then return ns.UI end
     return nil
 end
-ButlerTabs.Owner = Owner
 
 -- The windows, each once.
 local function Windows()
@@ -129,29 +125,24 @@ function ButlerTabs:Attach(window)
     if not (frame and Widgets and Widgets.CreateTabStrip) then return nil end
     local ok, width = pcall(frame.GetWidth, frame)
     if not (ok and type(width) == "number" and width > 0) then width = ButlerTabs.WIDTH end
-    if ButlerTabs.OnTop() then
-        -- Glass: words along the top, Settings last in the row, clear of
-        -- the Bags button and the gems.
-        local strip = Widgets.CreateTabStrip(frame, ButlerTabs.Tabs(), function(picked)
-            ButlerTabs:Open(picked)
-        end, { width = ButlerTabs.TopRoom(window) })
-        strip.onTop = true
-        window.tabStrip = strip
-        ButlerTabs.PlaceStrip(window)
-        self:Light(window)
-        self:Fit(window)
-        return strip
-    end
+    -- Glass: words along the top, Settings last in the row, clear of the
+    -- Bags button and the gems. Else they hang under the window.
+    local onTop = ButlerTabs.OnTop()
     local strip = Widgets.CreateTabStrip(frame, ButlerTabs.Tabs(), function(picked)
         ButlerTabs:Open(picked)
-    end, { width = width - 2 * ButlerTabs.INSET, hanging = true })
-    strip:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", ButlerTabs.INSET, 0)
+    end, onTop and { width = ButlerTabs.TopRoom(window) }
+        or { width = width - 2 * ButlerTabs.INSET, hanging = true })
     window.tabStrip = strip
+    if onTop then
+        strip.onTop = true
+        ButlerTabs.PlaceStrip(window)
+    else
+        strip:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", ButlerTabs.INSET, 0)
+    end
     self:Light(window)
-
     -- Kept on screen tabs and all.
     local trim = rawget(window, "trim")
-    if trim and ns.Titanforged and ns.Titanforged.Reach and frame.SetClampRectInsets then
+    if not onTop and trim and ns.Titanforged and ns.Titanforged.Reach and frame.SetClampRectInsets then
         local left, right, top, bottom = ns.Titanforged.Reach(trim)
         frame:SetClampRectInsets(-left, right, top, -math.max(bottom or 0, ButlerTabs.REACH))
     end
@@ -542,28 +533,24 @@ function ButlerTabs:Grow()
     local okW, areaW = pcall(area.GetWidth, area)
     local okH, areaH = pcall(area.GetHeight, area)
     local SharedWindow = ns.SharedWindow
-    if okW and type(areaW) == "number" and areaW > 0 and areaW < width then
-        one:SetWidth(one:GetWidth() + (width - areaW))
-    elseif okW and type(areaW) == "number" and areaW > width then
-        -- Wider than any tab needs: give the width back too, never below
-        -- the one window's own. It only ever grew before, so one wide
-        -- moment left Butler stretched (2026-11-18).
-        local base = SharedWindow and SharedWindow.BaseSize and SharedWindow.BaseSize()
-        local want = one:GetWidth() - (areaW - width)
-        if base and want < base then want = base end
-        if want < one:GetWidth() then one:SetWidth(want) end
+    local baseW, baseH
+    if SharedWindow and SharedWindow.BaseSize then baseW, baseH = SharedWindow.BaseSize() end
+    -- Too small: grow. Bigger than any tab needs (the gold goals gone, say):
+    -- give the room back, never below the one window's own size.
+    local function Match(ok, room, need, get, set, base)
+        if not (ok and type(room) == "number" and room > 0) then return end
+        local now = one[get](one)
+        if room < need then
+            one[set](one, now + (need - room))
+        elseif room > need then
+            local want = now - (room - need)
+            if base and want < base then want = base end
+            if want < now then one[set](one, want) end
+        end
     end
-    if okH and type(areaH) == "number" and areaH > 0 and areaH < height then
-        one:SetHeight(one:GetHeight() + (height - areaH))
-    elseif okH and type(areaH) == "number" and areaH > height then
-        -- Gold goals gone or smaller: give the room back, never below the
-        -- one window's own height.
-        local base = SharedWindow and SharedWindow.BaseSize and select(2, SharedWindow.BaseSize())
-        local want = one:GetHeight() - (areaH - height)
-        if base and want < base then want = base end
-        if want < one:GetHeight() then one:SetHeight(want) end
-    end
-    if ns.SharedWindow and ns.SharedWindow.Fit then ns.SharedWindow.Fit(one) end
+    Match(okW, areaW, width, "GetWidth", "SetWidth", baseW)
+    Match(okH, areaH, height, "GetHeight", "SetHeight", baseH)
+    if SharedWindow and SharedWindow.Fit then SharedWindow.Fit(one) end
 end
 
 --- Butler's tabs hang under the one window's bottom edge, outside the

@@ -47,9 +47,8 @@ end
 
 --- What Tradeskills says a vendor charges for one, or nil.
 function VendorPrices.FromTradeskills(itemID)
-    local ts = rawget(_G, "BlackthornesTS")
-    local butler = type(ts) == "table" and rawget(ts, "Butler")
-    if type(butler) ~= "table" or type(butler.VendorPrice) ~= "function" then return nil end
+    local butler = ns.Errands.Tradeskills("VendorPrice")
+    if not butler then return nil end
     local ok, price = pcall(butler.VendorPrice, butler, itemID)
     price = ok and tonumber(price) or nil
     if price and price > 0 then return price end
@@ -70,13 +69,9 @@ end
 -- Learning at a vendor
 --------------------------------------------------------------------------------
 
-local function IDFromLink(link)
-    return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
-end
-
 --- Keep what one of the open vendor's items costs. True when it was kept.
 function VendorPrices:LearnIndex(index)
-    local itemID = IDFromLink(ns.Items.Call({ "GetMerchantItemLink" }, index))
+    local itemID = ns.Items.IDFromLink(ns.Items.Call({ "GetMerchantItemLink" }, index))
     if not itemID then return false end
     local item = ns.Ammo and ns.Ammo.MerchantItem(index)
     if not (item and item.price and not item.extended) then return false end
@@ -139,42 +134,9 @@ end
 
 --- What a vendor pays for one, or nil when it can't be sold. Never raises.
 function VendorPrices.SellPrice(itemID)
-    if not (ns.Items and ns.Items.SellPrice) then return nil end
     local ok, price = pcall(ns.Items.SellPrice, ns.Items, itemID)
     if ok and type(price) == "number" and price > 0 then return price end
     return nil
-end
-
---- Add "Vendors pay 5c each" (and, with Shift on a bag stack, "This stack
---- of 20: 1s"), then "Vendors sell it for 25c", under the other lines (a
---- player asked for the sell price, the owner said build it, 2026-11-18).
---- True when they were held back for Shift. Never raises.
-function VendorPrices:AddLine(tooltip, itemID, data)
-    if not (itemID and self:Enabled()) then return false end
-    local held = false
-    local ok = pcall(function()
-        local price = self:Price(itemID)
-        local sell = VendorPrices.SellPrice(itemID)
-        if not (price or sell) then return end
-        if not ns.TooltipShift:Shows(self.SHIFT_KEY) then
-            held = true
-            return
-        end
-        local money = ns.Items.FormatMoney
-        if sell then
-            tooltip:AddLine(L.Format("Vendors pay %s each", money(sell)), 1, 1, 1)
-            local count = ns.TooltipShift.ShiftDown() and VendorPrices.StackCount(tooltip, itemID)
-            if count and count > 1 then
-                tooltip:AddLine(L.Format("This stack of %d: %s", count, money(sell * count)), 1, 1, 1)
-            end
-        end
-        if price then
-            tooltip:AddLine(L.Format("Vendors sell it for %s", money(price)), 1, 1, 1)
-        end
-        if not data and tooltip.Show then tooltip:Show() end
-    end)
-    if not ok then ns.Debug("vendor price tooltip failed") end
-    return held
 end
 
 --- The same lines for the shared tooltip block: "Vendor Pays:" with what
@@ -212,9 +174,7 @@ function VendorPrices:ProbeText()
     local count = 0
     for _ in pairs(type(ns.db) == "table" and type(ns.db.vendorBuyPrices) == "table"
         and ns.db.vendorBuyPrices or {}) do count = count + 1 end
-    local ts = rawget(_G, "BlackthornesTS")
-    local asks = type(ts) == "table" and type(rawget(ts, "Butler")) == "table"
-        and type(ts.Butler.VendorPrice) == "function"
+    local asks = ns.Errands.Tradeskills("VendorPrice")
     return ("%d learned, Tradeskills %s%s"):format(count, asks and "answers" or "not asked",
         self:Enabled() and "" or ", turned off")
 end
