@@ -227,6 +227,22 @@ data["Player-1-BBB"] = { name = "Bram Holloway", level = 18, className = "Warrio
 local everyone = GG:Everyone()
 suite.check("you first, then the others", everyone[1].isCurrent and everyone[2].name == "Bram Holloway")
 suite.check("their goals filled from their gold", everyone[2].met == 1)
+-- "And N more characters" is for All characters alone (bug check,
+-- 2026-12-25): the hover said it on Your Bags after a look at the others.
+do
+    local most = GoalsUI.MOST_CHARACTERS
+    GoalsUI.MOST_CHARACTERS = 1
+    local function Hover()
+        GameTooltip._lines = {}
+        GoalsUI.head:GetScript("OnEnter")(GoalsUI.head)
+        return table.concat(GameTooltip._lines, "\n")
+    end
+    UI:SetView("all")
+    suite.check("All characters says how many more", Hover():find("And 1 more characters", 1, true) ~= nil, Hover())
+    UI:SetView("bags")
+    suite.check("Your Bags doesn't", Hover():find("more characters", 1, true) == nil, Hover())
+    GoalsUI.MOST_CHARACTERS = most
+end
 UI:SetView("all")
 suite.check("All characters lists them under the list", GoalsUI.rows[2]:IsShown()
     and GoalsUI.rows[2].label:GetText():find("Bram Holloway", 1, true) ~= nil)
@@ -263,6 +279,30 @@ UI:SetView("all")
 suite.check("and the count leaves them out", GoalsUI.head.purse:GetText() == "2 characters",
     GoalsUI.head.purse:GetText())
 UI:SetView("bags")
+ns.db.myCharacters = myCharacters
+
+-- The game gives the first name alone here (bug check, 2026-12-25): the
+-- whole name Butler wrote down for the mail is the one shown and kept.
+local unitName = _G.UnitName
+_G.UnitName = function(unit) return unit == "npc" and "Riding Rob" or "Elira" end
+data["Player-1-DDD"] = Note("Dag", "Alliance")
+ns.db.myCharacters = {
+    ["Player-1-AAA"] = { name = "Elira Dawnmere", faction = "Alliance" },
+    ["Player-1-DDD"] = { name = "Dag Moss", faction = "Alliance" },
+}
+data["Player-1-AAA"].name = "Elira"
+GG:Note(GG:Goals())
+suite.check("the whole name is written down", data["Player-1-AAA"].name == "Elira Dawnmere",
+    data["Player-1-AAA"].name)
+everyone = GG:Everyone()
+suite.check("and shown, for you and the others", Names(everyone):find("Elira Dawnmere", 1, true) == 1
+    and Names(everyone):find("Dag Moss", 1, true) ~= nil, Names(everyone))
+ns.db.myCharacters = nil
+data["Player-1-AAA"].level = 1
+GG:Note(GG:Goals())
+suite.check("a first name alone never takes its place", data["Player-1-AAA"].name == "Elira Dawnmere",
+    data["Player-1-AAA"].name)
+_G.UnitName = unitName
 ns.db.myCharacters = myCharacters
 data["Player-1-CCC"], data["Player-1-DDD"], data["Player-9-ZZZ"] = nil, nil, nil
 

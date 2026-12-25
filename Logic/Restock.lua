@@ -231,8 +231,12 @@ function Restock.KindOf(itemID)
         return nil
     end
     local spell = Text((Items.Call({ "C_Item.GetItemSpell", "GetItemSpell" }, itemID)))
-    -- Not loaded yet: ask again next time.
-    if not spell then return nil end
+    -- Not loaded yet: asked for, and read again once it comes
+    -- (ItemsArrived).
+    if not spell then
+        if not Items.Call({ "C_Item.GetItemInfo", "GetItemInfo" }, itemID) then Items:RequestLoad(itemID) end
+        return nil
+    end
     for _, kind in ipairs(Restock.KINDS) do
         local okSame, same = pcall(function() return spell == SpellName(Restock.SPELLS[kind]) end)
         if okSame and same then
@@ -242,6 +246,11 @@ function Restock.KindOf(itemID)
     end
     kindOf[itemID] = false
     return nil
+end
+
+--- Items just loaded: food or drink that couldn't be told counts now.
+function Restock:ItemsArrived()
+    self.lowKey, self.offerKey = nil, nil
 end
 
 --- Forget what was learned about items (a test, or new client data).

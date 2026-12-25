@@ -556,8 +556,10 @@ end
 --- Butler's tabs hang under the one window's bottom edge, outside the
 --- rim it keeps on screen. While Butler is in it, its clamp reaches down
 --- over them too, so a window near the bottom of the screen moves up
---- instead of hiding them; its own clamp goes back as Butler leaves.
+--- instead of hiding them; its own clamp goes back as Butler leaves. In
+--- glass the tabs run along the top and nothing hangs there.
 function ButlerTabs:HoldTabsOnScreen(one)
+    if ButlerTabs.OnTop() then return end
     if not (one and one.GetClampRectInsets and one.SetClampRectInsets) then return end
     local ok, left, right, top, bottom = pcall(one.GetClampRectInsets, one)
     if not ok then return end

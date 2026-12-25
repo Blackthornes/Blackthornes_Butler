@@ -118,6 +118,34 @@ env.Fire("MERCHANT_SHOW")
 suite.check("hidden at a vendor", not Showing())
 env.Fire("MERCHANT_CLOSED")
 suite.check("back when the vendor closes", Showing())
+-- A fight, or a vendor, that comes while the bags are read (bug check,
+-- 2026-12-25): the can came up in it.
+do
+    local fresh, waiting = ns.Bags.Fresh, {}
+    ns.Bags.Fresh = function(_, done) waiting[#waiting + 1] = done end
+    local function read()
+        local run = waiting
+        waiting = {}
+        for _, done in ipairs(run) do done() end
+    end
+    Trash:Hide()
+    Trash:Refresh()
+    env.Fire("PLAYER_REGEN_DISABLED")
+    _G.InCombatLockdown = function() return true end
+    read()
+    suite.check("a fight started during the read: no can", not Showing())
+    _G.InCombatLockdown = nil
+    env.Fire("PLAYER_REGEN_ENABLED")
+    read()
+    suite.check("the can is back after it", Showing())
+    Trash:Hide()
+    Trash:Refresh()
+    env.Fire("MERCHANT_SHOW")
+    read()
+    suite.check("a vendor opened during the read: no can", not Showing())
+    ns.Bags.Fresh = fresh
+    env.Fire("MERCHANT_CLOSED")
+end
 
 bagWindow._shown = false
 bagWindow._scripts.OnHide()

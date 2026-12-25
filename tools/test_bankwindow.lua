@@ -288,6 +288,14 @@ do
     suite.check("and the button greys", BankWindow.sortButton.IsEnabled == nil or not BankWindow.sortButton:IsEnabled())
     _G.InCombatLockdown = nil
     BankWindow:UpdateSort()
+    -- As a fight starts the game still says there is none.
+    local button, on, setEnabled = BankWindow.sortButton, nil, BankWindow.sortButton.SetEnabled
+    button.SetEnabled = function(_, value) on = value end
+    env.Fire("PLAYER_REGEN_DISABLED")
+    suite.check("it greys as a fight starts", on == false, tostring(on))
+    env.Fire("PLAYER_REGEN_ENABLED")
+    suite.check("and comes back after", on == true, tostring(on))
+    button.SetEnabled = setEnabled
     _G.C_Container.SortBankBags = nil
     BankWindow:Draw()
     suite.check("hidden where the client can't sort the bank", not BankWindow.sortButton:IsShown())

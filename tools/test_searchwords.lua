@@ -207,6 +207,23 @@ suite.check("the Bags window still takes plain words", ns.BagView.MatchesEntry(e
 
 -- 7.
 suite.check("capitals with accents fold", SW.Fold("ÜBER Серый") == "über серый", SW.Fold("ÜBER Серый"))
+suite.check("and small ones go to capitals", SW.Upper("für später œuf ещё ярлык ß") == "FÜR SPÄTER ŒUF ЕЩЁ ЯРЛЫК ß",
+    SW.Upper("für später œuf ещё ярлык ß"))
+
+-- An item judged before its data came (bug check, 2026-12-25): an upgrade
+-- is kept by its link, so the link is what is asked again.
+do
+    local before, upgradeNow = _G.BlackthornesEquipment, nil
+    _G.BlackthornesEquipment = { Butler = { Advise = function() return upgradeNow end } }
+    ns.Verdicts:Changed(true)
+    local link = "|cff1eff00|Hitem:9001::::::::|h[Gnoll Paw Bracers]|h|r"
+    suite.check("no answer yet: no upgrade", not Passes("upgrade", 9001, { link = link }))
+    upgradeNow = { upgrade = "now" }
+    SW:ForgetWorth({ [9001] = true })
+    suite.check("the item loaded: an upgrade", Passes("upgrade", 9001, { link = link }))
+    _G.BlackthornesEquipment = before
+    ns.Verdicts:Changed(true)
+end
 local de = env.Load("deDE")
 de.SearchWords:Forget()
 local dq = de.SearchWords.Parse("Stoff über 1g")

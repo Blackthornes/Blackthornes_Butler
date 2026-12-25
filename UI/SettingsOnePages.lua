@@ -435,13 +435,44 @@ function Page.keep(kit)
     kit:Space(6)
 
     kit:Section(L["Keep on Each Character"])
+    --- Save the number typed in the Keep box for the item it was typed for
+    --- (UI/Settings.lua, SyncKeepHere). True when it changed.
+    local function SaveTyped()
+        local shows = controls.keepCount.shows
+        if not (shows and shows.guid) then return false end
+        local text = controls.keepCount.editBox:GetText()
+        if (text == nil or text == "") and ns.KeepHere.IsAll(shows.count) then return false end
+        local count = tonumber(text) or 0
+        if count == shows.count then return false end
+        ns.KeepHere:Set(shows.itemID, count, shows.guid)
+        return true
+    end
+    --- A click on a picker leaves the keyboard in the box, so a number still
+    --- being typed is saved before the box shows the next one.
+    local function LeaveBox()
+        local edit = controls.keepCount.editBox
+        if not edit:HasFocus() then return end
+        SaveTyped()
+        controls.keepCount.shows = false
+        edit:ClearFocus()
+    end
     local _, who = PickerRow(kit, L["Character:"],
         L["Right-click an item in the Butler window to keep some on the character you're on."], function()
+            LeaveBox()
             controls.keepWhat.index = 1
             copy:SyncKeepHere()
         end)
     controls.keepWho = who
-    local _, what = PickerRow(kit, L["Item:"], nil, function() copy:SyncKeepHere() end)
+    local _, what = PickerRow(kit, L["Item:"], nil, function()
+        local state = copy.keepState
+        local picked = state.items[controls.keepWhat.index]
+        LeaveBox()
+        -- A number of 0 takes its item off the list, and the rest move up.
+        for index, item in ipairs(ns.KeepHere:Items(state.guids[controls.keepWho.index])) do
+            if picked and item.itemID == picked.itemID then controls.keepWhat.index = index end
+        end
+        copy:SyncKeepHere()
+    end)
     controls.keepWhat = what
     local function Picked()
         local state = copy.keepState
@@ -451,14 +482,7 @@ function Page.keep(kit)
     local holder = CreateFrame("Frame", nil, countRow)
     holder:SetHeight(24)
     local function SaveCount()
-        local whom, item = Picked()
-        if not (whom and item) then return end
-        local text = controls.keepCount.editBox:GetText()
-        if (text == nil or text == "") and ns.KeepHere.IsAll(item.count) then return end
-        local count = tonumber(text) or 0
-        if count == item.count then return end
-        ns.KeepHere:Set(item.itemID, count, whom)
-        copy:SyncKeepHere()
+        if SaveTyped() then copy:SyncKeepHere() end
     end
     controls.keepCount = Widgets.CreateSearchBox(holder, "0", nil, SaveCount, { plain = true })
     controls.keepCount:SetSize(60, 24)

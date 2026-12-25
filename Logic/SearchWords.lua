@@ -49,6 +49,28 @@ local function LowerTwo(a, b)
     return a .. b
 end
 
+local function UpperTwo(a, b)
+    local x, y = a:byte(), b:byte()
+    if x == 195 and y >= 160 and y <= 190 and y ~= 183 then
+        return string.char(195, y - 32)
+    elseif x == 197 and y == 147 then
+        return string.char(197, 146)
+    elseif x == 208 and y >= 176 then
+        return string.char(208, y - 32)
+    elseif x == 209 and y <= 143 then
+        return string.char(208, y + 32)
+    elseif x == 209 and y == 145 then
+        return string.char(208, 129)
+    end
+    return a .. b
+end
+
+--- Text in capitals, accented and Cyrillic letters too (text:upper()
+--- changes only A to Z).
+function SearchWords.Upper(text)
+    return (text:upper():gsub("([\195\197\208\209])([\128-\191])", UpperTwo))
+end
+
 --- Text folded for matching: lower case, trimmed, spaces squeezed.
 function SearchWords.Fold(text)
     if type(text) ~= "string" then return "" end
@@ -371,9 +393,10 @@ end
 --- These items just loaded ([itemID] = true): read their worth and
 --- whether they are upgrades again.
 function SearchWords:ForgetWorth(ids)
-    for itemID in pairs(ids) do
-        worths[itemID] = nil
-        upgrades[itemID] = nil
+    for itemID in pairs(ids) do worths[itemID] = nil end
+    -- Upgrades are kept by link where there is one.
+    for key in pairs(upgrades) do
+        if ids[type(key) == "string" and Items.IDFromLink(key) or key] then upgrades[key] = nil end
     end
 end
 

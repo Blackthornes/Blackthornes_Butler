@@ -216,4 +216,17 @@ Bar:SetOn(false)
 
 ns.Selling.merchantOpen = false
 _G.BlackthornesTS = nil
+-- The words on the window's own buttons show under the mouse (bug check,
+-- 2026-12-25): they were written on the button and never shown.
+ns.UI:Show()
+for _, button in ipairs({ ns.UI.mailButton, ns.UI.bankButton, ns.UI.takeButton, ns.UI.list.rows[1].action }) do
+    GameTooltip._lines = {}
+    button.tooltipText = "What this button does."
+    local enter, leave = button:GetScript("OnEnter"), button:GetScript("OnLeave")
+    if enter then enter(button) end
+    local said = table.concat(GameTooltip._lines, "\n") .. tostring(GameTooltip:GetText() or "")
+    suite.check("a hover shows a button's words", said:find("What this button does.", 1, true) ~= nil, said)
+    if leave then leave(button) end
+end
+
 suite.done()

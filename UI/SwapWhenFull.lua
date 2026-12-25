@@ -206,7 +206,7 @@ function Swap:Refresh()
     if not ns.Bags:Wanted() then ns.Bags.stale = true end
     ns.Verdicts:ForgetIfOld()
     ns.Bags:Fresh(function()
-        if not Swap.looting then return Swap:Hide() end
+        if not Swap.looting or ns.InCombat() then return Swap:Hide() end
         local loot, pick = Swap:Offer(read)
         if loot then Swap:Show(loot, pick) else Swap:Hide() end
     end)

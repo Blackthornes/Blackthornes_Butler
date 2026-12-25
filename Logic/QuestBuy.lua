@@ -51,8 +51,9 @@ QuestBuy.version = 0
 -- "buying", unit, total, at }, or nil.
 QuestBuy.pending = nil
 
--- C_AuctionHouse's commodity status: 1 is an item sold one at a time.
-local NOT_A_STACK = 1
+-- C_AuctionHouse's commodity status: 1 is an item sold one at a time, 2 one
+-- sold in stacks, and 0 not known yet.
+local NOT_A_STACK, A_STACK = 1, 2
 
 local function Now()
     return type(GetTime) == "function" and GetTime() or 0
@@ -157,15 +158,29 @@ function QuestBuy.Estimate(itemID)
     return nil
 end
 
---- "buy" for an item sold in stacks (or one the game can't say yet),
---- "search" for one sold one at a time.
+--- Where the bags hold one of an item, as the game's own ItemLocation, or nil.
+local function InBags(itemID)
+    local maker = rawget(_G, "ItemLocation")
+    if type(maker) ~= "table" then return nil end
+    for _, entry in pairs(ns.Bags.slots or {}) do
+        if entry.itemID == itemID then
+            local where = Items.Ask(maker, "CreateFromBagAndSlot", entry.bag, entry.slot)
+            if where and Items.Ask(where, "IsValid") == true then return where end
+        end
+    end
+    return nil
+end
+
+--- "buy" for an item sold in stacks (or one nobody can say yet),
+--- "search" for one sold one at a time. The game answers for an item in the
+--- bags and refuses an item ID, so one not carried goes by its stack size:
+--- what never stacks is sold one at a time.
 function QuestBuy.Kind(itemID)
-    local status = Items.Call({ "C_AuctionHouse.GetItemCommodityStatus" }, itemID)
-    local ok, value = pcall(function()
-        return type(status) == "number" and status or nil
-    end)
-    if ok and value == NOT_A_STACK then return "search" end
-    return "buy"
+    local where = InBags(itemID)
+    local status = where and Items.Call({ "C_AuctionHouse.GetItemCommodityStatus" }, where)
+    if status == NOT_A_STACK then return "search" end
+    if status == A_STACK then return "buy" end
+    return ns.Trash.MaxStack(itemID) == 1 and "search" or "buy"
 end
 
 --- The buy under way for this item, or nil.

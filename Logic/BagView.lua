@@ -61,7 +61,7 @@ BagView.TYPE_WORDS = {
     trade = L["TRADE GOODS"],
     food = L["FOOD AND DRINK"],
     other = L["OTHER"],
-    sell = L["Sell"]:upper(),
+    sell = ns.SearchWords.Upper(L["Sell"]),
 }
 -- The same headings in Title Case, for the glass look.
 BagView.TYPE_WORDS_GLASS = {
