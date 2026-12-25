@@ -1,5 +1,6 @@
 -- Blackthornes Butler -- Logic/Restock.lua
 -- The restock list: tell Butler what
+-- this character should always carry, and it says when the bags run low.
 -- At a vendor who sells it, one click buys the rest (BuyMany's plan and
 -- run). Nothing is bought without that click. An empty list is off.
 --

@@ -129,8 +129,8 @@ function MinimapButton:Build()
         -- Which version is installed, so a player can say when reporting.
         GameTooltip:AddLine(ns.VersionLabel(), 0.5, 0.5, 0.5)
 
-            GameTooltip:AddLine(L["Click to open"], 0.7, 0.7, 0.7)
-            GameTooltip:AddLine(L["Right-click for settings"], 0.7, 0.7, 0.7)
+        GameTooltip:AddLine(L["Click to open"], 0.7, 0.7, 0.7)
+        GameTooltip:AddLine(L["Right-click for settings"], 0.7, 0.7, 0.7)
         GameTooltip:AddLine(L["Drag to move it round the minimap"], 0.5, 0.5, 0.5)
         GameTooltip:Show()
     end)
@@ -205,12 +205,12 @@ function MinimapButton:OnEnable()
 
     -- The minimap's final size is not always settled at login, and other addons
     -- resize it afterwards, so re-seat the button once things have calmed down.
-        C_Timer.After(1, function() MinimapButton:Reposition() end)
+    C_Timer.After(1, function() MinimapButton:Reposition() end)
 
     -- Cheap enough to check, and catches a minimap resized at any point.
-        self.ticker = C_Timer.NewTicker(5, function()
-            if Minimap and MinimapButton.lastMinimapWidth ~= Minimap:GetWidth() then
-                MinimapButton:Reposition()
-            end
-        end)
+    self.ticker = C_Timer.NewTicker(5, function()
+        if Minimap and MinimapButton.lastMinimapWidth ~= Minimap:GetWidth() then
+            MinimapButton:Reposition()
+        end
+    end)
 end

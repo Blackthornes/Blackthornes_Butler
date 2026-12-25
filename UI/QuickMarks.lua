@@ -146,8 +146,8 @@ function QuickMarks:Pick(entry, id, toggle)
     end
     if id == "mail" then
         -- Mail needs a character: the menu's own page asks who.
-            local name = ns.Items and ns.Items.NameFromLink and ns.Items.NameFromLink(entry.link)
-            ns.UI:ShowMailMenuFor({ itemID = entry.itemID, name = name or tostring(entry.itemID) })
+        local name = ns.Items and ns.Items.NameFromLink and ns.Items.NameFromLink(entry.link)
+        ns.UI:ShowMailMenuFor({ itemID = entry.itemID, name = name or tostring(entry.itemID) })
         return false
     end
     Verdicts:SetChoice(entry.itemID, id)
@@ -232,8 +232,8 @@ function QuickMarks:BuildBar()
     bar:SetClampedToScreen(true)
     bar:EnableMouse(true)
     -- A thin gold rim round dark glass, the house menu.
-        ns.Theme.Fill(bar, "well")
-        ns.Theme.Border(bar, "accent")
+    ns.Theme.Fill(bar, "well")
+    ns.Theme.Border(bar, "accent")
     bar.slots = {}
     bar.entry, bar.owner = false, false
     bar.wait = 0

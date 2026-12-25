@@ -311,8 +311,7 @@ function Widgets.CreateButton(parent, text, onClick, opts)
     --- How lit the button is: 0 at rest, 1 under the mouse.
     local function Light(p)
         p = p or 0
-            button.background:SetColorTexture(Blend(opts.baseColor, "rowHover", p))
-            Theme.PaintPlate(button.background, primary, p, rawget(button, "held"))
+        Theme.PaintPlate(button.background, primary, p, rawget(button, "held"))
 
         local r, g, b, a = Motion.Mix(edgeKey, hotEdge, p, edgeAlpha, 1)
         for _, edge in ipairs(button.borderTextures or {}) do
@@ -321,7 +320,7 @@ function Widgets.CreateButton(parent, text, onClick, opts)
         local top = button.borderTextures and button.borderTextures[1]
         if top then top:SetColorTexture(Motion.Mix(topKey, hotTop, p, edgeAlpha, 1)) end
 
-            button.label:SetTextColor(Blend(labelKey, labelHot, p))
+        button.label:SetTextColor(Blend(labelKey, labelHot, p))
     end
     button.Light = Light
 

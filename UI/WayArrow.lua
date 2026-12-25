@@ -103,8 +103,8 @@ function ArrowUI.GlassBody(frame, ...)
     if not ok or type(body) ~= "table" then return nil end
     -- Kept on the frame first, so the shadow follows its cut corners.
     frame.glassBody = body
-        local okShadow, shadow = pcall(Glass.Shadow, frame, 6.5, 5.7)
-        if okShadow then body.shadow = shadow end
+    local okShadow, shadow = pcall(Glass.Shadow, frame, 6.5, 5.7)
+    if okShadow then body.shadow = shadow end
     return body
 end
 
@@ -204,12 +204,12 @@ function ArrowUI:Build()
     self.dot = dot
 
     -- The house close gem at the right end, inside the pill.
-        local close = ns.Titanforged.CloseGem(frame, function() ArrowUI:Close() end)
-        close:SetSize(CLOSE, CLOSE)
-        close:ClearAllPoints()
-        close:SetPoint("RIGHT", frame, "RIGHT", -GAP, 0)
-        close:SetFrameLevel(frame:GetFrameLevel() + 3)
-        self.close = close
+    local close = ns.Titanforged.CloseGem(frame, function() ArrowUI:Close() end)
+    close:SetSize(CLOSE, CLOSE)
+    close:ClearAllPoints()
+    close:SetPoint("RIGHT", frame, "RIGHT", -GAP, 0)
+    close:SetFrameLevel(frame:GetFrameLevel() + 3)
+    self.close = close
 
     -- The place on top in gilt, how far under it in white.
     self.title = Label(frame, "small", "gilt")

@@ -161,8 +161,8 @@ function Bar:Arrived(place)
     if ns.Bags then ns.Bags:Fresh(function() Bar:Changed() end) end
     self:Refresh()
     -- The game can show its window a moment after the event.
-        C_Timer.After(0, function() Bar:Refresh() end)
-        C_Timer.After(0.3, function() Bar:Refresh() end)
+    C_Timer.After(0, function() Bar:Refresh() end)
+    C_Timer.After(0.3, function() Bar:Refresh() end)
     return true
 end
 
