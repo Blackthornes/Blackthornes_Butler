@@ -9,7 +9,7 @@ local ns = env.Load()
 env.Enable(ns)
 
 local One = ns.OneSettings
-suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 9)
+suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 10)
 suite.check("Butler joined", One.hub.entries["butler"] ~= nil and One.hub.entries["butler"].name == "Butler")
 suite.check("this copy draws the window", One.Drawer().api == One)
 
@@ -274,5 +274,8 @@ newsButton:GetScript("OnClick")(newsButton)
 suite.check("What's New: Open opens the window", newsOwner.frame and newsOwner.frame:IsShown())
 newsButton:GetScript("OnClick")(newsButton)
 suite.check("a second click leaves it open", newsOwner.frame:IsShown() == true and not newsOwner.closing)
+
+-- Find a Setting: rows used again, and no row its page hides.
+dofile(lfs_cwd .. "/tools/findsetting.lua")(ns, suite.check)
 
 suite.done()
