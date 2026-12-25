@@ -154,6 +154,51 @@ suite.check("the one playing first, then the others", names[1] == "Ana Thornfiel
     table.concat(names, ", "))
 suite.check("another character's number counts only for them", KeepHere:Count(901) == 7
     and KeepHere:CountFor("Player-1-0000BBBB", 901) == 2)
+-- A number still being typed when a picker is clicked is saved, on the item
+-- it was typed for (bug check, 2026-12-25): it was lost.
+do
+    local edit = controls.keepCount.editBox
+    local hadFocus, typing = edit.HasFocus, false
+    edit.HasFocus = function() return typing end
+    edit.ClearFocus = function()
+        if not typing then return end
+        typing = false
+        edit:GetScript("OnEditFocusLost")(edit)
+    end
+    KeepHere:Set(902, 3)
+    SettingsUI:SyncKeepHere()
+    controls.keepWho:Pick(1)
+    controls.keepWhat:Pick(1)
+    local items = KeepHere:Items("Player-1-0000AAAA")
+    suite.check("two items on the list", #items == 2, #items)
+    local first, second = items[1], items[2]
+    local function Now(id) return KeepHere:CountFor("Player-1-0000AAAA", id) end
+    typing = true
+    edit:SetText("9")
+    controls.keepWhat:Pick(2)
+    suite.check("the typed number is kept for its item", Now(first.itemID) == 9, tostring(Now(first.itemID)))
+    suite.check("the next item keeps its own", Now(second.itemID) == second.count, tostring(Now(second.itemID)))
+    suite.check("and the box shows it", edit:GetText() == tostring(second.count), edit:GetText())
+    controls.keepWhat:Pick(1)
+    typing = true
+    edit:SetText("8")
+    controls.keepWho:Pick(controls.keepWho.index + 1)
+    suite.check("the same as another character is picked", Now(first.itemID) == 8, tostring(Now(first.itemID)))
+    suite.check("whose own number stays", KeepHere:CountFor("Player-1-0000BBBB", 901) == 2)
+    controls.keepWho:Pick(1)
+    controls.keepWhat:Pick(1)
+    typing = true
+    edit:SetText("0")
+    controls.keepWhat:Pick(2)
+    suite.check("0 takes its item off the list", Now(first.itemID) == nil)
+    suite.check("and the one picked is the one shown", controls.keepWhat:GetName() == second.name
+        and edit:GetText() == tostring(second.count), controls.keepWhat:GetName())
+    edit.HasFocus, edit.ClearFocus = hadFocus, nil
+    KeepHere:Set(901, 7)
+    KeepHere:Set(902, 5)
+    controls.keepWho:Pick(1)
+    controls.keepWhat:Pick(1)
+end
 controls.keepWho:Pick(controls.keepWho.index + 1)
 suite.check("stepping to the other character", controls.keepWho:GetName() == "Bo Udderly",
     controls.keepWho:GetName())

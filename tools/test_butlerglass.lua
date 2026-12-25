@@ -173,6 +173,9 @@ local ok, err = pcall(function()
     ns.UI:Hide()
     check("money as before", not ns.Items.FormatMoney(900000):find("coin_", 1, true))
     check("headings in capitals as before", ns.ButlerGlass.HeadWords("Trade Goods") == "TRADE GOODS")
+    -- Letters with accents too, and Cyrillic (bug check, 2026-12-25).
+    check("every letter of them", ns.ButlerGlass.HeadWords("Enchères") == "ENCHÈRES"
+        and ns.ButlerGlass.HeadWords("Продать") == "ПРОДАТЬ", ns.ButlerGlass.HeadWords("Enchères"))
     check("the grip stays put", ns.ButlerGlass.InnerGrip(env.Stub(), env.Stub()) == false
         and ns.ButlerGlass.FootRoom() == 0)
     check("the scroll bar as before", ns.Widgets.CreateScrollbar(CreateFrame("Frame", nil, UIParent), "metal"):GetWidth() == 8)

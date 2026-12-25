@@ -57,6 +57,30 @@ UI:Clicked(Header("sell"), "LeftButton")
 suite.check("a group opened by hand stays open", Header("sell").folded == false)
 UI:Folded().sell = nil
 
+-- A heading the card leaves open folds on the first click (bug check,
+-- 2026-12-25): that click did nothing.
+do
+    local jobs = ns.Jobs
+    local later = jobs.LaterLines
+    jobs.LaterLines = function() return { { type = "jobnote", text = "Train at level 30" } } end
+    local groups = {}
+    for _, line in ipairs(UI:Lines()) do
+        if line.type == "header" and not line.folded and line.group.verdict ~= "now" then
+            groups[#groups + 1] = line
+        end
+    end
+    suite.check("some headings stay open under the card", #groups > 0)
+    for _, line in ipairs(groups) do
+        local verdict = line.group.verdict
+        UI:Clicked(line, "LeftButton")
+        suite.check(verdict .. ": the first click folds it", Header(verdict).folded == true)
+        UI:Clicked(Header(verdict), "LeftButton")
+        suite.check(verdict .. ": the next opens it", Header(verdict).folded == false)
+        UI:Folded()[verdict] = nil
+    end
+    jobs.LaterLines = later
+end
+
 -- 3.
 env.Fire("MERCHANT_SHOW")
 UI:Refresh(true)

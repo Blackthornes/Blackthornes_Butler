@@ -55,4 +55,16 @@ Check("on the Always sell list", "Tattered Feather", "sell")
 local bound = Check("a soulbound item", "Bound Trinket", nil)
 suite.check("no Always Auction for soulbound", bound and not bound.auction:IsShown())
 
+-- One long line makes the menu wide for that item only (bug check,
+-- 2026-12-25): rows whose words never change kept the widest width.
+UI.FitMenu(UI.menu, { UI.menu.keep, UI.menu.sell, UI.menu.auction, UI.menu.mail })
+local short = UI.menu:GetWidth()
+UI.menu.keep:SetText(("A very long line "):rep(6))
+UI.FitMenu(UI.menu, { UI.menu.keep, UI.menu.sell, UI.menu.auction, UI.menu.mail })
+suite.check("a long line widens the menu", UI.menu:GetWidth() > short, UI.menu:GetWidth())
+UI.menu.keep:SetText("Always Keep")
+UI.FitMenu(UI.menu, { UI.menu.keep, UI.menu.sell, UI.menu.auction, UI.menu.mail })
+suite.check("and the next menu is its own width again", UI.menu:GetWidth() == short,
+    UI.menu:GetWidth() .. " vs " .. short)
+
 suite.done()

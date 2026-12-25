@@ -346,6 +346,7 @@ function GoalsUI:Draw(view, maxHeight)
     end
     local folded = self:IsFolded()
     local rows, height = {}, 0
+    self.more = 0
     if view == "all" then
         local everyone = GG:Everyone()
         local shown = math.min(#everyone, self.MOST_CHARACTERS)

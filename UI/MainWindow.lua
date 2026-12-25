@@ -269,6 +269,7 @@ function UI:Build()
         { width = ERRAND_WIDTH, height = 24 })
     self.takeButton.tooltipText = L["Takes out upgrades to wear and what your crafts still need."]
     self.takeButton:Hide()
+    for _, button in ipairs({ self.mailButton, self.bankButton, self.takeButton }) do Widgets.ButtonTip(button) end
 
     -- Craft When It Pays More (2026-10-19): on the Craft heading, puts each
     -- row's craft in Tradeskills' queue.
@@ -536,6 +537,7 @@ function UI.CreateRow(row)
     })
     row.action:SetPoint("RIGHT", top, "RIGHT", -8, 0)
     row.action:Hide()
+    Widgets.ButtonTip(row.action)
 end
 
 --- The row's button: Fill on the Ammo row, Craft on a job, Fill mail on
@@ -936,7 +938,7 @@ function UI.DrawRow(row, data)
         local Look = ns.ButlerGlass
         if Look then Look.HeadingSize(row.name) end
         row.name:SetTextColor(Theme.Unpack("accent"))
-        row.name:SetText(Look and Look.HeadWords(group.label) or group.label:upper())
+        row.name:SetText(Look and Look.HeadWords(group.label) or ns.SearchWords.Upper(group.label))
         UI.MarkHeading(row, group.verdict)
         row.reason:SetText(group.noCount and ""
             or (UI.Plural(group.count, group.one or L["item"], group.many or L["items"]) .. UI.SoldText(group)))
@@ -1466,7 +1468,9 @@ function UI:Clicked(data, button)
         if self:BagSearch() ~= "" then return end
         local folded = self:Folded()
         local verdict = data.group.verdict
-        local fold = not UI.IsFolded(folded, verdict, verdict ~= "now" and self.nowSteps or nil)
+        -- As the heading is drawn: some start open though the Right Now
+        -- card folds the rest.
+        local fold = not data.folded
         if fold then
             folded[verdict] = true
         elseif UI.FOLDED_AT_FIRST[verdict] or self.nowSteps then
@@ -1821,7 +1825,9 @@ function UI.MenuRow(parent, text, onClick)
 
     function row:SetText(value)
         self.label:SetText(value)
-        self:SetWidth(math.max(MENU_WIDTH - 16, Theme.TextWidth("small", value) + 20))
+        -- Its own width, before UI.FitMenu makes every row the widest one's.
+        self.wide = math.max(MENU_WIDTH - 16, Theme.TextWidth("small", value) + 20)
+        self:SetWidth(self.wide)
     end
     function row:GetText() return self.label:GetText() end
     function row:SetActive(on)
@@ -2362,7 +2368,8 @@ local function SpellRow(menu)
     function row:SetText(value)
         self.label:SetText(value)
         local extra = self.skipped and (Theme.TextWidth("small", L["Bring Back"]) or 0) + 16 or 0
-        self:SetWidth(math.max(MENU_WIDTH - 16, (Theme.TextWidth("small", value) or 0) + SPELL_ICON + 26 + extra))
+        self.wide = math.max(MENU_WIDTH - 16, (Theme.TextWidth("small", value) or 0) + SPELL_ICON + 26 + extra)
+        self:SetWidth(self.wide)
     end
     RowTip(row, function(self) return not self.skipped and L["Skips every rank, now and later."] or nil end)
     return row
@@ -2503,7 +2510,7 @@ function UI.FitMenu(menu, buttons)
     local title = menu.title and menu.title:GetText()
     if type(title) == "string" then width = math.max(width, Theme.TextWidth("small", title) or 0) end
     for _, button in ipairs(buttons) do
-        if button:IsShown() then width = math.max(width, button:GetWidth() or 0) end
+        if button:IsShown() then width = math.max(width, rawget(button, "wide") or button:GetWidth() or 0) end
     end
     local place = 0
     for _, button in ipairs(buttons) do

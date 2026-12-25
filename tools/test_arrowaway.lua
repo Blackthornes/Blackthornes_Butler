@@ -99,4 +99,21 @@ _G.Polestar = nil
 ns.db.arrowBy = nil
 
 _G.TomTom = nil
+-- 3. The red gem takes the step box off with the arrow (bug check,
+-- 2026-12-25), and Window Locations: Set Default puts the arrow back.
+ns.db.useTomTom = false
+Arrow:Aim({ name = TRAINER.name, zone = TRAINER.zone, map = TRAINER.map, x = TRAINER.x, y = TRAINER.y })
+ArrowUI:Refresh()
+local card = ns.TravelCard.frame
+ns.TravelCard.frame = env.Stub({ _shown = true })
+ArrowUI:Close()
+suite.check("the arrow is off", not Arrow.IsOn() and not ArrowUI.frame:IsShown())
+suite.check("and the step box with it", not ns.TravelCard.frame:IsShown())
+ns.TravelCard.frame = card
+
+ns.db.wayArrowX, ns.db.wayArrowY = 400, 300
+ns.SettingsUI:ResetAllWindows()
+suite.check("Set Default forgets where the arrow was dragged", ns.db.wayArrowX == nil and ns.db.wayArrowY == nil,
+    tostring(ns.db.wayArrowX))
+
 suite.done()

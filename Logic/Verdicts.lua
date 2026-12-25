@@ -641,7 +641,7 @@ function STEPS.keepHere(self, c)
     -- then keeps that many in the bags, as it always has, or each visit
     -- would bank the last of them.
     if whole > (count or 0) then
-        local verdict, reason, unit, final, extra = self:Decide(c.entry, c.noAlt, "banked", c.pastWear)
+        local verdict, reason, unit, final, extra = self:Decide(c.entry, c.noAlt, "banked", c.pastWear, c.pastDrop)
         if verdict == "bank" then
             count, listName, across = ns.KeepHere:Whole(c.itemID)
             shown = nil

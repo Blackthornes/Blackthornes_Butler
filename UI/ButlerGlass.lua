@@ -35,7 +35,7 @@ end
 function ButlerGlass.HeadWords(text)
     text = text or ""
     if ButlerGlass.On() then return text end
-    return text:upper()
+    return ns.SearchWords.Upper(text)
 end
 
 --- A heading's label one size up in glass. The label's own font is kept, so

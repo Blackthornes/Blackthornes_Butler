@@ -41,6 +41,8 @@ Selling.BATCH = 12
 Selling.GAP = 0.3
 -- How long after the first click's sale the quiet check waits.
 Selling.QUIET_WAIT = 1
+-- How many times, a second apart, it looks before calling selling blocked.
+Selling.QUIET_LOOKS = 5
 
 -- What Butler's button sold this visit, [itemID] = true: a buyback of one
 -- teaches Butler to keep it (Logic/Learning.lua).
@@ -245,6 +247,8 @@ function Selling:Create()
             frame:SetAttribute("macrotext", nil)
         end
         if item then
+            local quiet = Selling.quiet
+            if quiet and quiet.bag == item.bag and quiet.slot == item.slot then quiet.clicked = true end
             Selling:Told(item)
             if Selling:TestResult() == nil then
                 -- Once the click's own sale has settled.
@@ -420,7 +424,7 @@ end
 --- and keep whether the game let it, so later clicks sell up to 12. Says
 --- nothing: the button's words change when it works.
 function Selling:QuietTest(clicked)
-    if self:TestResult() ~= nil or self.selling or InCombat() then return end
+    if self:TestResult() ~= nil or self.selling or self.quiet or InCombat() then return end
     if not self:MerchantOpen(true) then return end
     local use = Items.Resolve("C_Container.UseContainerItem")
     if not use then return end
@@ -439,19 +443,38 @@ function Selling:QuietTest(clicked)
     local called, err = pcall(use, item.bag, item.slot)
     Selling.testing = false
 
-    C_Timer.After(1, function()
+    self.quiet = item
+    local looks = 0
+    local function Look()
+        looks = looks + 1
         local still = Bags.ReadSlot(item.bag, item.slot)
         local gone = not (still and still.itemID == item.itemID)
         local gained = (type(GetMoney) == "function" and GetMoney() or 0) > before
         local works = called and gone and gained
-        if Selling:TestResult() ~= nil then return end
+        if Selling:TestResult() ~= nil then
+            Selling.quiet = nil
+            return
+        end
+        -- A click aimed at this stack, or a vendor left before the answer,
+        -- leaves nothing to learn: the next Sell click tests again.
+        if item.clicked or not (works or Selling:MerchantOpen(true)) then
+            Selling.quiet = nil
+            return
+        end
+        -- Lag can hold a sale up, and the answer is kept for good.
+        if called and not works and looks < Selling.QUIET_LOOKS then
+            C_Timer.After(1, Look)
+            return
+        end
+        Selling.quiet = nil
         ns.db.sellTest = { at = time(), result = works and "works" or "blocked", quiet = true,
             error = (not called and err) and tostring(err):sub(1, 120) or nil }
         if gone then
             Selling:Told(item)
         end
         Selling:Update()
-    end)
+    end
+    C_Timer.After(1, Look)
 end
 
 --- One line for /bbutler probe.

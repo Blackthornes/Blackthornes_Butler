@@ -376,3 +376,26 @@ Check: A drag's reach comes from the list's real length, not a column size
   on each one changes nothing.
 Why: The second column of the Order page grew past the first, so a rule
   could not reach the last slots and a click there moved it (2026-12-25).
+
+## An answer that comes after a wait
+Lines: Bags:Fresh\(|InCombat\(\)|PLAYER_REGEN_
+Check: What a late answer puts on screen checks the fight and the vendor
+  again when it comes. What greys in a fight greys on PLAYER_REGEN_DISABLED
+  itself, when InCombatLockdown still says no, and comes back on
+  PLAYER_REGEN_ENABLED by itself.
+Why: The trash can came up in a fight that started while the bags were read,
+  and Sort on Butler Bags stayed grey after one (2026-12-25).
+
+## Asking the auction house what an item is
+Lines: GetItemCommodityStatus|GetItemKeyInfo
+Check: GetItemCommodityStatus takes an item in the bags (an ItemLocation) and
+  raises on an item ID. The test's fake must refuse what the game refuses.
+Why: Buy Quest Items offered Buy for things sold one at a time, since the
+  pcall hid the error and the fake took an ID (2026-12-25).
+
+## Chat that says something was done
+Lines: AUCTION_HOUSE_SHOW_ERROR|COMMODITY_PURCHASE_|onDone\(|leftOver
+Check: The words count what came (the bags or the purse), not what was asked
+  for, and an answer that comes late still counts.
+Why: Buy said "bought 60" for a buy the game refused, and one slow sale was
+  saved as "blocked" for good (2026-12-25).

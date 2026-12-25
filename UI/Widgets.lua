@@ -238,6 +238,23 @@ end
 
 local HOVER_TIME = 0.12
 
+--- Show the words a button carries in `tooltipText` while the mouse is on it.
+function Widgets.ButtonTip(button)
+    local enter, leave = button:GetScript("OnEnter"), button:GetScript("OnLeave")
+    button:SetScript("OnEnter", function(self, ...)
+        if enter then enter(self, ...) end
+        if self.tooltipText and GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(self.tooltipText, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    button:SetScript("OnLeave", function(self, ...)
+        if leave then leave(self, ...) end
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+end
+
 --- A button in the house style.
 --
 -- opts: width, height; primary (the one button on a screen that does the

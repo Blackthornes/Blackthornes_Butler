@@ -1233,7 +1233,8 @@ in all" (the button sits where a price goes, 2026-12-22). Two clicks, never one:
 again, and short of gold Pay buys nothing. One buy at a time; closing the
 auction house, an unavailable price, a failure or no answer
 (`QUOTE_WAIT`, `BUY_WAIT`) lets it go. An item sold one at a time
-(`GetItemCommodityStatus` 1) gets Search instead (`Quests:Search` for that
+(`GetItemCommodityStatus` 1, asked with the item in the bags, since Forever
+refuses an ID; one not carried goes by whether it stacks) gets Search instead (`Quests:Search` for that
 item). The gold fund never limits it. Tested in `tools/test_questbuy.lua`.
 What was bought comes by mail, and the quest log goes on asking for it
 until then, so each buy is noted per character in `questBought`

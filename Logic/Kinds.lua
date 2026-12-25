@@ -129,8 +129,8 @@ end
 local function IsWrit(name)
     if type(name) ~= "string" then return false end
     -- By the English name only for now: how other clients name writs is
-    -- not seen yet.
-    return name:find("Writ", 1, true) ~= nil
+    -- not seen yet. The whole word: "Writhing" and "Writings" are not writs.
+    return name:find("%f[%a]Writs?%f[%A]") ~= nil
 end
 
 --- The kind of an item in the bags, or nil.

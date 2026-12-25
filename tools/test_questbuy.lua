@@ -11,7 +11,9 @@
 --   5. Short of gold, Pay buys nothing and says how much it needs.
 --   6. Nobody selling, a failed buy or no answer: nothing is bought and
 --      chat says so. Closing the auction house lets the buy go.
---   7. Items not sold in stacks get Search, never Buy.
+--   7. Items not sold in stacks get Search, never Buy. The game says which
+--      for an item in the bags and refuses an item ID, as on Forever; one
+--      not carried goes by whether it stacks.
 --   8. What was bought comes by mail, so until the quest has it the row
 --      says so, has no Buy, and For your quests leaves it out.
 
@@ -57,8 +59,14 @@ _G.C_AuctionHouse = {
     StartCommoditiesPurchase = function(id, count) calls[#calls + 1] = { "start", id, count } end,
     ConfirmCommoditiesPurchase = function(id, count) calls[#calls + 1] = { "confirm", id, count } end,
     CancelCommoditiesPurchase = function() calls[#calls + 1] = { "cancel" } end,
-    GetItemCommodityStatus = function(id) return status[id] or 2 end,
+    GetItemCommodityStatus = function(where)
+        if type(where) ~= "table" then error("bad argument #1 to 'GetItemCommodityStatus'") end
+        return status[fake.bags[where.bag][where.slot].id] or 2
+    end,
 }
+_G.ItemLocation = { CreateFromBagAndSlot = function(_, bag, slot)
+    return { bag = bag, slot = slot, IsValid = function() return fake.bags[bag][slot] ~= nil end }
+end }
 _G.BlackthornesTS_API = { version = 1, GetPrice = function(id) return id == 730 and 240 or nil end }
 
 -- Timers wait until the test says.
@@ -180,7 +188,7 @@ suite.check("and the rows go", #BuyRows() == 0)
 -- 7. Not sold in stacks.
 ns.charDB.questBought = nil
 env.Fire("AUCTION_HOUSE_SHOW")
-status[731] = 1
+fake.info[731] = { id = 731, name = "Goretusk Snout", price = 5, stack = 1 }
 local starts = Count("start")
 UI.UpdateRow(row, BuyRows()[2])
 suite.check("no Search without Tradeskills", not row.action:IsShown())
@@ -195,8 +203,15 @@ suite.check("Search looks it up and buys nothing", #sent == 1 and sent[1][1].ite
 ns.HandleSlash("quests buy off")
 suite.check("/bbutler quests buy off unticks it", ns.db.questBuy == false and #BuyRows() == 0)
 
+-- An item carried: the game's own answer counts.
+status[730] = 1
+suite.check("one carried that the game sells one at a time gets Search", QuestBuy.Kind(730) == "search")
+status[730] = nil
+suite.check("one carried that it sells in stacks gets Buy", QuestBuy.Kind(730) == "buy")
+fake.info[731] = nil
+suite.check("one nobody can say yet gets Buy", QuestBuy.Kind(731) == "buy")
+
 -- 8. Bought, and waiting in the mail.
-status[731] = 2
 _G.BlackthornesTS = nil
 ns.db.questBuy = true
 ns.charDB.questBought = nil

@@ -31,6 +31,7 @@ function SettingsUI:ResetPositions()
     db.settingsPoint, db.settingsRelativePoint, db.settingsX, db.settingsY = nil, nil, nil, nil
     db.point, db.relativePoint, db.x, db.y = nil, nil, nil, nil
     db.windowLeft, db.windowTop = nil, nil
+    if ns.WayArrowUI then ns.WayArrowUI:ResetPosition() end
     local tabs = ns.ButlerTabs
     if tabs and tabs.Hosted and tabs:Hosted() then return end
     local frame = ns.UI and rawget(ns.UI, "frame")
@@ -389,6 +390,8 @@ function SettingsUI:SyncKeepHere()
     local picked = items[what.index]
     local all = picked and ns.KeepHere.IsAll(picked.count)
     controls.keepCount:SetText(picked and not all and tostring(picked.count) or "")
+    -- Whose number the box shows, so a number typed there is saved there.
+    controls.keepCount.shows = picked and { guid = guids[who.index], itemID = picked.itemID, count = picked.count } or false
     if controls.keepAll then
         controls.keepAll:SetText(all and L["Keeping All"] or L["Keep All"])
         controls.keepAll:SetLabelColor(picked and not all and nil or "dim")

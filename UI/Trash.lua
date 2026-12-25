@@ -354,6 +354,8 @@ end
 function Trash:Place(frames, bags)
     self.waiting = false
     if self.stale then return self:Changed() end
+    -- A fight or a vendor can come while the bags are read.
+    if ns.InCombat() or self.atVendor then return self:Hide() end
     local pick = self:Merge(bags) or self:Pick(bags)
     local button = pick and self:FindButton(frames, pick.entry.bag, pick.entry.slot)
     if not button then return self:Hide() end
