@@ -350,6 +350,13 @@ suite.check("a row for now and one for the next level", rows[1] and rows[1].type
 local jobRows = Jobs:Lines()
 suite.check("Jobs leads with the spells to train now only", jobRows[1] and jobRows[1].type == "train"
     and not (jobRows[2] and jobRows[2].type == "trainnext"))
+-- The rows for now never look the other characters up: that is Later's
+-- work, and one draw did it twice (2026-12-25).
+local looked, realOthers = 0, CT.Others
+CT.Others = function(...) looked = looked + 1 return realOthers(...) end
+Jobs:Lines()
+suite.check("the rows for now leave the other characters alone", looked == 0, looked)
+CT.Others = realOthers
 local later = Jobs:LaterLines()
 suite.check("the next level waits under Later", later[1] and later[1].type == "trainnext")
 

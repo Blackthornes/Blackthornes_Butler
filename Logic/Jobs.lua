@@ -966,10 +966,7 @@ end
 function Jobs:Lines()
     local plan = self:Plan()
     -- Only spells to train now lead; the rest waits under Later.
-    local rows = {}
-    for _, row in ipairs(self:TrainingLines()) do
-        if row.type == "train" then rows[#rows + 1] = row end
-    end
+    local rows = self:TrainingLines(true)
     -- What the open quests still want that can be bought (Logic/Quests.lua).
     local quest = ns.Quests and ns.Quests:Step()
     if quest then
@@ -1018,8 +1015,9 @@ end
 
 --- Class spells to train lead the group (Logic/ClassTraining.lua): what
 --- can be trained now, what comes at the next level, and a line for each
---- other character with spells waiting.
-function Jobs:TrainingLines()
+--- other character with spells waiting. `nowOnly` true gives the first
+--- alone, without looking the other characters up.
+function Jobs:TrainingLines(nowOnly)
     local training = ns.ClassTraining
     local rows = {}
     if not (training and training:IsOn()) then return rows end
@@ -1027,6 +1025,7 @@ function Jobs:TrainingLines()
     if #plan.ready > 0 then
         rows[#rows + 1] = { type = "train", plan = plan }
     end
+    if nowOnly then return rows end
     if #plan.next > 0 then
         rows[#rows + 1] = { type = "trainnext", plan = plan }
     end

@@ -5064,6 +5064,9 @@ The owner picked all of these from mockups.
   each entry's row (`Verdicts:KeptRow`).
 - `BagWindow` puts a square in place only when its size or spot changes
   (`placed`, forgotten by `DrawAgain` with `drawn`).
+- `Jobs:Lines` asks for the spells to train now only
+  (`Jobs:TrainingLines(true)`); the other characters are looked up once a
+  draw, for Later.
 - `Restock:AsksHere` reads everyone's counts only when there is an ask.
 - `Data/QuestItems.lua` and all of `Data/ClassSpells.lua` are text read when
   asked for, written by their `tools/` scripts.
