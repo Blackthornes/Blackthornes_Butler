@@ -8,8 +8,7 @@ inside whatever Blizzard API received it rather than at the line that lost it.
 The syntax check cannot see either, so this walks the addon's own code and
 reports both.
 
-Only checks the addon's own names, never Blizzard APIs, which are checked at
-runtime by Compat instead.
+Only checks the addon's own names, never Blizzard APIs.
 """
 
 import collections
@@ -38,12 +37,7 @@ CONST_ASSIGN = re.compile(r"([A-Z][A-Z0-9_]{2,})[ \t]*(?:,[ \t]*[A-Za-z0-9_]+)*[
 LOCAL_ASSIGN = re.compile(r"local[ \t]+([A-Z][A-Z0-9_, \t]*?)[ \t]*=")
 
 # Methods attached dynamically rather than with `function X:Y()`.
-DYNAMIC = {
-    "SetText", "SetEnabledState", "ApplyBaseColor", "SetValue", "GetValue",
-    "SetOptions", "SetChecked", "GetChecked", "SetData", "GetData", "Refresh",
-    "SetProgress", "Select", "IsRunning", "GetProgress", "Start", "Cancel",
-    "UpdatePosition", "GetCharacterRecord", "UpdateRange", "FitContent",
-}
+DYNAMIC = {"SetValue"}
 
 # Widget methods: inside an OnDragStart or similar, `self` is the frame, not
 # the module, so these are not undefined module calls.
@@ -56,14 +50,7 @@ FRAME_METHODS = {
 }
 
 # Constants owned by WoW or Lua rather than by us.
-KNOWN_GLOBALS = {
-    "DEFAULT_CHAT_FRAME", "ITEM_QUALITY_COLORS", "UISpecialFrames",
-    "BACKPACK_CONTAINER", "NUM_BAG_SLOTS", "BANK_CONTAINER",
-    "REAGENTBANK_CONTAINER", "NUM_BANKBAGSLOTS", "SOUNDKIT",
-    "LE_ITEM_CLASS_TRADEGOODS",
-    # Localised UI strings.
-    "YES", "NO", "ACCEPT", "CANCEL", "OKAY", "CLOSE", "NONE", "UNKNOWN",
-}
+KNOWN_GLOBALS = {"DEFAULT_CHAT_FRAME", "SOUNDKIT"}
 
 
 def strip_prose(source):
