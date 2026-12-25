@@ -999,8 +999,7 @@ the window like Leave form, which wins in a form) reading "Open NAME" over
 its Craft button. That click opens the window; the next Craft crafts.
 `TRADE_SKILL_SHOW`/`CLOSE` redraw the lines. Tested in `tools/test_jobs.lua`.
 When nothing here can be done yet and the next character can (the owner,
-2026-10-11: "a sub craft on another character needs to go to a top step
-if they already have the materials"), `Jobs:Plan`'s `goFirst` puts that
+2026-10-11), `Jobs:Plan`'s `goFirst` puts that
 character's line, "First: NAME", above this character's steps, and Log out
 sits on that line. Tradeskills names who holds a missing
 material (`missing[i].from`, "NAME has it.") and gives that character a
@@ -1407,9 +1406,7 @@ when that one goes. Only an arrow that has shown counts (`ArrowUI.shown`):
 one saved from before, with another arrow already up at login, still waits
 and shows once the other goes. Butler only; the other four keep waiting.
 
-Put away on arrival (the owner, 2026-12-05: "Arrows in our addon should
-stay for a moment and put themselves away once the location is reached by
-default"). `ArrowUI:PutAwayOnArrival` (UI/WayArrow.lua) times how long the
+Put away on arrival (the owner, 2026-12-05). `ArrowUI:PutAwayOnArrival` (UI/WayArrow.lua) times how long the
 pill has said "You're there" at the same place (`ArrowUI.ARRIVED_HOLD`, 3
 seconds; a gap of over a second between draws starts the count again),
 then calls `WayArrow:Arrived()`, which is `Clear()`, as the close gem does,

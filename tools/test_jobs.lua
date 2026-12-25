@@ -416,7 +416,7 @@ suite.check("all lines are back", plan.here and #plan.others == 2)
 UI:Clicked({ type = "jobnext" }, "RightButton")
 suite.check("a line with no name opens nothing", not UI.menu:IsShown())
 UI:Hide()
--- 7d. Clear Items (mechiah's report, the owner said build it, 2026-11-10):
+-- 7d. Clear Items (a player's report, the owner said build it, 2026-11-10):
 -- under Ignore Until Next Login, armed by one click, done by the second.
 UI:Show("bags")
 plan = Fresh({ ANA, CY, WITHER })
