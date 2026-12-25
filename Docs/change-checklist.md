@@ -368,3 +368,11 @@ Check: A guessed length (a ship's loop, a respawn) is never run forward for
   sign for its ship) is checked against where the thing itself is.
 Why: A zeppelin's loop was guessed at 270 seconds for 356, so its wait was
   wrong within the hour and sent a player the long way round (2026-12-23).
+
+## A number that repeats the size of a list
+Lines: PER_COLUMN|SlotAt|NearestSlot
+Check: A drag's reach comes from the list's real length, not a column size
+  set when the list was shorter. A test walks every slot, and a plain click
+  on each one changes nothing.
+Why: The second column of the Order page grew past the first, so a rule
+  could not reach the last slots and a click there moved it (2026-12-25).
