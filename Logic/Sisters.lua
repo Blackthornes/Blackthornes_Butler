@@ -7,9 +7,10 @@
 -- or answers something other than a table is simply not asked: its steps
 -- in Logic/Verdicts.lua are skipped and Butler judges as it did on its own.
 --
--- Answers are not kept here. Verdicts:Judge keeps its verdict per item
--- until Verdicts.version moves, which it does whenever the Butler window
--- opens, so each sister is asked about an item once per look.
+-- Verdicts:Judge keeps its verdict per item until Verdicts.version moves,
+-- which it does whenever the Butler window opens. Only Tradeskills' answers
+-- are kept here, for a moment (Sisters.SOON), so each sister is asked about
+-- an item once per look.
 
 local _, ns = ...
 

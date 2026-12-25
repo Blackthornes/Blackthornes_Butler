@@ -1250,9 +1250,10 @@ item the log doesn't name keeps its note, since names load late.
 
 The owner said build it (2026-10-13), in Butler and Equipment: which class
 spells the character (and the other characters) can train now and soon,
-and what they cost. `Logic/ClassTraining.lua`, `Data/ClassSpells.lua` and
-`tools/make_class_spells.py` are the same files in both addons (a fix to
-one belongs in both); neither calls the other for it. The data is
+and what they cost. `Logic/ClassTraining.lua` is the same file in both addons (a fix
+to one belongs in both). `Data/ClassSpells.lua` and
+`tools/make_class_spells.py` hold the same spells in both, but Butler keeps
+them as text ("Fewer asks and lighter reads"); neither calls the other for it. The data is
 generated from the Forever client's game tables (`make_class_spells.py
 <tables folder> --build <build>`; never edit it by hand, never commit the
 tables): each class's trainable spells with level, rank, races and the rank
