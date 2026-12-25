@@ -153,7 +153,6 @@ ns.db.goldSent["Ana Ash"] = { { amount = 10 * G, at = now - 600, before = 40 * G
 holdings[3].gold, holdings[3].goldAt = 5 * G, now - 60
 holdings[3].mailAt, holdings[3].mailMoney = now - 60, 0
 Funds:Changed()
-Funds:Plan()
 suite.check("an empty mailbox after the send lets the note go", ns.db.goldSent["ana"] == nil)
 ns.db.goldSent["Ana Ash"] = { { amount = 10 * G, at = now - 600, before = 40 * G } }
 holdings[3].mailMoney = 10 * G
@@ -168,7 +167,6 @@ holdings[3].clearedAt = now - 30
 Funds:Changed()
 Funds:Plan()
 suite.check("Clear Items after the send lets the note go", ns.db.goldSent["ana"] == nil)
-holdings[3].mailAt, holdings[3].mailMoney, holdings[3].clearedAt = nil, nil, nil
 suite.check("Taken: a fresh note with nothing new is not taken",
     not Funds.Taken({ gold = 5 * G, goldAt = now - 900 }, 10 * G, now - 600, 40 * G))
 

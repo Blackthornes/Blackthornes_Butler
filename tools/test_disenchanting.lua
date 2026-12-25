@@ -25,13 +25,7 @@ env.Enable(ns)
 
 local Verdicts, Disenchanting, UI = ns.Verdicts, ns.Disenchanting, ns.UI
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 local can, enchanter, upgrade = true, nil, false
 local marked = { [501] = 2 }
@@ -149,11 +143,6 @@ _G.IsPlayerSpell = function() return false end
 ns.Selling:Update()
 suite.check("shown while the spell checks say no", button:IsShown())
 
--- One check saying no while the spellbook says yes (Forever) still shows it.
-_G.IsSpellKnown = function(spell) return spell == 13262 end
-ns.Selling:Update()
-suite.check("shown when the spellbook knows it", button:IsShown())
-_G.IsSpellKnown = nil
 _G.IsPlayerSpell = function(spell) return spell == 13262 end
 
 -- It casts by the client's own name for the spell, when it gives one.

@@ -23,12 +23,7 @@ env.FakeBags({
 local learner = { me = true, profession = "Tailoring", skill = 250, has = 225, now = false }
 local tsButler = {
     Advise = function() return { auction = 0 } end,
-    Holdings = function()
-        return {
-            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Stone", realm = "R", faction = "Horde" },
-        }
-    end,
+    Holdings = env.Holdings("Bob Stone"),
     Mailbox = function() end,
     LearnerFor = function(_, id) if id == PATTERN or id == BOUND then return learner end end,
     RecipeFor = function(_, id) if id == PATTERN then return { to = "Bob Stone", profession = "Tailoring", skill = 250 } end end,
@@ -38,13 +33,7 @@ env.Enable(ns)
 local Verdicts = ns.Verdicts
 ns.UI:Show("bags")
 
-local function Row(id)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows or {}) do
-            if row.itemID == id then return row end
-        end
-    end
-end
+local function Row(id) return env.FindRow(ns, id) end
 
 -- 1. and 3.
 Verdicts:Changed(true)

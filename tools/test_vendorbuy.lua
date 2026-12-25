@@ -134,7 +134,6 @@ suite.check("an offer of the wrong shape has nothing to buy", not Jobs.Buyable(s
 -- 6. Tradeskills' own button hides while Butler is loaded, so the vendor
 -- always gets a Buy row here, even with no craft step naming a vendor
 -- material (the owner, 2026-10-18).
-_G.InCombatLockdown = nil
 _G.BlackthornesTS.Butler.Jobs = function()
     return { { name = "Ana Blackthorne", isCurrent = true, steps = {
         { kind = "craft", recipeID = 21, itemID = 9001, name = "Thing", count = 1, forNames = {},

@@ -32,8 +32,6 @@ suite.check("a real name in a link is read",
     Items.NameFromLink("|cffffffff|Hitem:301::::::::|h[Linen Cloth]|h|r") == "Linen Cloth")
 
 UI:Show()
-UI.list._height = 2000
-UI.list:Refresh()
 
 local function ItemRow(itemID)
     for _, row in ipairs(UI.list.rows) do

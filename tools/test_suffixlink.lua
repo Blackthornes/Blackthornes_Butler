@@ -28,8 +28,6 @@ suite.check("one that takes a link gets the copy's link", asked == entry.link, t
 ns.Sisters:Ask("ts", { itemID = 801 })
 suite.check("no link: the item ID", asked == 801, tostring(asked))
 
-ns.Sisters:Ask("farmer", entry)
-suite.check("Farmer is not touched", true)
 
 _G.BlackthornesTS = nil
 suite.done()

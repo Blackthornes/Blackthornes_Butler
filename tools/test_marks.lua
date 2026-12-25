@@ -18,8 +18,6 @@ local ns = env.Load()
 env.Enable(ns)
 local UI, Marks, ItemLook = ns.UI, ns.Marks, ns.ItemLook
 
-suite.check("both files load", Marks and ItemLook and true or false)
-
 local row = CreateFrame("Frame", nil, UIParent)
 UI.CreateRow(row)
 

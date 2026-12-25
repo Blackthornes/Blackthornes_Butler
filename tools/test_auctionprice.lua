@@ -19,13 +19,7 @@ env.Enable(ns)
 
 local Verdicts, UI = ns.Verdicts, ns.UI
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 _G.BlackthornesTS = { Butler = { Advise = function(_, id)
     if id == 701 then return { auction = 1000, fast = false } end        -- sells slowly
@@ -34,7 +28,6 @@ _G.BlackthornesTS = { Butler = { Advise = function(_, id)
     if id == 704 then return { auction = 1000, fast = false } end        -- slow: the vendor wins at 800
     if id == 705 then return { auction = 1000, auctionNow = 950 } end    -- a little under: the usual
 end } }
-UI:Hide()
 UI:Show()
 
 local linen = Find("Linen Cloth")

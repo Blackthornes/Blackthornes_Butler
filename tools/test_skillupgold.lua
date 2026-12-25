@@ -10,9 +10,7 @@
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 
-local function Plain(text)
-    return (tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
-end
+local Plain = env.Plain
 local suite = env.NewSuite("skillupgold")
 
 local ns = env.Load()

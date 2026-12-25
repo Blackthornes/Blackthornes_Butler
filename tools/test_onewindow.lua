@@ -213,12 +213,10 @@ SW.Arrived("vendor")
 suite.check("Vendors unticked: it stays on Farmer", hub.current == hub.entries.farmer)
 SW.Left("vendor")
 ns.db.openAtVendor = true
-if ns.PlaceBar then
-    local isOn = ns.PlaceBar.IsOn
-    ns.PlaceBar.IsOn = function() return true end
-    suite.check("the Butler Bar comes up instead: no turn", not Tabs.host.wants("vendor"))
-    ns.PlaceBar.IsOn = isOn
-end
+local isOn = ns.PlaceBar.IsOn
+ns.PlaceBar.IsOn = function() return true end
+suite.check("the Butler Bar comes up instead: no turn", not Tabs.host.wants("vendor"))
+ns.PlaceBar.IsOn = isOn
 hub.frame:Hide()
 hub.entries.farmer = nil
 _G.GetTime = getTime

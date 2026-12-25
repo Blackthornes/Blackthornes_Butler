@@ -16,24 +16,8 @@ local fake = env.FakeBags({
     { bag = 0, slot = 2, id = 802, name = "Linen Cloth", quality = 1, price = 13, count = 20, class = 7 },
     { bag = 0, slot = 5, id = 804, name = "Iron Sword", quality = 1, price = 300, class = 2, equipLoc = "INVTYPE_WEAPON" },
 })
-_G.hooksecurefunc = function(a, b, c)
-    local owner, name, fn = _G, a, b
-    if type(a) == "table" then owner, name, fn = a, b, c end
-    local before = owner[name]
-    owner[name] = function(...) local r = before(...); fn(...); return r end
-end
-_G.ToggleAllBags = function() end; _G.OpenAllBags = function() end; _G.CloseAllBags = function() end
-_G.ContainerFrameCombinedBags = env.Stub({ _shown = true })
 env.Enable(ns)
-local queued = {}
-_G.C_Timer.After = function(_, fn) queued[#queued + 1] = fn end
-local function EndFrame()
-    for _ = 1, 50 do
-        if #queued == 0 then break end
-        local now = queued; queued = {}
-        for _, fn in ipairs(now) do fn() end
-    end
-end
+local EndFrame = env.HoldTimers()
 local BW = ns.BagWindow
 ns.HandleSlash("bags on"); EndFrame()
 BW:Show(); EndFrame(); ns.Bags:Scan(); EndFrame()

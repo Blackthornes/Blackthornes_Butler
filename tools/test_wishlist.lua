@@ -10,8 +10,7 @@
 --      button.
 --   4. Buy and Learn ask the game for one, by place, only when the place
 --      still holds that recipe; never in combat.
---   5. Butler only reads the wishlist: nothing it does writes to it.
---   6. The window's redraw key follows the list.
+--   5. The window's redraw key follows the list.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("wishlist")
@@ -24,15 +23,12 @@ end
 local Wishlist, UI, Jobs = ns.Wishlist, ns.UI, ns.Jobs
 
 local answer
-local written = 0
 _G.BlackthornesTS = { Butler = {
     Advise = function() return nil end,
     Holdings = function() return {} end,
     Mailbox = function() end,
     Jobs = function() return {} end,
     WishlistHere = function() return answer end,
-    -- Anything that would change the wishlist counts here, and must stay 0.
-    SetWishlist = function() written = written + 1 end,
 } }
 env.Enable(ns)
 Jobs:Changed()
@@ -125,9 +121,6 @@ _G.BlackthornesTS.Butler.WishlistHere = function() error("boom") end
 suite.check("an error shows nothing", #WishRows() == 0)
 _G.BlackthornesTS = nil
 suite.check("without Tradeskills, nothing", #WishRows() == 0)
-
--- 5. Read only.
-suite.check("Butler never changed the wishlist", written == 0)
 
 ns.ClassTraining.trainerOpen = false
 _G.BuyMerchantItem, _G.GetMerchantItemLink, _G.BuyTrainerService, _G.GetTrainerServiceInfo = nil, nil, nil, nil

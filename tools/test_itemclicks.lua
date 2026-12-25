@@ -30,7 +30,6 @@ _G.C_Item = { GetItemInfo = function(id) if id == 2034 then return "Slayer's Glo
 
 -- 1. The helper.
 do
-    Reset()
     suite.check("a plain click is left to the row", Widgets.ItemClick(2034) == false)
     keys.shift = true
     suite.check("Shift with the chat box shut is left to the row", Widgets.ItemClick(2034) == false)

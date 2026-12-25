@@ -21,14 +21,7 @@ _G.CreateFrame = function(...)
 end
 
 _G.BlackthornesTS = { Butler = {
-    Advise = function() return {} end,
-    Lists = function() return {}, 1 end,
-    Holdings = function()
-        return {
-            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Wither", realm = "R", faction = "Horde" },
-        }
-    end,
+    Holdings = env.Holdings("Bob Wither"),
     FillMail = function() return true end,
     Mailbox = function() end,
 } }

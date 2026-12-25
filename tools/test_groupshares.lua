@@ -100,6 +100,23 @@ local function SilkTS(extra)
     }
 end
 
+--- Try `rule` at every place in the order: what was said at each place where
+--- `Bad()` holds, "" for none. The usual order is put back.
+local function EveryPlace(ns, rule, itemID, Bad)
+    local others, wrong = {}, {}
+    for _, id in ipairs(ns.Verdicts:Order()) do
+        if id ~= rule then others[#others + 1] = id end
+    end
+    for place = 1, #others + 1 do
+        local order = { unpack(others) }
+        table.insert(order, place, rule)
+        ns.Verdicts:SetOrder(order)
+        if Bad() then wrong[#wrong + 1] = ("%s at %d: %s"):format(rule, place, Said(ns, itemID)) end
+    end
+    ns.Verdicts:SetOrder(nil)
+    return table.concat(wrong, " | ")
+end
+
 -- 1. Keep 20 here, Bob needs 20, three stacks of 20: wherever the keep
 -- rule sits, 20 stay, 20 go to Bob and 20 are judged past both.
 do
@@ -110,25 +127,10 @@ do
     suite.check("the usual order keeps 20", Count(ns, SILK, "keep") == 20, Said(ns, SILK))
     suite.check("the usual order mails Bob 20", Count(ns, SILK, "mail") == 20, Said(ns, SILK))
 
-    local others = {}
-    for _, id in ipairs(Verdicts:Order()) do
-        if id ~= "keepHere" then others[#others + 1] = id end
-    end
-    local wrong = {}
-    for place = 1, #others + 1 do
-        local order = {}
-        for i, id in ipairs(others) do
-            if i == place then order[#order + 1] = "keepHere" end
-            order[#order + 1] = id
-        end
-        if place == #others + 1 then order[#order + 1] = "keepHere" end
-        Verdicts:SetOrder(order)
-        if Count(ns, SILK, "keep") ~= 20 or Count(ns, SILK, "mail") ~= 20 then
-            wrong[#wrong + 1] = ("keepHere at %d: %s"):format(place, Said(ns, SILK))
-        end
-    end
-    suite.check("every place in the order keeps 20 and mails 20", #wrong == 0, table.concat(wrong, " | "))
-    Verdicts:SetOrder(nil)
+    local wrong = EveryPlace(ns, "keepHere", SILK, function()
+        return Count(ns, SILK, "keep") ~= 20 or Count(ns, SILK, "mail") ~= 20
+    end)
+    suite.check("every place in the order keeps 20 and mails 20", wrong == "", wrong)
 end
 
 -- 2. Pets keeps 20 meat for the pet, and Bob's Cooking needs 20.
@@ -138,14 +140,8 @@ do
         { bag = 0, slot = 2, id = MEAT, name = "Haunch of Meat", count = 20, price = 2, stack = 20 },
         { bag = 0, slot = 3, id = MEAT, name = "Haunch of Meat", count = 20, price = 2, stack = 20 },
     }
-    local ts = {
-        Advise = function() return { auction = 0 } end,
-        Holdings = Holdings({ key = "bank", short = "Bramble Stonehaven", realm = "R", faction = "Horde" }),
-        Mailbox = function() end,
-        LevelUpMaterials = function() return {} end,
-        AltLevelUp = function() return { [MEAT] = { to = "Bob Stone", count = 20, profession = "Cooking" } } end,
-        FillMail = function() return true end,
-    }
+    local ts = SilkTS({ key = "bank", short = "Bramble Stonehaven", realm = "R", faction = "Horde" })
+    ts.AltLevelUp = function() return { [MEAT] = { to = "Bob Stone", count = 20, profession = "Cooking" } } end
     local pets = { Butler = { Advise = function(_, id)
         if id == MEAT then return { eats = true, buff = false, hours = 2, count = 60, keepAll = 20, keep = 20, extra = 40 } end
     end } }
@@ -198,25 +194,10 @@ do
     Verdicts:SetCommonDrops(true)
     ns.charDB.commonDrops = { [VEST] = { n = 2, has = 0 } }
     ns.KeepHere:Set(VEST, 1)
-    local others, wrong = {}, {}
-    for _, id in ipairs(Verdicts:Order()) do
-        if id ~= "commonDrops" then others[#others + 1] = id end
-    end
-    for place = 1, #others + 1 do
-        local order = {}
-        for i, id in ipairs(others) do
-            if i == place then order[#order + 1] = "commonDrops" end
-            order[#order + 1] = id
-        end
-        if place == #others + 1 then order[#order + 1] = "commonDrops" end
-        Verdicts:SetOrder(order)
-        local said = Said(ns, VEST)
-        if said ~= "auction=2; keep=1; mail=1 to Bob Stone; sell=2" then
-            wrong[#wrong + 1] = ("commonDrops at %d: %s"):format(place, said)
-        end
-    end
-    suite.check("one kept, one mailed, two sold, two for auction", #wrong == 0, table.concat(wrong, " | "))
-    Verdicts:SetOrder(nil)
+    local wrong = EveryPlace(ns, "commonDrops", VEST, function()
+        return Said(ns, VEST) ~= "auction=2; keep=1; mail=1 to Bob Stone; sell=2"
+    end)
+    suite.check("one kept, one mailed, two sold, two for auction", wrong == "", wrong)
     _G.BlackthornesEquipment = nil
 end
 

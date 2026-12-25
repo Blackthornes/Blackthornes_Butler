@@ -30,12 +30,7 @@ local mats = { [2589] = "First Aid", [769] = "Cooking", [2840] = "Blacksmithing"
 local advice = {}
 local tsButler = {
     Advise = function(_, id) return advice[id] or { auction = 0 } end,
-    Holdings = function()
-        return {
-            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Stone", realm = "R", faction = "Horde" },
-        }
-    end,
+    Holdings = env.Holdings("Bob Stone"),
     Mailbox = function() end,
     LevelUpMaterials = function()
         asked = asked + 1

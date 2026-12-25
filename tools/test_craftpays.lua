@@ -26,13 +26,7 @@ env.Enable(ns)
 
 local Verdicts = ns.Verdicts
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 local asked, queued, goal = 0, {}, false
 _G.BlackthornesTS = { Butler = {
@@ -64,7 +58,6 @@ end } }
 ns.UI:Show()
 
 -- 1. Off by default.
-Verdicts:Changed(true)
 suite.check("off unless ticked", ns.db.craftPays == false and not Verdicts:CraftPaysOn())
 suite.check("off: wool goes to auction as before", Find("Wool Cloth").verdict == "auction", Find("Wool Cloth").verdict)
 suite.check("off: Tradeskills is never asked", asked == 0, asked)

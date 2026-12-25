@@ -46,9 +46,7 @@ suite.check("saying why", row and row.reason == "On your Always bank list, but y
     row and row.reason)
 
 -- 2. Move to Bank leaves it alone.
-ns.Errands.bankOpen = true
 suite.check("not offered for the bank", #ns.Errands:ToBank() == 0, #ns.Errands:ToBank())
-ns.Errands.bankOpen = false
 
 -- 3. Nothing queued: Bank again.
 need = nil

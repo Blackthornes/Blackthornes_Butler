@@ -236,7 +236,6 @@ _G.SendMailNameEditBox = env.Stub()
 ok, why = Errands:FillMail()
 suite.check("without Tradeskills Butler fills the mail itself", ok == true, why)
 suite.check("and the To box gets the name", SendMailNameEditBox:GetText() ~= nil, SendMailNameEditBox:GetText())
-ns.MailFill.filling = false
 _G.SendMailNameEditBox = nil
 _G.BlackthornesTS.Butler.FillMail = function() error("boom") end
 ok = Errands:FillMail()
@@ -262,7 +261,6 @@ _G.BlackthornesTS.Butler.Advise = function(self, id)
     return queueAdvise(self, id)
 end
 ns.Verdicts:SetChoice(404, "bank")
-ns.Bags:Changed()
 env.Fire("BANKFRAME_OPENED")
 suite.check("the bank brings the window up", UI:IsShown() and UI.openedFor == "bank")
 suite.check("with Move to bank", UI.bankButton:IsShown() and UI.bankButton.label:GetText() == "Move 1 to Bank",
@@ -302,7 +300,6 @@ suite.check("all of it kept: the craft still gets its 10", Errands:BankWants()[5
 ns.KeepHere:Set(501, 25)
 suite.check("a mail want is cut to what is past the keep",
     Errands:PastKeep({ [501] = 15 })[501] == 7, tostring(Errands:PastKeep({ [501] = 15 })[501]))
-ns.KeepHere:Set(501, 0)
 ns.KeepHere:Set(501, 9999)
 used = {}
 Errands:TakeFromBank()
@@ -341,7 +338,6 @@ suite.check("without Equipment, no bank upgrades", #Errands:BankUpgrades() == 0)
 ns.Verdicts:SetChoice(403, "bank")
 ns.Bags:Changed()
 bankFull = true
-local before = #env.chat
 ok = Errands:MoveToBank()
 suite.check("a full bank stops and says so", ok and env.ChatText():find("bank is full", 1, true) ~= nil)
 suite.check("and the cloth stays", fake.bags[0][3] ~= nil)
@@ -378,13 +374,15 @@ suite.check("and says so", UI.menu.bank.label:GetText() == "Always Bank (now)" a
 suite.check("the menu's lines are dark glass rows, the pick marked in gold",
     UI.menu.bank.active == true and UI.menu.bank.mark:IsShown() and UI.menu.keep.active == false
     and rawget(UI.menu.keep, "highlight") ~= nil and UI.menu.decide.label:GetText() == "Reset This Item")
-do
-local heldTimers, runTimers = {}, _G.C_Timer.After
-_G.C_Timer.After = function(_, fn) heldTimers[#heldTimers + 1] = fn end
-UI.menu.decide:GetScript("OnClick")(UI.menu.decide)
-UI.menu.decide:GetScript("OnClick")(UI.menu.decide)
-_G.C_Timer.After = runTimers
+-- Two clicks, before the first one's Confirm runs out.
+local function ResetItem()
+    local runTimers = _G.C_Timer.After
+    _G.C_Timer.After = function() end
+    UI.menu.decide:GetScript("OnClick")(UI.menu.decide)
+    UI.menu.decide:GetScript("OnClick")(UI.menu.decide)
+    _G.C_Timer.After = runTimers
 end
+ResetItem()
 suite.check("Reset This Item takes it off", ns.Verdicts:MarkList("alwaysBank")[401] == nil)
 
 -- Always mail to: the player's characters on this realm and side.
@@ -413,13 +411,7 @@ suite.check("bound to this character it is kept instead",
 UI:ShowMenu({ itemID = 405, name = "Bound thing", bound = true })
 suite.check("bound gear is not offered for mail", not UI.menu.mail:IsShown())
 UI:ShowMenu({ itemID = 404, name = "Copper Ore" })
-do
-local heldTimers, runTimers = {}, _G.C_Timer.After
-_G.C_Timer.After = function(_, fn) heldTimers[#heldTimers + 1] = fn end
-UI.menu.decide:GetScript("OnClick")(UI.menu.decide)
-UI.menu.decide:GetScript("OnClick")(UI.menu.decide)
-_G.C_Timer.After = runTimers
-end
+ResetItem()
 suite.check("Reset This Item takes it off the mail list", ns.Verdicts:MarkList("alwaysMail")[404] == nil)
 
 -- Never a mail to the character playing (a player found one, 2026-10-11):
@@ -514,7 +506,6 @@ suite.check("and the characters page too", UI.menu:GetWidth() >= UI.menu.charact
 UI:HideMenu()
 ns.Verdicts:MarkList("alwaysMail")[404] = nil
 _G.BlackthornesTS.Butler.Holdings = holdings
-ns.Verdicts:Changed(true)
 
 -- At a mailbox with nothing to mail, Butler still takes over.
 _G.BlackthornesTS.Butler.Advise = function() return nil end

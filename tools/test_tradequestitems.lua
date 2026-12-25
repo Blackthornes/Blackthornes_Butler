@@ -36,12 +36,7 @@ _G.BlackthornesTS = { Butler = {
     Advise = function(_, id)
         if id >= 60001 and id <= 60007 then return { auction = 500, fast = true } end
     end,
-    Holdings = function()
-        return {
-            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Stone", realm = "R", faction = "Horde" },
-        }
-    end,
+    Holdings = env.Holdings("Bob Stone"),
     Mailbox = function() end,
 } }
 env.Enable(ns)
@@ -54,13 +49,7 @@ ns.Quests.Reason = function(self, itemID)
     return reason(self, itemID)
 end
 
-local function Row(id)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.itemID == id then return row end
-        end
-    end
-end
+local function Row(id) return env.FindRow(ns, id) end
 
 UI:Show("bags")
 Verdicts:Changed(true)

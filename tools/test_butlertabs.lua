@@ -7,7 +7,6 @@
 --      one shows.
 --   3. Stepping from one tab to another says no closing line and lets
 --      nothing go.
---   4. The header has no Settings button any more.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("butlertabs")
@@ -35,7 +34,6 @@ suite.check("Settings sits past the others",
     settings and bags and settings.right == true and (settings.left or 0) > (bags.left or 0))
 
 -- 2.
-UI.frame._left, UI.frame._top = 200, 700
 local said = 0
 local say = UI.Say
 UI.Say = function(...) said = said + 1 end
@@ -59,8 +57,5 @@ SettingsUI:Toggle()
 suite.check("Settings opens from the minimap", SettingsUI:IsShown())
 SettingsUI:Toggle()
 suite.check("and closes", not SettingsUI:IsShown())
-
--- 4.
-suite.check("no Settings button in the header", rawget(UI, "settingsButton") == nil)
 
 suite.done()

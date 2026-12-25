@@ -8,9 +8,7 @@ local suite = env.NewSuite("locale")
 
 --- Every row label on every settings page, as one lookup.
 local function SettingsLabels(ns)
-    for _, module in ipairs(ns.moduleOrder) do
-        if module.OnEnable then module:OnEnable() end
-    end
+    env.Enable(ns)
     local labels = {}
     for _, page in ipairs(ns.OneSettings.hub.entries.butler.pages) do
         for label in pairs(env.SettingsRows(ns, "butler", page.key)) do labels[label] = true end

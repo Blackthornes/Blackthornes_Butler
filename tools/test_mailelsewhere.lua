@@ -32,13 +32,7 @@ env.Enable(ns)
 
 local Verdicts, Errands = ns.Verdicts, ns.Errands
 
-local function Row(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Row(name) return env.FindRow(ns, name) end
 local function MailTo(name)
     local row = Row(name)
     return row and row.verdict == "mail" and row.mailTo or nil

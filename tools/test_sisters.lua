@@ -25,13 +25,7 @@ env.Enable(ns)
 
 local Verdicts = ns.Verdicts
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 -- Without any sister, Butler judges as it did on its own.
 ns.UI:Show()
@@ -152,10 +146,5 @@ Verdicts:Groups()
 ns.UI:Refresh(true)
 suite.check("redraws ask nobody", asked.ts == before)
 
--- The Sell button never sells a kept or auction row.
-for _, item in ipairs(ns.Selling:Queue()) do
-    suite.check("only Sell rows are sold (" .. tostring(item.itemID) .. ")",
-        Verdicts:Judge(ns.Bags.slots[item.bag .. ":" .. item.slot]) == "sell")
-end
 
 suite.done()

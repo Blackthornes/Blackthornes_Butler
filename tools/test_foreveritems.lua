@@ -39,8 +39,6 @@ _G.C_TooltipInfo = nil
 
 -- 2. Not loaded yet: Silk Cloth (4306) has no item info.
 Items:Forget()
-fake.requested = nil
-Items.waiting = {}
 suite.check("an unloaded item gets the table's price", Items:SellPrice(4306) == 150, Items:SellPrice(4306))
 suite.check("and is still asked for", fake.requested == 4306, fake.requested)
 
@@ -53,7 +51,6 @@ Items:Forget()
 suite.check("an item nobody knows stays unjudged", Items:SellPrice(999999) == nil)
 
 -- Item info without a sell price falls back to the table, then 0.
-fake.info[2592] = { id = 2592, name = "Wool Cloth", quality = 1, price = false }
 local itemInfo = C_Item.GetItemInfo
 C_Item.GetItemInfo = function(id)
     if id == 2592 then return "Wool Cloth", "link", 1, 1, 1, "Misc", "Misc", 20, "", 134400, nil end
@@ -120,7 +117,6 @@ suite.check("and made once", ns.CLASS_SPELLS.MAGE == mage)
 suite.check("a class nobody has gives nothing", ns.CLASS_SPELLS.TINKER == nil)
 suite.check("Golem Heart pays 50s", ns.ForeverItems.SELL[273127] == 5000, ns.ForeverItems.SELL[273127])
 suite.check("Maker's Spark pays 50s", ns.ForeverItems.SELL[273128] == 5000, ns.ForeverItems.SELL[273128])
-Items:Forget()
 suite.check("an unloaded Golem Heart stands in at 50s", Items:SellPrice(273127) == 5000, Items:SellPrice(273127))
 
 suite.done()

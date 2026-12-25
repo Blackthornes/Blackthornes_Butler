@@ -49,15 +49,12 @@ end
 
 -- The Send Mail page.
 local attached = {}
-local sent = {}
 _G.GetSendMailItem = function(slot)
     local item = attached[slot]
     if not item then return nil end
     return item.name, item.id, 134400, item.count or 1
 end
-_G.SendMail = function(recipient, subject)
-    sent[#sent + 1] = { to = recipient, subject = subject }
-end
+_G.SendMail = function() end
 local function Mail(to, subject, ...)
     attached = { ... }
     _G.SendMail(to, subject, "")

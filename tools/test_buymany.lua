@@ -19,7 +19,6 @@ local fake = env.FakeBags({
     { bag = 0, slot = 1, id = 159, name = "Refreshing Spring Water", quality = 1, price = 1, count = 15 },
 })
 fake.money = 10000
-fake.numSlots = 16
 
 -- Water stacks to 20; the vendor's water sells one at a time for 5c,
 -- arrows in lots of 200, a limited item, and a token item.
@@ -39,7 +38,6 @@ C_Item.GetItemCount = function(id)
     end
     return total
 end
-C_Item.GetItemFamily = function() return 0 end
 
 local vendor = {
     { id = 159, price = 5, perBuy = 1, available = -1 },
@@ -52,7 +50,6 @@ _G.GetMerchantItemLink = function(i)
     local item = vendor[i]
     return item and ("|cffffffff|Hitem:%d::|h[%s]|h|r"):format(item.id, NAMES[item.id])
 end
-_G.GetMerchantItemMaxStack = function(i) return vendor[i] and STACK[vendor[i].id] end
 _G.C_MerchantFrame = { GetItemInfo = function(i)
     local item = vendor[i]
     return item and { name = NAMES[item.id], texture = 1, price = item.price, stackCount = item.perBuy,
@@ -101,7 +98,6 @@ local buttons = {}
 for i = 1, 4 do
     local button = CreateFrame("Button", "MerchantItem" .. i .. "ItemButton")
     button.GetID = function() return i end
-    _G["MerchantItem" .. i .. "ItemButton"] = button
     buttons[i] = button
 end
 
@@ -146,7 +142,6 @@ suite.check("a long price widens the box", Box.frame:GetWidth() > 280 and Box.fr
     Box.frame:GetWidth())
 Box:FitTotal("")
 suite.check("and it goes back to its usual size", Box.frame:GetWidth() == 280, Box.frame:GetWidth())
-Box:Replan()
 
 -- 3. Room: 15 slots free of 20 and 5 more on the stack of 15 = 305.
 local plan = BuyMany:Plan(1, 400)

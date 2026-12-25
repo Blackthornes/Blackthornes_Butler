@@ -27,7 +27,6 @@ _G.MainMenuBarBackpackButton = setmetatable({}, {
     __index = button,
     __newindex = function(_, key) writes[#writes + 1] = key end,
 })
-_G.MainMenuBarBackpackButtonCount = nil
 
 env.Enable(ns)
 local FreeSpace = ns.FreeSpace
@@ -122,7 +121,6 @@ _G.CharacterBag2Slot = nil
 GameTooltip.GetOwner = function() return _G.MainMenuBarBackpackButton end
 local doubles = {}
 GameTooltip.AddDoubleLine = function(_, left, right) doubles[#doubles + 1] = left .. " = " .. right end
-GameTooltip._lines = {}
 button._scripts.OnEnter(_G.MainMenuBarBackpackButton)
 local lines = table.concat(GameTooltip._lines, "|")
 suite.check("the tooltip gives the total", lines:find("Free bag space: 3 of 36", 1, true) ~= nil, lines)

@@ -8,7 +8,6 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("charmarks")
 
 local ns = env.Load()
-env.FakeBags({})
 env.Enable(ns)
 local Verdicts = ns.Verdicts
 

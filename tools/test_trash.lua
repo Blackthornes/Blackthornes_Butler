@@ -34,26 +34,7 @@ _G.DeleteCursorItem = function() deleted = deleted + 1 end
 local holding = nil
 _G.GetCursorInfo = function() return holding end
 
--- Retail's one bag window, listing its buttons.
-_G.NUM_CONTAINER_FRAMES = 0
-local buttons = {}
-for slot = 1, 16 do
-    buttons[slot] = env.Stub({
-        GetBagID = function() return 0 end,
-        GetID = function() return slot end,
-        IsVisible = function() return true end,
-        _width = 37,
-    })
-end
-local bagWindow = env.Stub({ _shown = false })
-bagWindow.EnumerateValidItems = function()
-    local i = 0
-    return function()
-        i = i + 1
-        if buttons[i] then return i, buttons[i] end
-    end
-end
-_G.ContainerFrameCombinedBags = bagWindow
+local bagWindow, buttons = env.BagWindow(16, false)
 
 env.Enable(ns)
 local Trash = ns.Trash
@@ -69,7 +50,6 @@ env.Fire("BAG_UPDATE_DELAYED")
 suite.check("no can while the bags have room", not Showing())
 
 freeSlots = 1
-bagWindow._shown = true
 env.Fire("BAG_UPDATE_DELAYED")
 suite.check("one free slot is not full, no can", not Showing())
 
@@ -155,23 +135,20 @@ box:GetScript("OnClick")(box)
 suite.check("ticking it turns it back on", ns.db.trashCan == true and Showing())
 
 -- 8. A grey trade good a little cheaper than the pelt leaves the pelt.
-local function Again()
-    env.Fire("BAG_UPDATE_DELAYED")
-end
 fake.Put({ bag = 0, slot = 6, id = 710, name = "Frayed Cloth", quality = 0, price = 2, count = 2, class = 7 })
-Again()
+env.Fire("BAG_UPDATE_DELAYED")
 suite.check("cloth worth 4 against a pelt worth 5 leaves the pelt", Trash.pick and Trash.pick.entry.itemID == 702,
     tostring(Trash.pick and Trash.pick.entry.itemID))
 fake.Put({ bag = 0, slot = 6, id = 710, name = "Frayed Cloth", quality = 0, price = 2, count = 1, class = 7 })
-Again()
+env.Fire("BAG_UPDATE_DELAYED")
 suite.check("cloth worth well under it is picked", Trash.pick and Trash.pick.entry.itemID == 710,
     tostring(Trash.pick and Trash.pick.entry.itemID))
 fake.bags[0][6] = nil
-Again()
+env.Fire("BAG_UPDATE_DELAYED")
 
 -- 9. A second Broken Fang stack that the first fits on.
 fake.Put({ bag = 0, slot = 5, id = 701, name = "Broken Fang", quality = 0, price = 12, count = 4 })
-Again()
+env.Fire("BAG_UPDATE_DELAYED")
 suite.check("two short stacks: the can says to stack them", Trash.pick and Trash.pick.merge == true)
 suite.check("on the smaller stack", Trash.can._point and Trash.can._point[2] == buttons[1])
 GameTooltip._lines = {}
@@ -187,7 +164,7 @@ suite.check("and nothing is deleted", deleted == 0)
 
 -- A full stack beside a short one: nothing to stack, back to throwing away.
 fake.Put({ bag = 0, slot = 5, id = 701, name = "Broken Fang", quality = 0, price = 12, count = 18, stack = 20 })
-Again()
+env.Fire("BAG_UPDATE_DELAYED")
 suite.check("stacks that don't fit together are left", Trash.pick and not Trash.pick.merge
     and Trash.pick.entry.itemID == 702, tostring(Trash.pick and Trash.pick.entry.itemID))
 

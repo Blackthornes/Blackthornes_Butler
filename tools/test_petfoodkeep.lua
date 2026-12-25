@@ -34,13 +34,7 @@ end
 local function Rows(name)
     UI:Hide()
     UI:Show()
-    local found = {}
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then found[#found + 1] = row end
-        end
-    end
-    return found
+    return (env.FindRows(ns, name))
 end
 local function Count(name, verdict)
     local count = 0

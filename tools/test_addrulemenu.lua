@@ -11,7 +11,6 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("addrulemenu")
 
 local ns = env.Load()
-env.FakeBags({})
 local jobs
 _G.BlackthornesTS = { Butler = {
     Advise = function() return nil end,
@@ -22,7 +21,6 @@ _G.BlackthornesTS = { Butler = {
     ClearQueueFor = function() return true, "Blackthornes Wither" end,
 } }
 env.Enable(ns)
-_G.C_Timer.After = function() end
 local Jobs, UI, SettingsUI = ns.Jobs, ns.UI, ns.SettingsUI
 
 jobs = {
@@ -34,7 +32,6 @@ jobs = {
     } },
 }
 UI:Show("bags")
-Jobs:Changed()
 local jobRow
 for _, row in ipairs(Jobs:Lines()) do
     if row.type == "jobnext" and row.job and row.job.name == "Blackthornes Wither" then jobRow = row break end

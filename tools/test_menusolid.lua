@@ -7,23 +7,12 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("menusolid")
 local check = suite.check
 
-local NAMES = { "C_AddOns", "IsAddOnLoaded", "GetAddOnEnableState", "UnitName", "CreateColor", "BlackthornesWindow" }
-local saved = {}
-for _, name in ipairs(NAMES) do saved[name] = rawget(_G, name) end
+local restore, savedWindow = env.FakeUI(), rawget(_G, "BlackthornesWindow")
 
 local function Load(bui)
-    _G.UnitName = function() return "Tester" end
-    _G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
-    _G.IsAddOnLoaded = nil
-    _G.GetAddOnEnableState = nil
+    env.FakeUI(bui and "loaded")
     _G.BlackthornesWindow = nil
-    _G.C_AddOns = {
-        IsAddOnLoaded = function(name) return bui and name == "Blackthornes_UI" end,
-        GetAddOnEnableState = function(name) return bui and name == "Blackthornes_UI" and 2 or 0 end,
-        IsAddOnLoadable = function(name) return bui and name == "Blackthornes_UI" end,
-    }
     local ns = env.Load()
-    ns.db.oneWindow = false
     if bui then
         ns.db.windowStyle = "glass"
         ns.GlassLook.Reset()
@@ -82,5 +71,6 @@ local ok, err = pcall(function()
 end)
 check("the suite ran to its end", ok, err)
 
-for _, name in ipairs(NAMES) do _G[name] = saved[name] end
+restore()
+_G.BlackthornesWindow = savedWindow
 suite.done()

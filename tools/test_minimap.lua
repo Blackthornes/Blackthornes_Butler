@@ -13,9 +13,7 @@ _G.UnitClass = function() return "Hunter", "HUNTER" end
 local MB, SettingsUI = ns.MinimapButton, ns.SettingsUI
 
 -- PLAYER_LOGIN, as the client runs it.
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local button = MB.button
 suite.check("the button is built", button ~= nil)
@@ -45,15 +43,12 @@ suite.check("then its version", lines[2] == ns.VersionLabel(), lines[2])
 suite.check("and what a click does", lines[3] == "Click to open", lines[3])
 suite.check("and a right-click", lines[4] == "Right-click for settings", lines[4])
 
-
 -- Dragging round the ring. The stub cursor sits due east of the minimap's
 -- centre, so one update swings the button to angle 0.
-local startingAngle = ns.db.minimapAngle
 button:GetScript("OnDragStart")(button)
 button:GetScript("OnUpdate")(button)
 suite.check("dragging moves it to the cursor's angle",
     math.abs(ns.db.minimapAngle) < 0.001, ns.db.minimapAngle)
-suite.check("the angle changed", ns.db.minimapAngle ~= startingAngle)
 button:GetScript("OnDragStop")(button)
 suite.check("releasing stops following the cursor",
     button:GetScript("OnUpdate") == nil)

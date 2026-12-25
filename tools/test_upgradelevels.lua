@@ -123,15 +123,15 @@ Verdicts:SetAltUpgrades(true)
 alt = far
 UI:Show("bags")
 Verdicts:Changed(true)
-local places, kept = {}, nil
-for _, group in ipairs(Verdicts:Groups()) do
-    for _, row in ipairs(group.rows) do
-        if row.itemID == 405 then
-            places[group.verdict] = row.count
-            if row.heldFor then kept = row end
-        end
-    end
+local function Each405(fn)
+    local rows, groups = env.FindRows(ns, 405)
+    for index, row in ipairs(rows) do fn(row, groups[index].verdict) end
 end
+local places, kept = {}, nil
+Each405(function(row, verdict)
+    places[verdict] = row.count
+    if row.heldFor then kept = row end
+end)
 suite.check("one pair waits for the alt", kept and places.keep == 1 and kept.heldFor == "Bob Stone", places.keep)
 suite.check("the spare pair gets its own verdict", places.auction == 1 and not places.mail, places.auction)
 suite.check("the slot reads as Keep when a click checks it", Verdicts:VerdictOf(ns.Bags.ReadSlot(0, 1)) == "keep")
@@ -196,11 +196,7 @@ suite.check("nothing is held once it can go", Verdicts:HeldForAlt(405, 0, 1) == 
 ns.KeepHere:Set(405, 1)
 Judge(5, 30)
 local why = {}
-for _, group in ipairs(Verdicts:Groups()) do
-    for _, held in ipairs(group.rows) do
-        if held.itemID == 405 then why[#why + 1] = held.count .. " " .. tostring(held.heldFor) end
-    end
-end
+Each405(function(row) why[#why + 1] = row.count .. " " .. tostring(row.heldFor) end)
 table.sort(why)
 suite.check("a copy kept here and one held for an alt are two rows",
     table.concat(why, ", ") == "1 Bob Stone, 1 nil", table.concat(why, ", "))
@@ -222,13 +218,7 @@ for _, case in ipairs({ { 5, 6, "keep Bob Stone, keep Cat Hill" }, { 25, 6, "kee
     Judge(case[1], 30)
     UI:Show("bags")
     why = {}
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, held in ipairs(group.rows) do
-            if held.itemID == 405 then
-                why[#why + 1] = group.verdict .. " " .. tostring(held.heldFor or held.mailTo)
-            end
-        end
-    end
+    Each405(function(row, verdict) why[#why + 1] = verdict .. " " .. tostring(row.heldFor or row.mailTo) end)
     table.sort(why)
     suite.check(("two versions, alts at %d and %d"):format(case[1], case[2]), table.concat(why, ", ") == case[3],
         table.concat(why, ", "))
@@ -238,11 +228,7 @@ _G.BlackthornesEquipment.Butler.Advise = says
 for _, case in ipairs({ { 5, "keep 1, keep 1" }, { 25, "mail 1, mail 1" } }) do
     Judge(case[1], 30)
     why = {}
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, held in ipairs(group.rows) do
-            if held.itemID == 405 then why[#why + 1] = group.verdict .. " " .. held.count end
-        end
-    end
+    Each405(function(row, verdict) why[#why + 1] = verdict .. " " .. row.count end)
     table.sort(why)
     suite.check(("two versions for one alt at %d"):format(case[1]), table.concat(why, ", ") == case[2],
         table.concat(why, ", "))
@@ -286,11 +272,7 @@ ns.Bags:Changed()
 Judge(5, 30)
 UI:Show("bags")
 places = {}
-for _, group in ipairs(Verdicts:Groups()) do
-    for _, held in ipairs(group.rows) do
-        if held.itemID == 405 then places[group.verdict] = (places[group.verdict] or 0) + (held.count or 0) end
-    end
-end
+Each405(function(row, verdict) places[verdict] = (places[verdict] or 0) + (row.count or 0) end)
 suite.check("of four pairs one waits and three are free", places.keep == 1 and places.auction == 3,
     tostring(places.keep) .. " " .. tostring(places.auction))
 suite.check("Tradeskills holds one of the four", Verdicts:HeldForAlt(405, 0, 5) == 1)

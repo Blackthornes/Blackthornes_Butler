@@ -28,8 +28,6 @@ _G.UnitLevel = function() return 20 end
 
 local anaBags, anaBank = 10, 10
 local keep = nil
--- Keep on Hand as Tradeskills counts it: nobody but Ana holds any.
-local function Carried() return ns.Bags:Carried(BANDAGE) end
 _G.BlackthornesTS = {
     Butler = {
         Advise = function() return nil end,
@@ -45,8 +43,7 @@ _G.BlackthornesTS = {
     KeepOnHand = {
         Here = function(_, id)
             if id ~= BANDAGE or not keep then return nil end
-            local have = Carried() + anaBank
-            return math.max(0, keep - (have - Carried())), keep
+            return math.max(0, keep - anaBank), keep
         end,
         KeptHere = function(_, id)
             if id ~= BANDAGE or not keep then return 0 end

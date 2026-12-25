@@ -17,18 +17,14 @@ side past each edge (Trash.GLOW_REACH).
 
 import math
 import os
-import struct
 
-SAMPLES = 4
+import make_frame_art
+from make_frame_art import edge_distance, hexrgb, inside, mix, render
+
 SIZE = 64
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "Media", "Trash")
-
-
-def hexrgb(value):
-    value = value.lstrip("#")
-    return tuple(int(value[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+make_frame_art.OUT = os.path.join(ROOT, "Media", "Trash")
 
 
 GOLD_HI = hexrgb("#FFF4CF")
@@ -37,36 +33,6 @@ METAL = hexrgb("#c8a44d")
 METAL_LO = hexrgb("#7a5a1c")
 EDGE = hexrgb("#050608")
 GLOW = hexrgb("#FFD86A")
-
-
-def mix(a, b, t):
-    t = min(1.0, max(0.0, t))
-    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
-
-
-def inside(polygon, x, y):
-    result = False
-    count = len(polygon)
-    for i in range(count):
-        ax, ay = polygon[i]
-        bx, by = polygon[(i + 1) % count]
-        if (ay > y) != (by > y):
-            if x < ax + (y - ay) / (by - ay) * (bx - ax):
-                result = not result
-    return result
-
-
-def edge_distance(polygon, x, y):
-    best = 1e9
-    count = len(polygon)
-    for i in range(count):
-        ax, ay = polygon[i]
-        bx, by = polygon[(i + 1) % count]
-        dx, dy = bx - ax, by - ay
-        length = dx * dx + dy * dy
-        t = 0.0 if length == 0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / length))
-        best = min(best, math.hypot(x - (ax + t * dx), y - (ay + t * dy)))
-    return best
 
 
 def rect(x0, y0, x1, y1):
@@ -161,38 +127,6 @@ def glow(x, y):
     if reach <= 0:
         return None
     return GLOW_RED + (0.5 * reach * reach,)
-
-
-def render(name, width, height, fn):
-    pixels = []
-    total = SAMPLES * SAMPLES
-    # Bottom-up rows, the orientation a plain TGA declares.
-    for row in range(height - 1, -1, -1):
-        for column in range(width):
-            r = g = b = a = 0.0
-            for sy in range(SAMPLES):
-                for sx in range(SAMPLES):
-                    color = fn(column + (sx + 0.5) / SAMPLES, row + (sy + 0.5) / SAMPLES)
-                    if color and color[3] > 0:
-                        r += color[0] * color[3]
-                        g += color[1] * color[3]
-                        b += color[2] * color[3]
-                        a += color[3]
-            if a <= 0:
-                pixels.append(b"\x00\x00\x00\x00")
-                continue
-            r, g, b = r / a, g / a, b / a
-            pixels.append(bytes((
-                int(round(min(1, b) * 255)), int(round(min(1, g) * 255)),
-                int(round(min(1, r) * 255)), int(round(min(1, a / total) * 255)))))
-
-    header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, width, height, 32, 8)
-    os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, name + ".tga")
-    with open(path, "wb") as handle:
-        handle.write(header)
-        handle.write(b"".join(pixels))
-    print("wrote %s (%d bytes)" % (os.path.relpath(path, ROOT), os.path.getsize(path)))
 
 
 def main():

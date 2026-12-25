@@ -63,13 +63,7 @@ local Verdicts, Errands, UI = ns.Verdicts, ns.Errands, ns.UI
 -- A bank alt that takes everything first (the usual pick), gear too.
 ns.BankAlt:SetName("Banky Vault")
 
-local function Row(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Row(name) return env.FindRow(ns, name) end
 
 local function Rescan()
     ns.Bags:Scan()

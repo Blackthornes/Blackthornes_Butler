@@ -20,34 +20,7 @@ local inside = false
 _G.IsInInstance = function() return inside, inside and "party" or "none" end
 _G.GetPlayerFacing = function() return 0 end
 
-local MAPS = {
-    [37] = { name = "Elwynn Forest", mapType = 3, parentMapID = 13, continent = 0,
-        top = 0, left = 0, width = 3000, height = 2000 },
-    [13] = { name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
-    [947] = { name = "Azeroth", mapType = 1 },
-}
-_G.CreateVector2D = function(x, y) return { x = x, y = y, GetXY = function(self) return self.x, self.y end } end
-local where = { map = 37, x = 0.45, y = 0.50 }
-_G.C_Map = {
-    GetBestMapForUnit = function() return where.map end,
-    GetPlayerMapPosition = function() return _G.CreateVector2D(where.x, where.y) end,
-    GetMapInfo = function(mapID)
-        local map = MAPS[mapID]
-        if not map then return nil end
-        return { name = map.name, mapType = map.mapType, parentMapID = map.parentMapID, mapID = mapID }
-    end,
-    GetMapChildrenInfo = function() return {} end,
-    GetWorldPosFromMapPos = function(mapID, vector)
-        local map = MAPS[mapID]
-        if not (map and map.width) then return nil end
-        return map.continent, { GetXY = function()
-            return map.top - vector.y * map.height, map.left - vector.x * map.width end }
-    end,
-    GetMapWorldSize = function(mapID)
-        local map = MAPS[mapID]
-        if map and map.width then return map.width, map.height end
-    end,
-}
+local where = env.ElwynnMap(0.45)
 
 -- Nothing set: nothing shows.
 Arrow:Clear()
@@ -76,10 +49,8 @@ suite.check("the chevron points, no plate or old dial", ArrowUI.chevron:IsShown(
 -- Standing at the trainer: the green check a moment, then the arrow puts
 -- itself away with its map marker (the owner, 2026-12-05).
 do
-    where = { map = 37, x = 0.55, y = 0.50 }
-    if ns.SpotMarker then
-        ns.SpotMarker:Show({ map = 37, x = 55, y = 50 }, { name = "Mage trainer", arrow = Arrow })
-    end
+    where.x = 0.55
+    ns.SpotMarker:Show({ map = 37, x = 55, y = 50 }, { name = "Mage trainer", arrow = Arrow })
     clock = clock + 5
     ArrowUI:Draw(true)
     suite.check("there, the pill shows its check", ArrowUI.state.mode == "arrived" and ArrowUI.frame:IsShown()
@@ -94,12 +65,10 @@ do
     clock = clock + 0.5
     ArrowUI:Draw()
     suite.check("then puts itself away", not Arrow.IsOn() and not ArrowUI.frame:IsShown())
-    if ns.SpotMarker then
-        suite.check("with its map marker", ns.SpotMarker.current == nil)
-    end
+    suite.check("with its map marker", ns.SpotMarker.current == nil)
     ArrowUI:Draw(true)
     suite.check("and does not come back by itself", not Arrow.IsOn() and not ArrowUI.frame:IsShown())
-    where = { map = 37, x = 0.45, y = 0.50 }
+    where.x = 0.45
     Arrow:Aim({ name = "Mage trainer: Jennea Cannon", zone = "Elwynn Forest", map = 37, x = 0.55, y = 0.50 })
 end
 
@@ -133,18 +102,9 @@ do
     suite.check("with TomTom the dial hides", not ArrowUI.frame:IsShown())
     suite.check("and TomTom gets one waypoint at the place", Count() == 1 and uid
         and uid[1] == 37 and uid[2] == 0.55 and uid[3] == 0.50)
-    local box = ns.SettingsUI and ns.SettingsUI.controls and ns.SettingsUI.controls.useTomTom
-    if box then
-        box:Click()
-        suite.check("Settings unticks it: the dial again", ns.db.useTomTom == false
-            and ArrowUI.frame:IsShown() and Count() == 0)
-        box:Click()
-        suite.check("and ticks it again", ns.db.useTomTom == true)
-    else
-        TomTom:SetOn(false)
-        suite.check("turned off: the dial again", ArrowUI.frame:IsShown() and Count() == 0)
-        TomTom:SetOn(true)
-    end
+    TomTom:SetOn(false)
+    suite.check("turned off: the dial again", ArrowUI.frame:IsShown() and Count() == 0)
+    TomTom:SetOn(true)
     -- The player takes our waypoint off TomTom far from the place (its
     -- arrow's Remove): the arrow is forgotten, not the dial brought back
     -- (a player clicked Show the Way and could not make it go away,
@@ -289,28 +249,22 @@ suite.check("a vendor far from it leaves the arrow", Arrow.IsOn())
 env.Fire("MERCHANT_CLOSED")
 -- The close gem puts away the arrow and the gold map marker that came
 -- with it, so nothing is left behind.
-if ns.SpotMarker then
-    ns.SpotMarker:Show({ map = 37, x = 55, y = 50 }, { name = "Mage trainer", arrow = Arrow })
-    suite.check("the map marker is laid", ns.SpotMarker.current ~= nil)
-end
+ns.SpotMarker:Show({ map = 37, x = 55, y = 50 }, { name = "Mage trainer", arrow = Arrow })
+suite.check("the map marker is laid", ns.SpotMarker.current ~= nil)
 ArrowUI:Close()
 suite.check("its close puts it away", not Arrow.IsOn() and shared.wants.Butler == nil)
-if ns.SpotMarker then
-    suite.check("and takes the map marker off too", ns.SpotMarker.current == nil)
-    ns.SpotMarker:Show({ map = 37, x = 55, y = 50 }, { name = "Elsewhere" })
-    Arrow:Clear()
-    suite.check("a marker laid by something else stays", ns.SpotMarker.current ~= nil)
-    ns.SpotMarker:Clear()
-end
+suite.check("and takes the map marker off too", ns.SpotMarker.current == nil)
+ns.SpotMarker:Show({ map = 37, x = 55, y = 50 }, { name = "Elsewhere" })
+Arrow:Clear()
+suite.check("a marker laid by something else stays", ns.SpotMarker.current ~= nil)
+ns.SpotMarker:Clear()
 
 -- "Guide Me:" is on until the player unticks it (Logic/Travel.lua).
-if ns.Travel and ns.Travel.IsOn then
-    local kept = ns.db.arrowRoute
-    ns.db.arrowRoute = nil
-    suite.check("Guide Me is on when never set", ns.Travel.IsOn())
-    ns.db.arrowRoute = false
-    suite.check("and off once unticked", not ns.Travel.IsOn())
-    ns.db.arrowRoute = kept
-end
+local kept = ns.db.arrowRoute
+ns.db.arrowRoute = nil
+suite.check("Guide Me is on when never set", ns.Travel.IsOn())
+ns.db.arrowRoute = false
+suite.check("and off once unticked", not ns.Travel.IsOn())
+ns.db.arrowRoute = kept
 
 suite.done()

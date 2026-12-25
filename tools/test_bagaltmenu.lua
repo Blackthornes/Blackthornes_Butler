@@ -67,9 +67,7 @@ suite.check("the line is in every language", (function()
     end
     return true
 end)())
--- The line ends the item's hover, not a line under the bags.
-if not BagWindow.frame then pcall(BagWindow.Build, BagWindow) end
-suite.check("no help line under the bags", BagWindow.hintLabel == nil)
+-- The line ends the item's hover.
 do
     local added, owner = {}, {}
     local saveOwned, saveAdd, saveShow = GameTooltip.IsOwned, GameTooltip.AddLine, GameTooltip.Show

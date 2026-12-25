@@ -12,9 +12,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("restorearrows")
 
 local ns = env.Load()
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 _G.TomTom = { AddWaypoint = function() return {} end, RemoveWaypoint = function() end }
 _G.Polestar = {

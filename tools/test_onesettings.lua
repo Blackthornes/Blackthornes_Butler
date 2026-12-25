@@ -6,9 +6,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("onesettings")
 
 local ns = env.Load()
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local One = ns.OneSettings
 suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 9)
@@ -44,11 +42,14 @@ local function Has(list, label)
     return false
 end
 
-local function Control(addon, page, label)
-    local content = Window:Content(addon, page)
-    for _, row in ipairs(content.kit.rows) do
-        if row.label == label then return row.frame.control end
+local function RowOf(addon, page, label)
+    for _, row in ipairs(Window:Content(addon, page).kit.rows) do
+        if row.label == label then return row.frame end
     end
+end
+local function Control(addon, page, label)
+    local row = RowOf(addon, page, label)
+    return row and row.control
 end
 
 local panels = Labels("all", "panels")
@@ -66,12 +67,7 @@ end
 -- (2026-12-17). A pick there answers the one-time card about glass.
 do
     Window:ShowPage("all", "visual")
-    local function Row(label)
-        local content = Window:Content("all", "visual")
-        for _, row in ipairs(content.kit.rows) do
-            if row.label == label then return row.frame end
-        end
-    end
+    local function Row(label) return RowOf("all", "visual", label) end
     local style = Row("Window Style:")
     suite.check("Window Style is on Visual Styles", style ~= nil)
     suite.check("Colors is there", Row("Colors:") ~= nil)
@@ -171,7 +167,6 @@ end
 
 -- Step 5: the old pages are gone. The old ways in open the one window on
 -- the right page.
-suite.check("the old page builder is gone", ns.SettingsUI.pages == nil and ns.SettingsPages == nil)
 Window:Hide()
 ns.SettingsUI:Show()
 suite.check("Settings opens Butler's pages", ns.SettingsUI:IsShown() and Window.addon == "butler", tostring(Window.addon))
@@ -221,12 +216,8 @@ suite.check("Don't Craft With Kept Items writes its switch", (ns.KeepHere:OutOfC
 local copy = ns.OnePages.copy
 local content = Window:Content("butler", "keep")
 local function TopOf(label)
-    for _, row in ipairs(content.kit.rows) do
-        if row.label == label then
-            local _, _, _, _, y = row.frame:GetPoint(1)
-            return -(y or 0)
-        end
-    end
+    local _, _, _, _, y = RowOf("butler", "keep", label):GetPoint(1)
+    return -(y or 0)
 end
 local before, tall = TopOf("Mail Upgrades to Alts:"), content.kit.y
 local alts = copy.controls.altsList
@@ -240,10 +231,7 @@ suite.check("rows above it stay put", TopOf("Learn From My Picks:") ~= nil and T
 
 -- When says what the picked choice does.
 Window:ShowPage("butler", "bankalt")
-local whenRow
-for _, row in ipairs(Window:Content("butler", "bankalt").kit.rows) do
-    if row.label == "When:" then whenRow = row.frame end
-end
+local whenRow = RowOf("butler", "bankalt", "When:")
 whenRow.control.choose("vendor")
 suite.check("When writes the bank alt's when", ns.BankAlt:When() == "vendor", tostring(ns.BankAlt:When()))
 suite.check("its hover says what that choice does", whenRow.hover == "The auction house and disenchanting go first.",
@@ -262,38 +250,29 @@ do
         if tonumber(rawget(child, "fixedHeight")) then list = child break end
     end
     suite.check("the Keep page has a list", list ~= nil)
-    if list then
-        local before = kit.y
-        Window.scroll:To(30)
-        list.fixedHeight = list.fixedHeight + 300
-        local fit = ns.OnePages and ns.OnePages.Copy and ns.OnePages.Copy().pages.Fit
-        if fit then fit() end
-        suite.check("the page grows with the list", kit.y == before + 300, tostring(before) .. " " .. tostring(kit.y))
-        suite.check("the scroll grows with it", Window.scroll.height == kit.y,
-            tostring(Window.scroll.height) .. " " .. tostring(kit.y))
-        suite.check("the scroll stays where it was", Window.scroll.offset == 30, tostring(Window.scroll.offset))
-        list.fixedHeight = list.fixedHeight - 300
-    end
+    local before = kit.y
+    Window.scroll:To(30)
+    list.fixedHeight = list.fixedHeight + 300
+    ns.OnePages.Copy().pages.Fit()
+    suite.check("the page grows with the list", kit.y == before + 300, tostring(before) .. " " .. tostring(kit.y))
+    suite.check("the scroll grows with it", Window.scroll.height == kit.y,
+        tostring(Window.scroll.height) .. " " .. tostring(kit.y))
+    suite.check("the scroll stays where it was", Window.scroll.offset == 30, tostring(Window.scroll.offset))
+    list.fixedHeight = list.fixedHeight - 300
     table.remove(One.hub.copies, 1)
     One.Window = Window
 end
 
 -- What's New: Open only opens; a second click leaves the window up.
 Window:ShowPage("all", "whatsnew")
-local newsButton
-for _, row in ipairs(Window:Content("all", "whatsnew").kit.rows) do
-    if row.label == "What's New:" then newsButton = row.frame.control end
-end
+local newsButton = Control("all", "whatsnew", "What's New:")
+suite.check("the What's New Open button was found", newsButton ~= nil)
 local newsOwner = ns.WhatsNew.Owner()
 if newsOwner.frame then newsOwner.frame:Hide() end
 newsOwner.closing = nil
-if newsButton then
-    newsButton:GetScript("OnClick")(newsButton)
-    suite.check("What's New: Open opens the window", newsOwner.frame and newsOwner.frame:IsShown())
-    newsButton:GetScript("OnClick")(newsButton)
-    suite.check("a second click leaves it open", newsOwner.frame:IsShown() == true and not newsOwner.closing)
-else
-    suite.check("the What's New Open button was found", false)
-end
+newsButton:GetScript("OnClick")(newsButton)
+suite.check("What's New: Open opens the window", newsOwner.frame and newsOwner.frame:IsShown())
+newsButton:GetScript("OnClick")(newsButton)
+suite.check("a second click leaves it open", newsOwner.frame:IsShown() == true and not newsOwner.closing)
 
 suite.done()

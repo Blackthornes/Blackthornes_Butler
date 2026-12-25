@@ -40,8 +40,6 @@ local larger = BagView.SIZE_PIXELS.larger
 
 local border, frameArt = Piece(normal, normal), Piece(64, 64)
 local square = {
-    _w = normal,
-    GetWidth = function(self) return self._w end,
     IconBorder = border,
     GetNormalTexture = function() return frameArt end,
     bfrLevel = Label(10),
@@ -49,7 +47,6 @@ local square = {
 }
 
 -- 1 and 2. Larger.
-square._w = larger
 BagWindow.FitSquare(square, larger)
 local share = larger / normal
 local function Near(a, b) return type(a) == "number" and math.abs(a - b) < 0.6 end
@@ -59,7 +56,6 @@ suite.check("the item level grows with the square", Near(square.bfrLevel.size, 1
 suite.check("the mark grows with the square", Near(square.bfrMark.w, 14 * share))
 
 -- 3. Back to Normal.
-square._w = normal
 BagWindow.FitSquare(square, normal)
 suite.check("at Normal the glow is its first size", Near(border.w, normal))
 suite.check("at Normal the frame is its first size", Near(frameArt.w, 64))

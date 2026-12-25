@@ -161,7 +161,6 @@ env.Fire("MERCHANT_SHOW")
 env.Fire("MERCHANT_CLOSED")
 suite.check("a window the player opened stays open", UI:IsShown())
 
--- Open at a vendor, unticked.
 -- At every vendor, even with nothing under Sell (asked 2026-10-10), and it
 -- goes again when the vendor closes.
 UI:Hide()

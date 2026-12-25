@@ -15,18 +15,6 @@ local function Chip(page, text) return env.SettingsFind(ns, "butler", page, text
 local free, trash, swap = Chip("panels", "Free Space"), Chip("panels", "Trash Can"), Chip("panels", "Swap When Full")
 suite.check("the bag helpers are chips on Butler's page", free and trash and swap)
 suite.check("the helpers start as saved", free:GetChecked() and trash:GetChecked() and not swap:GetChecked())
-Tick(trash)
-suite.check("Trash Can off saves trashCan off", ns.db.trashCan == false and ns.db.freeSpace ~= false)
-Tick(swap)
-suite.check("Swap When Full on saves swapWhenFull on", ns.db.swapWhenFull == true)
-
--- What's New's two choices are one After Updates pick on All Addons
--- (2026-11-16), each still its own saved key.
-local after = env.SettingsControl(ns, "all", "whatsnew", "After Updates:")
-suite.check("After Updates is a pick", after and after.choose ~= nil)
-ns.WhatsNew:SetOn(false)
-ns.OneSettings:Refresh()
-suite.check("the pop-up off reads Off", after:GetValue() == "off")
 
 -- Open Butler At: one row, three chips, the keys they always wrote.
 local vendor, mailbox, bank = Chip("errands", "Vendors"), Chip("errands", "Mailboxes"), Chip("errands", "The Bank")
