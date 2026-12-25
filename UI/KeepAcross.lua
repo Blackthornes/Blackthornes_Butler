@@ -126,6 +126,8 @@ function KeepAcrossUI:Build()
     cancel:SetPoint("RIGHT", save, "LEFT", -8, 0)
 
     self.frame = frame
+    -- A place from the start: a kept spot is not laid in a fight.
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
     if ns.Boxes then ns.Boxes.Add(frame, "butler.keepacross") end
     return frame
 end

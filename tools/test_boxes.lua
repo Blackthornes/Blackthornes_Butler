@@ -64,6 +64,16 @@ keep.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 300, 500)
 keep:Open(4338, "Mageweave Cloth")
 suite.check("dragged, it stays", keep.frame._point[1] == "TOPLEFT" and keep.frame._point[4] == 300,
     keep.frame._point[1])
+-- First opened in a fight, when a kept spot is not laid: it still has a place.
+do
+    local other = env.Load()
+    other.db.windowSpots = { ["butler.keepacross"] = { x = 300, y = 500 } }
+    _G.InCombatLockdown = function() return true end
+    other.KeepAcrossUI:Open(4306, "Silk Cloth")
+    _G.InCombatLockdown = nil
+    suite.check("first opened in a fight, it has a place", other.KeepAcrossUI.frame:IsShown()
+        and type(rawget(other.KeepAcrossUI.frame, "_point")) == "table")
+end
 ns.db.windowSpots = nil
 
 suite.done()
