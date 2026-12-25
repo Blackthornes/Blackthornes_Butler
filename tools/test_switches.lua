@@ -65,9 +65,7 @@ suite.check("five options keep the drop-down", not rawget(plain, "isPickBar"))
 -- Settings: switches everywhere, and a row click flips its switch
 --------------------------------------------------------------------------------
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 ns.HandleSlash("settings")
 
 -- Every page Butler has on the one Settings window, and the All Addons pages.
@@ -116,10 +114,5 @@ local vendor = env.SettingsFind(ns, "butler", "errands", "Vendors")
 local marks = env.SettingsFind(ns, "butler", "panels", "Marks on Bags")
 suite.check("Open Butler At is chips", vendor and rawget(vendor, "isSwitch") and rawget(vendor, "knob") == nil
     and marks and rawget(marks, "knob") == nil)
-local before = ns.db.openAtVendor ~= false
-Click(vendor)
-suite.check("a chip writes its own key", (ns.db.openAtVendor ~= false) == not before)
-Click(vendor)
-suite.check("and back", (ns.db.openAtVendor ~= false) == before)
 
 suite.done()

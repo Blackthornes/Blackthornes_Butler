@@ -30,12 +30,7 @@ local version = 1
 _G.BlackthornesTS = { Butler = {
     Advise = function() return {} end,
     Lists = function() return lists, version end,
-    Holdings = function()
-        return {
-            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Wither", realm = "R", faction = "Horde" },
-        }
-    end,
+    Holdings = env.Holdings("Bob Wither"),
     Mailbox = function() end,
 } }
 env.Enable(ns)
@@ -124,7 +119,6 @@ Rules:SetMailTo(1, "Me Here")
 rows = Rows(2447)
 suite.check("not mailed to the one playing", Count(rows, "mail") == 0, Count(rows, "mail"))
 Rules:SetMailTo(1, "Bob Wither")
-ns.Bags.slots["0:1"] = ns.Bags.slots["0:1"]
 for _, entry in pairs(ns.Bags.slots) do
     if entry.itemID == 2447 and entry.slot == 1 then entry.bound = true end
 end

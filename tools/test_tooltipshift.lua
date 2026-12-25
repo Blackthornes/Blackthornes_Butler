@@ -18,13 +18,7 @@ env.FakeBags({
     { bag = 0, slot = 1, id = 701, name = "Broken Fang", quality = 0, price = 125 },
 })
 
-local postCalls = {}
-_G.Enum = { TooltipDataType = { Item = 0 } }
-_G.TooltipDataProcessor = {
-    AddTooltipPostCall = function(kind, fn) postCalls[#postCalls + 1] = { kind = kind, fn = fn } end,
-}
-local function Double(self, left, right) self._lines[#self._lines + 1] = left .. " | " .. right end
-_G.GameTooltip.AddDoubleLine = Double
+local postCalls = env.TooltipCalls()
 _G.BlackthornesTS = { Butler = { Holdings = function()
     return {
         { key = "Player-1", name = "Ana Stone", isCurrent = true, playing = true,

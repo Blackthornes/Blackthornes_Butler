@@ -18,13 +18,7 @@ env.Enable(ns)
 
 local Verdicts = ns.Verdicts
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 local function Look()
     ns.UI:Hide()
@@ -86,26 +80,16 @@ Verdicts:SetAuctionMargin("lots")
 suite.check("a value it can't read turns it off", ns.db.auctionMargin == nil)
 
 -- The Settings drop-down.
-_G.Settings = {
-    RegisterCanvasLayoutCategory = function(panel, name) return { panel = panel, name = name } end,
-    RegisterAddOnCategory = function() end,
-}
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
-ns.HandleSlash("settings")
 local SettingsUI = ns.SettingsUI
 local box = env.SettingsControl(ns, "butler", "errands", "Auction Only Above:")
 suite.check("the Errands page has the pick", box ~= nil)
-if box then
-    suite.check("it shows 0%", box:GetValue() == 0, tostring(box:GetValue()))
-    local values = {}
-    for _, option in ipairs(box.options) do values[#values + 1] = option.value end
-    suite.check("0, 5, 10, 20, 30 and 50", table.concat(values, ",") == "0,5,10,20,30,50")
-    Verdicts:SetAuctionMargin(30)
-    SettingsUI:Refresh()
-    suite.check("it shows what is saved", box:GetValue() == 30, tostring(box:GetValue()))
-end
+suite.check("it shows 0%", box:GetValue() == 0, tostring(box:GetValue()))
+local values = {}
+for _, option in ipairs(box.options) do values[#values + 1] = option.value end
+suite.check("0, 5, 10, 20, 30 and 50", table.concat(values, ",") == "0,5,10,20,30,50")
+Verdicts:SetAuctionMargin(30)
+SettingsUI:Refresh()
+suite.check("it shows what is saved", box:GetValue() == 30, tostring(box:GetValue()))
 
 _G.BlackthornesTS = nil
 suite.done()

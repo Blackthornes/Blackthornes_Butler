@@ -24,12 +24,7 @@ local lists = { { name = "Herbs", id = 1, items = { [2447] = 0 } } }
 _G.BlackthornesTS = { Butler = {
     Advise = function() return {} end,
     Lists = function() return lists, 1 end,
-    Holdings = function()
-        return {
-            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Wither", realm = "R", faction = "Horde" },
-        }
-    end,
+    Holdings = env.Holdings("Bob Wither"),
     FillMail = function() return true end,
     Mailbox = function() end,
 } }
@@ -109,6 +104,5 @@ ns.SettingsUI:Show("bankalt")
 local controls = env.ListControls(ns)
 suite.check("the Mail Rules list is on the page", controls.ruleList ~= nil)
 ns.SettingsUI:SyncMailRules()
--- (The count under the list was cut with the old page.)
 
 suite.done()

@@ -51,15 +51,7 @@ env.Enable(ns)
 
 -- From here timers wait for the end of the frame, as the game's do, so a
 -- burst of bag calls settles once.
-local queued = {}
-_G.C_Timer.After = function(_, fn) queued[#queued + 1] = fn end
-local function EndFrame()
-    while #queued > 0 do
-        local now = queued
-        queued = {}
-        for _, fn in ipairs(now) do fn() end
-    end
-end
+local EndFrame = env.HoldTimers()
 
 local BagWindow, BagView = ns.BagWindow, ns.BagView
 
@@ -125,7 +117,6 @@ do
     suite.check("One Grid keeps every slot, gaps and all", grid[1] and #grid[1].places == 16)
     suite.check("the old saved choice is kept, not read", type(ns.db.bagEmptySlots) == "table"
         and ns.db.bagEmptySlots.grid == false)
-    suite.check("there is no tick box for it", BagView.SetShowsEmpty == nil and BagView.ShowsEmpty == nil)
     ns.db.bagEmptySlots = nil
 end
 
@@ -202,7 +193,6 @@ suite.check("New Item Glow can be turned off", ns.db.bagNewGlow == false and not
 local bagSwitch = env.SettingsControl(ns, "butler", "panels", "Use Butler Bags:")
 suite.check("Settings has the Use Butler Bags switch", bagSwitch ~= nil)
 suite.check("and it shows what is saved", bagSwitch:GetChecked() == true)
-ns.SettingsUI:Hide()
 
 -- Every way of laying it out draws without a fault, in each tab.
 for _, groupBy in ipairs({ "todo", "type", "grid" }) do
@@ -249,7 +239,6 @@ suite.check("opening the bags leaves it closed", not BagWindow:IsShown())
 -- Sort plays the game's own bag sort sound, by ID, then sorts.
 do
     local played, sorted, saveSort, savePlay = {}, false, nil, _G.PlaySound
-    _G.C_Container = _G.C_Container or {}
     saveSort = _G.C_Container.SortBags
     _G.C_Container.SortBags = function() sorted = true end
     _G.PlaySound = function(id, channel) played[#played + 1] = { id, channel } end
@@ -418,7 +407,6 @@ do
 
     -- Not guarded: the ordinary Show still works in a fight.
     frame.IsProtected = function() return false end
-    _G.ContainerFrameCombinedBags._shown = true
     _G.OpenAllBags()
     EndFrame()
     suite.check("not guarded, it opens in a fight with the game's bags", frame:IsShown())

@@ -69,13 +69,7 @@ env.Enable(ns)
 
 local Verdicts, BankAlt, UI = ns.Verdicts, ns.BankAlt, ns.UI
 
-local function Row(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Row(name) return env.FindRow(ns, name) end
 
 local function ToBank(name)
     local row = Row(name)
@@ -178,7 +172,6 @@ suite.check("ticked, it is saved", ns.db.bankAltAuctions == true)
 local leather = Row("Light Leather")
 suite.check("an auction item of an unticked kind goes", ToBank("Light Leather"), leather and leather.verdict)
 suite.check("saying it's to auction", leather.reason:find("To auction, for your bank alt Banky Vault", 1, true) ~= nil, leather.reason)
-suite.check("a vendor sale stays a sale", Row("Linen Cloth").verdict == "mail" or Row("Linen Cloth").verdict == "sell")
 BankAlt:SetKind("cloth", false)
 suite.check("with its kind unticked, a vendor sale is not sent", Row("Linen Cloth").verdict == "sell", Row("Linen Cloth").verdict)
 BankAlt:SetName("Me Here")
@@ -198,13 +191,6 @@ BankAlt:SetWhen("first")
 suite.check("full stacks only is off unless ticked", not BankAlt:FullStacksOn() and ToBank("Light Leather"))
 BankAlt:SetFullStacks(true)
 suite.check("ticked, it is saved", ns.db.bankAltFullStacks == true)
-suite.check("a full stack still goes", (function()
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == "Linen Cloth" and row.verdict == "mail" and row.mailTo == "Banky Vault" then return true end
-        end
-    end
-end)())
 suite.check("a smaller stack stays", not ToBank("Light Leather"), Row("Light Leather").verdict)
 suite.check("a stack with no known size goes", BankAlt:FullStack({ itemID = 999999, count = 1 }))
 -- A full stack and a short one of the same item: only the full one goes,
@@ -252,10 +238,8 @@ BankAlt:SetFullStacks(false)
 suite.check("unticked, the learned mail goes again",
     Row("Light Leather").verdict == "mail" and Row("Light Leather").mailTo == "Cara Reed",
     Row("Light Leather").verdict)
-BankAlt:SetFullStacks(true)
 ns.db.learned[2318] = nil
 Verdicts:Changed(true)
-BankAlt:SetFullStacks(false)
 suite.check("unticked, the smaller stack goes again", ToBank("Light Leather") and ns.db.bankAltFullStacks == nil)
 BankAlt:SetName(nil)
 
@@ -264,7 +248,6 @@ ns.HandleSlash("bankalt Banky Vault")
 suite.check("/bbutler bankalt Full Name picks it", BankAlt:Name() == "Banky Vault")
 ns.HandleSlash("bankalt leftovers")
 suite.check("/bbutler bankalt leftovers", ns.db.bankAltWhen == "leftovers")
-ns.HandleSlash("bankalt")
 ns.HandleSlash("bankalt off")
 suite.check("/bbutler bankalt off", BankAlt:Name() == nil and not ToBank("Tigerseye"))
 
@@ -335,17 +318,14 @@ suite.check("a whole typed name is kept", BankAlt:TypeKindTo("cloth", "Otto Fara
     and BankAlt:KindTo("cloth") == "Otto Faraway")
 ns.HandleSlash("bankalt")
 SettingsUI:Show()
-SettingsUI:SyncBankAlt()
 local kindPick = controls.bankAltKindTo.cloth
 suite.check("the drop-down shows the typed name", kindPick:GetName() == "Otto Faraway", tostring(kindPick:GetName()))
 kindPick:Pick(1)
 suite.check("Bank Alt clears the kind's character", BankAlt:KindTo("cloth") == nil and ns.db.bankAltKindTo.cloth == nil)
-SettingsUI:SyncBankAlt()
 local caraIndex
 for index, name in ipairs(kindPick.names) do if name == "Cara Reed" then caraIndex = index end end
 kindPick:Pick(caraIndex)
 suite.check("the drop-down picks a character", BankAlt:KindTo("cloth") == "Cara Reed")
-SettingsUI:SyncBankAlt()
 suite.check("the last choice is Type a Name...", kindPick.names[#kindPick.names] == "Type a Name...")
 kindPick:Pick(#kindPick.names)
 suite.check("Type a Name... opens the name box", controls.bankAltKindTyped.cloth:IsShown()

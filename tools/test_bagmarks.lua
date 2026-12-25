@@ -12,27 +12,9 @@ env.FakeBags({
     { bag = 0, slot = 3, id = 300, name = "Linen Cloth", quality = 1, price = 13 },
 })
 
-local buttons = {}
-for slot = 1, 4 do
-    buttons[slot] = env.Stub({
-        GetBagID = function() return 0 end,
-        GetID = function() return slot end,
-        IsVisible = function() return true end,
-    })
-end
-local bagWindow = env.Stub({ _shown = false })
-bagWindow.EnumerateValidItems = function()
-    local i = 0
-    return function()
-        i = i + 1
-        if buttons[i] then return i, buttons[i] end
-    end
-end
-_G.NUM_CONTAINER_FRAMES = 0
-_G.ContainerFrameCombinedBags = bagWindow
+local bagWindow, buttons = env.BagWindow(4, false)
 
 env.Enable(ns)
-ns.db.bagWindow = false
 local Marks = ns.BagMarks
 env.Fire("PLAYER_ENTERING_WORLD")
 
@@ -99,7 +81,6 @@ Marks:SetOn(false)
 suite.check("unticked, the marks go", not MarkOn(2) and ns.db.bagMarks == false)
 
 -- The Settings tick.
-ns.HandleSlash("settings")
 local box = env.SettingsFind(ns, "butler", "panels", "Marks on Bags")
 suite.check("Settings has the tick, unticked", box ~= nil and not box:GetChecked())
 

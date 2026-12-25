@@ -123,7 +123,6 @@ local function Stub(fields)
     function frame:CreateTexture() return Stub() end
     function frame:CreateFontString() return Stub() end
 
-    function frame:SetMinMaxValues(low, high) self._min, self._max = low, high end
     function frame:SetValue(value) self._value = value end
     function frame:GetValue() return self._value or 0 end
 
@@ -167,6 +166,7 @@ function env.InstallClient()
             _lines = {},
             SetOwner = function(self) self._lines = {} end,
             AddLine = function(self, text) self._lines[#self._lines + 1] = text end,
+            AddDoubleLine = function(self, left, right) self._lines[#self._lines + 1] = left .. " | " .. right end,
             NumLines = function(self) return #self._lines end,
             ClearLines = function(self) self._lines = {} end,
         })
@@ -362,7 +362,6 @@ function env.Load(locale)
         ns.SharedChoices.board.glassCard = true
     end
 
-    env.ns = ns
     return ns
 end
 
@@ -371,6 +370,130 @@ end
 function env.Plain(text)
     if type(text) ~= "string" then return text end
     return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+
+--- The row in the Butler window's groups for an item, by name or item ID,
+--- then its group. The first one when there are several.
+function env.FindRow(ns, key)
+    for _, group in ipairs(ns.Verdicts:Groups()) do
+        for _, row in ipairs(group.rows) do
+            if row.name == key or row.itemID == key then return row, group end
+        end
+    end
+end
+
+--- Every row for an item, by name or item ID: { row, group } pairs in order.
+function env.FindRows(ns, key)
+    local rows, groups = {}, {}
+    for _, group in ipairs(ns.Verdicts:Groups()) do
+        for _, row in ipairs(group.rows) do
+            if row.name == key or row.itemID == key then rows[#rows + 1], groups[#groups + 1] = row, group end
+        end
+    end
+    return rows, groups
+end
+
+--- Hold every C_Timer.After until the function this returns is called.
+function env.HoldTimers()
+    local queued = {}
+    _G.C_Timer.After = function(_, fn) queued[#queued + 1] = fn end
+    return function()
+        while #queued > 0 do
+            local now = queued
+            queued = {}
+            for _, fn in ipairs(now) do fn() end
+        end
+    end
+end
+
+--- Item tooltips' post calls, as Forever has them: the list they join.
+function env.TooltipCalls()
+    local calls = {}
+    _G.Enum = { TooltipDataType = { Item = 0 } }
+    _G.TooltipDataProcessor = {
+        AddTooltipPostCall = function(kind, fn) calls[#calls + 1] = { kind = kind, fn = fn } end,
+    }
+    return calls
+end
+
+--- Tradeskills' Holdings: the character playing and one alt.
+function env.Holdings(name, key)
+    return function()
+        return {
+            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
+            { key = key or "bob", short = name, realm = "R", faction = "Horde" },
+        }
+    end
+end
+
+--- The game's one bag window with buttons for the first `slots` slots.
+--- Returns it and its buttons.
+function env.BagWindow(slots, shown)
+    _G.NUM_CONTAINER_FRAMES = 0
+    local buttons = {}
+    for slot = 1, slots do
+        buttons[slot] = env.Stub({ GetBagID = function() return 0 end, GetID = function() return slot end,
+            IsVisible = function() return true end, _width = 37 })
+    end
+    local window = env.Stub({ _shown = shown })
+    window.EnumerateValidItems = function() return ipairs(buttons) end
+    _G.ContainerFrameCombinedBags = window
+    return window, buttons
+end
+
+--- A map of Elwynn Forest with the player at `x`, half way down. Returns
+--- where the player is, to move them.
+function env.ElwynnMap(x)
+    local MAPS = {
+        [37] = { name = "Elwynn Forest", mapType = 3, parentMapID = 13, continent = 0,
+            top = 0, left = 0, width = 3000, height = 2000 },
+        [13] = { name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
+        [947] = { name = "Azeroth", mapType = 1 },
+    }
+    local where = { map = 37, x = x, y = 0.50 }
+    _G.CreateVector2D = function(vx, vy) return { x = vx, y = vy, GetXY = function(self) return self.x, self.y end } end
+    _G.C_Map = {
+        GetBestMapForUnit = function() return where.map end,
+        GetPlayerMapPosition = function() return _G.CreateVector2D(where.x, where.y) end,
+        GetMapInfo = function(mapID)
+            local map = MAPS[mapID]
+            if not map then return nil end
+            return { name = map.name, mapType = map.mapType, parentMapID = map.parentMapID, mapID = mapID }
+        end,
+        GetMapChildrenInfo = function() return {} end,
+        GetWorldPosFromMapPos = function(mapID, vector)
+            local map = MAPS[mapID]
+            if not (map and map.width) then return nil end
+            return map.continent, { GetXY = function()
+                return map.top - vector.y * map.height, map.left - vector.x * map.width end }
+        end,
+        GetMapWorldSize = function(mapID)
+            local map = MAPS[mapID]
+            if map and map.width then return map.width, map.height end
+        end,
+    }
+    return where
+end
+
+--- Blackthornes UI "loaded", "enabled" (on, loads later), "unloadable",
+--- "off" or "missing". Returns a function that puts the game's own back.
+function env.FakeUI(state)
+    state = state or "missing"
+    local names = { "C_AddOns", "IsAddOnLoaded", "GetAddOnEnableState", "UnitName", "CreateColor" }
+    local saved = {}
+    for _, name in ipairs(names) do saved[name] = rawget(_G, name) end
+    _G.UnitName = function() return "Tester" end
+    _G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
+    _G.IsAddOnLoaded, _G.GetAddOnEnableState = nil, nil
+    local function Is(name, a, b, c) return name == "Blackthornes_UI" and (state == a or state == b or state == c) end
+    _G.C_AddOns = {
+        IsAddOnLoaded = function(name) return Is(name, "loaded") end,
+        GetAddOnEnableState = function(name) return Is(name, "loaded", "enabled", "unloadable") and 2 or 0 end,
+        IsAddOnLoadable = function(name) return Is(name, "loaded", "enabled", "off") end,
+    }
+    return function()
+        for _, name in ipairs(names) do _G[name] = saved[name] end
+    end
 end
 
 --- Everything printed to chat since the addon loaded, as one string.

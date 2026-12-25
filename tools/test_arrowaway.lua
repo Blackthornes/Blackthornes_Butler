@@ -18,36 +18,7 @@ local Arrow, ArrowUI = ns.WayArrow, ns.WayArrowUI
 
 local clock = 100
 _G.GetTime = function() return clock end
-_G.IsInInstance = function() return false, "none" end
-_G.GetPlayerFacing = function() return 0 end
-local MAPS = {
-    [37] = { name = "Elwynn Forest", mapType = 3, parentMapID = 13, continent = 0,
-        top = 0, left = 0, width = 3000, height = 2000 },
-    [13] = { name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
-    [947] = { name = "Azeroth", mapType = 1 },
-}
-_G.CreateVector2D = function(x, y) return { x = x, y = y, GetXY = function(self) return self.x, self.y end } end
-local where = { map = 37, x = 0.55, y = 0.50 }
-_G.C_Map = {
-    GetBestMapForUnit = function() return where.map end,
-    GetPlayerMapPosition = function() return _G.CreateVector2D(where.x, where.y) end,
-    GetMapInfo = function(mapID)
-        local map = MAPS[mapID]
-        if not map then return nil end
-        return { name = map.name, mapType = map.mapType, parentMapID = map.parentMapID, mapID = mapID }
-    end,
-    GetMapChildrenInfo = function() return {} end,
-    GetWorldPosFromMapPos = function(mapID, vector)
-        local map = MAPS[mapID]
-        if not (map and map.width) then return nil end
-        return map.continent, { GetXY = function()
-            return map.top - vector.y * map.height, map.left - vector.x * map.width end }
-    end,
-    GetMapWorldSize = function(mapID)
-        local map = MAPS[mapID]
-        if map and map.width then return map.width, map.height end
-    end,
-}
+local where = env.ElwynnMap(0.55)
 
 local points = {}
 _G.TomTom = {

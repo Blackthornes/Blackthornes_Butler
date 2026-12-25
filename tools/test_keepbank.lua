@@ -209,7 +209,6 @@ _G.BlackthornesTS = nil
 
 -- The Keep page has the switch, under Keep on Each Character.
 ns.SettingsUI:Show("keep")
-env.SettingsRows(ns, "butler", "keep")
 local switch
 for _, frame in ipairs(env.Descendants(ns.OneSettings.Window:Content("butler", "keep").kit.content)) do
     if frame.hover == "What this character has in the bank counts toward the number." then switch = frame.control end

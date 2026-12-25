@@ -25,13 +25,7 @@ ns.db.disenchantAnyPrice = true
 
 local Verdicts = ns.Verdicts
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 local typed, upgrade, auction = "Dusty Anvil", false, 50000
 _G.BlackthornesTS = { Butler = {

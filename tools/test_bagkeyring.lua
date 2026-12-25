@@ -23,7 +23,6 @@ _G.hooksecurefunc = function(a, b, c)
     end
 end
 _G.ToggleBag = function() end
-_G.ToggleAllBags = function() end
 
 local KEYRING = -2
 local bagFrame = env.Stub({ _shown = true, _id = 1 })
@@ -35,15 +34,7 @@ _G.ContainerFrame2 = keyFrame
 
 env.Enable(ns)
 
-local queued = {}
-_G.C_Timer.After = function(_, fn) queued[#queued + 1] = fn end
-local function EndFrame()
-    while #queued > 0 do
-        local now = queued
-        queued = {}
-        for _, fn in ipairs(now) do fn() end
-    end
-end
+local EndFrame = env.HoldTimers()
 
 local BagWindow = ns.BagWindow
 suite.check("the keyring is bag -2", BagWindow.KeyringID() == KEYRING)

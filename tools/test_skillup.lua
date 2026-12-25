@@ -15,9 +15,7 @@
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 
 -- Item names come in their rarity colour; the checks read the words.
-local function Plain(text)
-    return (tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
-end
+local Plain = env.Plain
 local suite = env.NewSuite("skillup")
 
 local ns = env.Load()
@@ -34,6 +32,7 @@ local answer = {
         tier = "medium", cost = -35 },
 }
 local queued = {}
+local queueCalls = 0
 _G.BlackthornesTS = { Butler = {
     NextSkillUp = function()
         local copy = {}
@@ -47,6 +46,7 @@ _G.BlackthornesTS = { Butler = {
     end,
     QueueSkillUp = function(_, recipeID)
         queued[recipeID] = true
+        queueCalls = queueCalls + 1
         return true
     end,
 } }
@@ -115,12 +115,8 @@ UI.RowAction(rows[1])
 suite.check("Queue puts it in the queue", queued[3275] == true)
 UI.UpdateRow(row, SkillRows()[1])
 suite.check("and the line reads Queued", row.action.label:GetText() == "Queued")
-local before = 0
-for _ in pairs(queued) do before = before + 1 end
 UI.RowAction(SkillRows()[1])
-local after = 0
-for _ in pairs(queued) do after = after + 1 end
-suite.check("Queued does nothing more", before == after)
+suite.check("Queued does nothing more", queueCalls == 1, queueCalls)
 
 -- 5. Capped professions: the trainer's next rank.
 _G.UnitLevel = function() return 30 end
@@ -150,12 +146,8 @@ suite.check("Artisan waits for its level", Plain(row.name:GetText()) == "Train A
 suite.check("and says which",
     Plain(row.reason:GetText()) == "Blacksmithing 225/225. You can train it at level 35 to raise your cap to 300.",
     row.reason:GetText())
-local count = 0
-for _ in pairs(queued) do count = count + 1 end
 UI.RowAction(trains.Enchanting)
-local now = 0
-for _ in pairs(queued) do now = now + 1 end
-suite.check("a capped line queues nothing", count == now)
+suite.check("a capped line queues nothing", queueCalls == 1, queueCalls)
 for _ = 1, 5 do table.remove(answer) end
 _G.UnitLevel = nil
 

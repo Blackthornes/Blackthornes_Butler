@@ -27,13 +27,7 @@ suite.check("no read while the window is shut and no vendor is open", Bags.versi
 ns.UI:Show()
 suite.check("opening the window reads the bags", Bags.version == 1 and not Bags.stale)
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row, group end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 local fang, sellGroup = Find("Broken Fang")
 suite.check("greys are sold", fang and fang.verdict == "sell")

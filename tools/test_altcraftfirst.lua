@@ -25,13 +25,7 @@ end } }
 
 local Verdicts, UI = ns.Verdicts, ns.UI
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 local function Fresh()
     Verdicts:Changed(true)

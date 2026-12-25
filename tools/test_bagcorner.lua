@@ -26,7 +26,6 @@ local Marks = ns.BagMarks
 _G[Marks.CORNER_HOST] = host
 
 env.Enable(ns)
-ns.db.bagWindow = false
 env.Fire("PLAYER_ENTERING_WORLD")
 env.Fire("PLAYER_ENTERING_WORLD")
 

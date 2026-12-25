@@ -77,7 +77,6 @@ def named_players(tag, changelog):
     this version's CHANGELOG.md section, which goes to CurseForge and
     #announcements, for a credited player. NEWS.md, the #general post, is the
     one place players are thanked by name, so it is not checked."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from announce_discord import section
     from post_general import names_a_player
     match = TAG.match(tag)
@@ -100,7 +99,6 @@ def main(argv):
     problems = check(argv[1], changelog, toc, init) + named_players(argv[1], changelog)
     # The in-game What's New window ships NEWS.md as Core/WhatsNewText.lua;
     # a release whose file is behind NEWS.md would show last version's news.
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import make_whatsnew
     problems += make_whatsnew.problems()
     for problem in problems:

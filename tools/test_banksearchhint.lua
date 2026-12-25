@@ -20,7 +20,6 @@ local FITS = { enUS = true, zhCN = true }
 for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
     env.sizedFonts = true
     local ns = env.Load(locale)
-    env.FakeBags({})
     env.Enable(ns)
 
     ns.BankWindow:Build()

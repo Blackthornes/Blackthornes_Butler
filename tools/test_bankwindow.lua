@@ -9,17 +9,6 @@ local suite = env.NewSuite("bankwindow")
 
 local ns = env.Load()
 local fake = env.FakeBags({})
-_G.hooksecurefunc = function(a, b, c)
-    local owner, name, fn = _G, a, b
-    if type(a) == "table" then owner, name, fn = a, b, c end
-    local before = owner[name]
-    owner[name] = function(...)
-        local result = before and before(...)
-        fn(...)
-        return result
-    end
-end
-_G.ToggleAllBags, _G.OpenAllBags, _G.CloseAllBags = function() end, function() end, function() end
 env.Enable(ns)
 
 -- Forever's bank: tabs from bag 6. Tab 6 has 8 slots with three items;
@@ -287,13 +276,11 @@ do
     BankWindow.sortButton:GetScript("OnClick")(BankWindow.sortButton)
     suite.check("a click sorts the bank", sorted == 1)
     suite.check("with the game's bag sort sound", played[1] == 73933)
-    ns.db.muteSounds = true
     local saveMuted = ns.Muted
     ns.Muted = function() return true end
     BankWindow:Sort()
     suite.check("Mute All Sounds keeps it quiet", sorted == 2 and #played == 1)
     ns.Muted = saveMuted
-    ns.db.muteSounds = nil
     _G.InCombatLockdown = function() return true end
     BankWindow:Sort()
     suite.check("nothing in a fight", sorted == 2)

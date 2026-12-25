@@ -35,12 +35,7 @@ _G.BlackthornesTS = { Butler = {
         filled[#filled + 1] = { name = name, items = items }
         return true
     end,
-    Holdings = function()
-        return {
-            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Stone", realm = "R", faction = "Horde" },
-        }
-    end,
+    Holdings = env.Holdings("Bob Stone"),
     Mailbox = function() end,
 } }
 _G.BlackthornesEquipment = { Butler = { Advise = function(_, link)
@@ -92,7 +87,6 @@ fake.bags[0][1], fake.bags[0][3], fake.bags[0][4] = nil, nil, nil
 env.Fire("MAIL_SEND_SUCCESS")
 suite.check("what went is written down", ns.db.upgradeMailed[405] and ns.db.upgradeMailed[405].count == 1
     and ns.db.upgradeMailed[405].to == "Bob Stone")
-ns.Bags:Scan()
 mail = Rows("mail")
 suite.check("the pair left isn't mailed again", mail[405] == nil)
 suite.check("nor the ring left", mail[406] == nil)
@@ -107,8 +101,6 @@ suite.check("after 30 days it is offered again", Rows("mail")[405] ~= nil)
 -- link doesn't tell them apart, but only the unbound one can go.
 fake.Put({ bag = 0, slot = 6, id = 407, name = "Dusty Boots", quality = 2, price = 80, bound = true })
 fake.Put({ bag = 0, slot = 7, id = 407, name = "Dusty Boots", quality = 2, price = 80 })
-ns.Bags:Scan()
-Verdicts:Changed(true)
 suite.check("the unbound copy goes to the alt", Verdicts:VerdictOf(ns.Bags.ReadSlot(0, 7)) == "mail",
     Verdicts:VerdictOf(ns.Bags.ReadSlot(0, 7)))
 suite.check("the soulbound copy is not mailed", Verdicts:VerdictOf(ns.Bags.ReadSlot(0, 6)) ~= "mail",

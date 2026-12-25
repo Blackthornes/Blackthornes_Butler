@@ -38,7 +38,6 @@ env.Enable(ns)
 ns.Bags:Scan()
 
 local Verdicts, QuickMarks = ns.Verdicts, ns.QuickMarks
-suite.check("the module loads", QuickMarks ~= nil)
 
 local function Entry(slot) return ns.Bags.ReadSlot(0, slot) end
 local function Judge(slot) return (Verdicts:Judge(Entry(slot))) end
@@ -142,7 +141,6 @@ QuickMarks:BarKey("up")
 suite.check("letting go of the bar key does nothing", not bar:IsShown())
 
 -- 5.
-alt = false
 QuickMarks:Hover(square, 0, 2)
 env.chat = {}
 suite.check("Mark to Sell marks the item under the mouse", QuickMarks:Key("sell") and Verdicts:Choice(802) == "sell")

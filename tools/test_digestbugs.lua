@@ -74,7 +74,6 @@ ns.Verdicts:SetChoice(406, "sell")
 local function VerdictOf(slot) return Verdicts:VerdictOf(ns.Bags.ReadSlot(0, slot)) end
 
 UI:Show("bags")
-Verdicts:Changed(true)
 
 -- 1.
 suite.check("the alt's share of a goal's herb is Mail", VerdictOf(1) == "mail", VerdictOf(1))

@@ -36,12 +36,9 @@ _G.GetLootSlotInfo = function(slot)
     return 134400, item.name, 1, nil, item.quality or 1, item.locked or false,
         item.questFlag or false, nil, nil
 end
-_G.LootSlot = function() end
-_G.LootFrame = env.Stub({ _shown = true })
 
 env.Enable(ns)
 local Swap = ns.SwapWhenFull
-env.Fire("PLAYER_ENTERING_WORLD")
 ns.db.swapWhenFull = true
 
 local function Showing() return Swap.frame ~= nil and Swap.frame:IsShown() end

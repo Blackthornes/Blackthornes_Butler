@@ -26,10 +26,6 @@ local function Find(name)
     end
 end
 
-local function Rows()
-    return UI.list.data
-end
-
 -- Without Tradeskills: the bags of the character playing.
 ns.HandleSlash("all")
 suite.check("/bbutler all opens All characters", UI:IsShown() and UI.view == "all")
@@ -89,15 +85,15 @@ env.Fire("GET_ITEM_INFO_RECEIVED", 9999)
 local crest = Find("Abyssal Crest")
 suite.check("its name comes in", crest ~= nil and crest.quality == 3)
 suite.check("and it sorts by name", Everyone.sorted[1] == crest)
-suite.check("the list was set again", Rows()[1].item == crest)
+suite.check("the list was set again", UI.list.data[1].item == crest)
 
 -- Search.
 UI.search:SetText("ore")
 UI:Refresh()
-suite.check("search by name", #Rows() == 1 and Rows()[1].item.name == "Copper Ore", #Rows())
+suite.check("search by name", #UI.list.data == 1 and UI.list.data[1].item.name == "Copper Ore", #UI.list.data)
 UI.search:SetText("503")
 UI:Refresh()
-suite.check("search by item number", #Rows() == 1 and Rows()[1].item.itemID == 503)
+suite.check("search by item number", #UI.list.data == 1 and UI.list.data[1].item.itemID == 503)
 UI.search:SetText("mithril")
 UI:Refresh()
 suite.check("nothing found says so", UI.emptyLabel:IsShown()
@@ -106,25 +102,23 @@ UI.search:SetText("")
 UI:Refresh()
 
 -- A click opens a line per character.
-local before = #Rows()
+local before = #UI.list.data
 local rowFor
-for _, line in ipairs(Rows()) do
+for _, line in ipairs(UI.list.data) do
     if line.item and line.item.name == "Linen Cloth" then rowFor = line end
 end
 UI:Clicked(rowFor, "LeftButton")
-suite.check("a click opens a line per character", #Rows() == before + 2, #Rows())
+suite.check("a click opens a line per character", #UI.list.data == before + 2, #UI.list.data)
 local opened
-for _, line in ipairs(Rows()) do
+for _, line in ipairs(UI.list.data) do
     if line.type == "holder" and line.holder.character.short == "Ana" then opened = line end
 end
 suite.check("with where it is", opened and Everyone.Where(opened.holder) == "40 in the bank")
 local row = UI.list.rows and UI.list.rows[1]
-if row then
-    UI.UpdateRow(row, opened)
-    suite.check("and how old that is", row.worth:GetText() ~= "", row.worth:GetText())
-end
+UI.UpdateRow(row, opened)
+suite.check("and how old that is", row.worth:GetText() ~= "", row.worth:GetText())
 UI:Clicked(opened, "LeftButton")
-suite.check("a second click closes it", #Rows() == before)
+suite.check("a second click closes it", #UI.list.data == before)
 
 -- Ages.
 suite.check("age: now", Everyone.Age(1000, 1030) == "now")
@@ -173,7 +167,7 @@ Everyone:Changed()
 -- Back to the bags.
 UI:SetView("bags")
 suite.check("Your bags again, with its own search", UI.view == "bags" and UI.bagSearch:IsShown() and not UI.search:IsShown())
-suite.check("with its own rows", Rows()[1].type == "header")
+suite.check("with its own rows", UI.list.data[1].type == "header")
 ns.HandleSlash("all")
 suite.check("/bbutler all from the bags view switches", UI.view == "all" and UI:IsShown())
 ns.HandleSlash("all")

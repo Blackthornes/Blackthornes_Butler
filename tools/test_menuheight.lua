@@ -40,7 +40,6 @@ local function Check(label, name, choice)
     Verdicts:SetChoice((name == "Tattered Feather") and 901 or 902, choice)
     local row = RowFor(name)
     suite.check(label .. ": the row is there", row ~= nil)
-    if not row then return end
     UI:ShowMenu(row)
     local menu = UI.menu
     local want = TOP + Shown(menu) * MENU_ROW

@@ -94,7 +94,6 @@ local steps = MailFill:PlanStacks(15012, 1, {}, stale)
 suite.check("a stale link with only one version there takes it",
     #steps == 1 and steps[1].slot == 2, #steps)
 
-ns.Verdicts.Group = realGroup
 _G.SendMailFrame, _G.SendMailNameEditBox, _G.SendMailSubjectEditBox = nil, nil, nil
 _G.UnitGUID, _G.UnitName, _G.UnitFullName, _G.GetRealmName, _G.UnitFactionGroup = nil, nil, nil, nil, nil
 _G.CursorHasItem, _G.ClearCursor, _G.GetSendMailItem, _G.ClickSendMailItemButton = nil, nil, nil, nil

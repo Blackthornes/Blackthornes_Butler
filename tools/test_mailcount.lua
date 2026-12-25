@@ -33,12 +33,7 @@ _G.BlackthornesTS = { Butler = {
         filled[#filled + 1] = { name = name, items = items }
         return true
     end,
-    Holdings = function()
-        return {
-            { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Stone", realm = "R", faction = "Horde" },
-        }
-    end,
+    Holdings = env.Holdings("Bob Stone"),
     Mailbox = function() end,
 } }
 env.Enable(ns)

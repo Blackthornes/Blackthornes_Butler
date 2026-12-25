@@ -20,12 +20,7 @@ _G.BlackthornesTS = {
     Butler = {
         Advise = function() return {} end,
         Lists = function() return {}, 0 end,
-        Holdings = function()
-            return {
-                { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-                { key = "bob", short = "Bob Wither", realm = "R", faction = "Horde" },
-            }
-        end,
+        Holdings = env.Holdings("Bob Wither"),
         FillMail = function() return true end,
         Mailbox = function() end,
     },

@@ -28,20 +28,6 @@ env.FakeBags({
     { bag = 0, slot = 3, id = 503, name = "Linen Cloth", quality = 1, price = 13, count = 20 },
 })
 
-_G.hooksecurefunc = function(a, b, c)
-    local owner, name, fn = _G, a, b
-    if type(a) == "table" then owner, name, fn = a, b, c end
-    local before = owner[name]
-    owner[name] = function(...)
-        local result = before(...)
-        fn(...)
-        return result
-    end
-end
-_G.ToggleAllBags = function() end
-_G.OpenAllBags = function() end
-_G.CloseAllBags = function() end
-_G.ContainerFrameCombinedBags = env.Stub({ _shown = true })
 
 local marked = { [501] = 1 }
 _G.BlackthornesTS = { Butler = {
@@ -57,19 +43,10 @@ _G.IsPlayerSpell = function(spell) return spell == 13262 end
 
 env.Enable(ns)
 
-local queued = {}
-_G.C_Timer.After = function(_, fn) queued[#queued + 1] = fn end
-local function EndFrame()
-    while #queued > 0 do
-        local now = queued
-        queued = {}
-        for _, fn in ipairs(now) do fn() end
-    end
-end
+local EndFrame = env.HoldTimers()
 
 local BagWindow, BagView, Disenchanting = ns.BagWindow, ns.BagView, ns.Disenchanting
 
-ns.HandleSlash("bags on"); EndFrame()
 BagView:SetGroupBy("todo")
 ns.Bags:Scan(); EndFrame()
 BagWindow:Show(); EndFrame()
@@ -157,7 +134,6 @@ BagWindow:Draw()
 suite.check("nothing under Disenchant, no button", DisenchantHeading() == nil and not button:IsShown())
 
 -- Suites share one Lua state: take the game's calls away again.
-_G.hooksecurefunc, _G.ToggleAllBags, _G.OpenAllBags, _G.CloseAllBags = nil, nil, nil, nil
 _G.ContainerFrameCombinedBags, _G.BlackthornesTS, _G.IsPlayerSpell, _G.InCombatLockdown = nil, nil, nil, nil
 _G.CreateFrame = realCreate
 

@@ -18,9 +18,7 @@ _G.Settings = {
     RegisterAddOnCategory = function(category) registered[#registered + 1] = category end,
 }
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 suite.check("it is listed under the game's AddOns options",
     registered[1] and registered[1].name == "Blackthornes Butler")

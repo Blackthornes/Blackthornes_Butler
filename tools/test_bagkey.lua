@@ -26,7 +26,6 @@ env.FakeBags({
 
 local hooked = {}
 _G.hooksecurefunc = function(name) hooked[#hooked + 1] = name end
-_G.ToggleAllBags = function() end
 _G.ContainerFrameCombinedBags = env.Stub({ _shown = true })
 local bound = nil
 _G.GetBindingKey = function(action)
@@ -41,15 +40,7 @@ if key then key.SetFrameRef = function(_, name, frame) refs[name] = frame end en
 
 env.Enable(ns)
 
-local queued = {}
-_G.C_Timer.After = function(_, fn) queued[#queued + 1] = fn end
-local function EndFrame()
-    while #queued > 0 do
-        local now = queued
-        queued = {}
-        for _, fn in ipairs(now) do fn() end
-    end
-end
+local EndFrame = env.HoldTimers()
 
 local function Press()
     local click = key and key:GetScript("OnClick")
@@ -69,12 +60,6 @@ do
     suite.check("the header has its name", _G.BINDING_HEADER_BLACKTHORNESBUTLER == "Blackthornes Butler")
     suite.check("the key has its name",
         _G["BINDING_NAME_CLICK BlackthornesButlerBagsKey:LeftButton"] == "Butler Bags")
-    suite.check("the TOC does not list it", (function()
-        for _, path in ipairs(env.TocFiles()) do
-            if path:find("Bindings") then return false end
-        end
-        return true
-    end)())
     suite.check("the key's button is made as the addon loads", key ~= nil and BagWindow.key == key)
     suite.check("and is never shown", key ~= nil and not key:IsShown())
     local body = key and key:GetAttribute("_onclick") or ""

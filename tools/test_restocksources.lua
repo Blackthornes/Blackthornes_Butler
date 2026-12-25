@@ -237,9 +237,7 @@ _G.BlackthornesTS.Butler.FromBank = function() return { [SILK] = 4 } end
 suite.check("a craft that wants something else changes nothing for the job",
     ns.Errands:BankWants()[BANDAGE] == 15 and ns.Errands:BankWants()[SILK] == 4, ns.Errands:BankWants()[BANDAGE])
 _G.BlackthornesTS.Butler.FromBank = nil
--- A mail that carried fewer than asked (a bug pass, 2026-12-07): Ana had
--- 5 in her bags and the rest in the bank. The 5 went and the whole ask
--- was dropped, so Mira stayed 15 short with no job left.
+-- A mail that carried fewer than asked: Ana had only 5 in her bags.
 Restock:Mailed("Mira Vale", { [BANDAGE] = 5 })
 suite.check("a mail of 5 of the 20 keeps the ask", #ns.db.restockAsks == 1, #ns.db.restockAsks)
 suite.check("for the 15 still owed", ns.db.restockAsks[1] and ns.db.restockAsks[1].count == 15,

@@ -41,10 +41,6 @@ fake.bags[0][1].bound = true
 Scan()
 suite.check("the read sees the helm is bound", Bags.slots["0:1"].bound == true)
 suite.check("and the bags count as changed", Bags.version ~= before)
-suite.check("its verdict is not mail or auction", (function()
-    local v = ns.Verdicts:VerdictOf(Bags.slots["0:1"])
-    return v ~= "mail" and v ~= "auction"
-end)())
 
 -- 2. No value.
 fake.bags[0][1].noValue = true

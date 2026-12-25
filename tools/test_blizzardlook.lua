@@ -1,5 +1,4 @@
 -- The Blizzard window style (asked 2026-10-10), outside WoW.
--- Tradeskills' test, with Pets' flat saved table and widgets.
 --
 -- What must hold:
 --   1. Titanforged stays the default: with nothing saved, or before the
@@ -14,127 +13,12 @@
 
 local ns
 
--- Art the pretend client lacks.
-local missing = {}
--- What SetDesaturated answers: true where the client greys the texture,
--- false where it cannot.
-local greys = true
-
 -- Tests share one Lua state, so the globals replaced here are put back.
 local saved = { CreateFrame = CreateFrame, UIParent = UIParent, CreateColor = CreateColor,
     GameTooltip = GameTooltip }
 
-local function Region(parent)
-    local region = { shown = true, parent = parent, scripts = {}, points = {}, alpha = 1,
-        width = 0, height = 0, events = {}, children = {} }
-
-    region.Show = function(self)
-        local was = self.shown
-        self.shown = true
-        if not was and self.scripts.OnShow then self.scripts.OnShow(self) end
-    end
-    region.Hide = function(self)
-        local was = self.shown
-        self.shown = false
-        if was and self.scripts.OnHide then self.scripts.OnHide(self) end
-    end
-    region.SetShown = function(self, on) if on then self:Show() else self:Hide() end end
-    region.IsShown = function(self) return self.shown end
-    region.IsVisible = function(self) return self.shown end
-    region.SetAlpha = function(self, a) self.alpha = a end
-    region.GetAlpha = function(self) return self.alpha end
-    region.SetWidth = function(self, w)
-        self.width = w
-        if self.scripts.OnSizeChanged then self.scripts.OnSizeChanged(self, w, self.height) end
-    end
-    region.SetHeight = function(self, h) self.height = h end
-    region.GetWidth = function(self) return self.width end
-    region.GetHeight = function(self) return self.height end
-    region.SetSize = function(self, w, h)
-        self.width, self.height = w, h
-        if self.scripts.OnSizeChanged then self.scripts.OnSizeChanged(self, w, h) end
-    end
-    region.SetColorTexture = function(self, r, g, b, a) self.color = { r, g, b, a or 1 } end
-    region.SetGradient = function(self, orientation, from, to)
-        self.gradient = { orientation, from, to }
-    end
-    region.SetTextColor = function(self, r, g, b, a) self.textColor = { r, g, b, a } end
-    region.SetText = function(self, text) self.text = text end
-    region.GetText = function(self) return self.text end
-    region.GetStringWidth = function(self) return #(self.text or "") * 6 end
-    region.SetScript = function(self, name, fn) self.scripts[name] = fn end
-    region.GetScript = function(self, name) return self.scripts[name] end
-    region.HookScript = function(self, name, fn)
-        local old = self.scripts[name]
-        self.scripts[name] = function(...)
-            if old then old(...) end
-            fn(...)
-        end
-    end
-
-    -- As the game does: the short forms fill in the parent and the same
-    -- point, and setting a point the region already has moves that one.
-    region.SetPoint = function(self, point, a, b, c, d)
-        local relativeTo, relativePoint, x, y
-        if a == nil or type(a) == "number" then
-            relativeTo, relativePoint, x, y = self.parent, point, a or 0, b or 0
-        elseif type(b) == "string" then
-            relativeTo, relativePoint, x, y = a, b, c or 0, d or 0
-        else
-            relativeTo, relativePoint, x, y = a, point, b or 0, c or 0
-        end
-
-        local anchor = { point, relativeTo, relativePoint, x, y }
-        for index, existing in ipairs(self.points) do
-            if existing[1] == point then
-                self.points[index] = anchor
-                return
-            end
-        end
-        self.points[#self.points + 1] = anchor
-    end
-    region.ClearAllPoints = function(self) self.points = {} end
-    region.GetNumPoints = function(self) return #self.points end
-    region.GetPoint = function(self, index)
-        local p = self.points[index or 1]
-        if not p then return nil end
-        return p[1], p[2], p[3], p[4], p[5]
-    end
-    region.IsMouseOver = function(self) return self.mouseOver == true end
-    region.RegisterEvent = function(self, event) self.events[event] = true end
-    region.UnregisterEvent = function(self, event) self.events[event] = nil end
-    region.regions = {}
-    region.CreateTexture = function(self)
-        local texture = Region(self)
-        self.regions[#self.regions + 1] = texture
-        return texture
-    end
-    region.GetRegions = function(self) return unpack(self.regions) end
-    region.GetTextureFileID = function(self)
-        if self.texture == nil or missing[self.texture] then return nil end
-        return 1
-    end
-    region.SetVertexColor = function(self, r, g, b, a) self.vertex = { r, g, b, a } end
-    region.SetDesaturated = function(self, on) self.desaturated = on; return greys end
-    region.CreateFontString = function(self) return Region(self) end
-    region.GetParent = function(self) return self.parent end
-    region.GetMinMaxValues = function(self) return self.min or 0, self.max or 0 end
-    region.SetMinMaxValues = function(self, lo, hi) self.min, self.max = lo, hi end
-    region.GetValue = function(self) return self.value or 0 end
-    region.SetValue = function(self, v) self.value = v end
-    region.SetTexture = function(self, path) self.texture = path end
-    region.SetTexCoord = function(self, ...) self.coords = { ... } end
-    region.SetRotation = function(self, radians) self.rotation = radians end
-    region.SetBlendMode = function(self, mode) self.blend = mode end
-    region.SetFrameLevel = function(self, level) self.level = level end
-    region.GetFrameLevel = function(self) return self.level or 1 end
-
-    -- Any other method does nothing. Fields read as nil, as on a real frame,
-    -- so a button no one disabled is not taken for a disabled one.
-    return setmetatable(region, { __index = function(_, key)
-        if type(key) == "string" and key:match("^%u") then return function() end end
-    end })
-end
+local Fake = dofile(lfs_cwd .. "/tools/fakeframe.lua")
+local Region = Fake.Region
 
 -- Frames remember their children, so a test can find the ones a widget keeps
 -- to itself (a menu's entries).
@@ -151,8 +35,6 @@ end
 UIParent = Region()
 CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
 GameTooltip = Region()
-
-
 
 -- Pets keeps its settings flat in ns.db. `saved` is what the saved table
 -- will hold; it is put in place (ns.db) once a test says the saved settings
@@ -221,11 +103,11 @@ check("a portrait in a silver ring", btrim.portrait ~= nil, true)
 local ring = btrim.portrait.regions[1]
 check("greyed to silver", ring and ring.desaturated, true)
 check("with no tint where the client greys it", ring and ring.vertex, nil)
-greys = false
+Fake.greys = false
 local _, grey = Dress(ns)
 ring = grey.portrait.regions[1]
 check("a client that cannot grey it tints it silver", ring and ring.vertex and ring.vertex[1], 0.75)
-greys = true
+Fake.greys = true
 check("the game's close button", btrim.closeButton.template, "UIPanelCloseButton")
 btrim.closeButton.scripts.OnClick(btrim.closeButton)
 check("which closes the window", closed.done, true)
@@ -304,8 +186,6 @@ check("the house tick out of sight", box.tick.alpha, 0)
 box:SetDisabled(true)
 check("and kept so when disabled", box.tick.alpha, 0)
 
--- Greyed and unlit while disabled: it looked like a box that would click.
-box:SetDisabled(true)
 local well, glow
 for _, region in ipairs(box.children[1].regions) do
     if region.texture == ART.check then well = region end
@@ -319,7 +199,6 @@ box:SetDisabled(false)
 check("bright again once it can be clicked", well.alpha, 1)
 box.scripts.OnEnter(box)
 check("and lights again", glow.shown, true)
-box.scripts.OnLeave(box)
 
 local thumb = Region()
 check("the compendium's thumb can be the game's knob", ns.BlizzardLook.Thumb(thumb), true)
@@ -328,7 +207,7 @@ check("its art", thumb.texture, ART.knob)
 print("")
 print("a client without the art")
 
-missing[ART.button] = true
+Fake.missing[ART.button] = true
 Fresh({ windowStyle = "blizzard" })
 ns.db = ns.settings
 local plain = ns.Widgets.CreateButton(Region(), "Max", nil, {})
@@ -339,7 +218,7 @@ local hi = { ns.Theme.Unpack("accentHi") }
 check("the main action's label stays readable on its face", main.label.textColor[1] == hi[1] and main.label.textColor[3] == hi[3], true)
 local lines = ns.BlizzardLook.ProbeLines()
 check("the probe names what is missing", lines[2]:find("button", 1, true) ~= nil, true)
-missing[ART.button] = nil
+Fake.missing[ART.button] = nil
 
 print("")
 print("changing it")
@@ -359,9 +238,7 @@ local before = CloseButtons()
 ns.BlizzardLook.ProbeLines()
 check("running the probe again adds no frames", CloseButtons(), before)
 
-ns.Motion:FinishAll()
 for key, value in pairs(saved) do _G[key] = value end
-_G.BlackthornesButlerTestFeed = nil
 
 print("")
 print(string.format("%d passed, %d failed", passed, failed))

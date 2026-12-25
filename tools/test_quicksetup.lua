@@ -134,7 +134,6 @@ suite.check("no Tradeskills call: nothing to pick", not Setup.disenchanter:IsSho
 Setup.disenchanter:SetValue("Mira Vale")
 Setup:Confirm()
 suite.check("and nothing sent", typed == nil)
-_G.BlackthornesTS = nil
 
 ns = Fresh()
 _G.BlackthornesTS = nil

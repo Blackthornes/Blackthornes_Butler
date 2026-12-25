@@ -21,25 +21,13 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("glassbags")
 local check = suite.check
 
-local NAMES = { "C_AddOns", "IsAddOnLoaded", "GetAddOnEnableState", "UnitName", "CreateColor", "BlackthornesWindow" }
-local saved = {}
-for _, name in ipairs(NAMES) do saved[name] = rawget(_G, name) end
+local restore, savedWindow = env.FakeUI(), rawget(_G, "BlackthornesWindow")
 
 --- Load Butler with Blackthornes UI loaded or missing.
 local function Load(bui, locale)
-    _G.UnitName = function() return "Tester" end
-    _G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
-    _G.IsAddOnLoaded = nil
-    _G.GetAddOnEnableState = nil
+    env.FakeUI(bui and "loaded")
     _G.BlackthornesWindow = nil
-    _G.C_AddOns = {
-        IsAddOnLoaded = function(name) return bui and name == "Blackthornes_UI" end,
-        GetAddOnEnableState = function(name) return bui and name == "Blackthornes_UI" and 2 or 0 end,
-        IsAddOnLoadable = function(name) return bui and name == "Blackthornes_UI" end,
-    }
-    local ns = env.Load(locale)
-    ns.db.oneWindow = false
-    return ns
+    return env.Load(locale)
 end
 
 --- Where the Bags button is anchored: its RIGHT point's frame, point, x, y.
@@ -103,7 +91,6 @@ UI:Hide()
 -- 4. The Bags window's Sort, in glass, in every language.
 for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
     ns = Load(true, locale)
-    _G.C_Container = _G.C_Container or {}
     local BagWindow, G = ns.BagWindow, ns.GlassLook
     BagWindow:Show()
     local bags = BagWindow.frame
@@ -132,5 +119,6 @@ check("no glass: Sort is where it always was", plain and plain[2] == ns.BagWindo
     plain and plain[4])
 ns.BagWindow:Hide()
 
-for _, name in ipairs(NAMES) do _G[name] = saved[name] end
+restore()
+_G.BlackthornesWindow = savedWindow
 suite.done()

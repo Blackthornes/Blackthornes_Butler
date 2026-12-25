@@ -68,10 +68,6 @@ local facts = {
     [RING] = { name = "Bound Mace", quality = 1, price = 90, class = 2, equipLoc = "INVTYPE_WEAPON", bind = 1 },
 }
 for id, item in pairs(facts) do item.id = id fake.info[id] = item end
-_G.C_Container.GetContainerItemID = function(bag, slot)
-    local item = fake.bags[bag] and fake.bags[bag][slot]
-    return item and item.id or nil
-end
 
 local function Link(id, enchant)
     return ("|cffffffff|Hitem:%d:%s:::::::|h[%s]|h|r"):format(id, enchant or "", facts[id].name)
@@ -91,10 +87,7 @@ _G.BlackthornesEquipment = { Butler = { SAYS_NO_USE = true, Advise = function(_,
 end } }
 _G.BlackthornesTS = { Butler = {
     Advise = function(_, item) return { auction = prices[tonumber(tostring(item):match("%d+"))] } end,
-    Holdings = function()
-        return { { key = "me", short = "Me Here", realm = "R", faction = "Horde", isCurrent = true },
-            { key = "bob", short = "Bob Stone", realm = "R", faction = "Horde" } }
-    end,
+    Holdings = env.Holdings("Bob Stone"),
     Mailbox = function() end,
 } }
 local function NoUse() return { sell = false, noUse = true } end
@@ -289,7 +282,6 @@ _G.BlackthornesEquipment = { Butler = { Advise = function() return { sell = true
 Verdicts:Changed(true)
 check("an older Equipment: as before", Says(1) == "auction" and not Verdicts.CanJudgeDrops())
 _G.BlackthornesEquipment = equipment
-Verdicts:Changed(true)
 local ts = _G.BlackthornesTS
 _G.BlackthornesTS = nil
 Verdicts:Changed(true)

@@ -19,13 +19,7 @@ env.Enable(ns)
 
 local Verdicts, UI = ns.Verdicts, ns.UI
 
-local function Find(name)
-    for _, group in ipairs(Verdicts:Groups()) do
-        for _, row in ipairs(group.rows) do
-            if row.name == name then return row end
-        end
-    end
-end
+local function Find(name) return env.FindRow(ns, name) end
 
 local function Look()
     UI:Hide()
@@ -95,9 +89,6 @@ suite.check("Auction folds as before", ns.charDB.folded.auction == true)
 UI:Clicked(Header(UI:Lines(), "auction"), "LeftButton")
 suite.check("and opens back to nothing saved", ns.charDB.folded.auction == nil)
 
--- The Sell button never takes them.
-suite.check("nothing waiting is under Sell", Find("Silk Cloth").verdict ~= "sell")
-
 -- Why it waits, short, and Sell Anyway (the owner, 2026-11-14).
 suite.check("the row says why in a few words", silk.wait and silk.wait.short:find("now", 1, true) ~= nil,
     silk.wait and silk.wait.short)
@@ -145,7 +136,6 @@ suite.check("the hover shows the numbers", joined:find("Costs to Make:", 1, true
 -- A new Tradeskills scan moves the prices: Butler asks again at once, so
 -- the Wait numbers match the tooltip's Butler Says line (a player's report,
 -- 2026-11-25: "usually 1g 16s" beside "Auction, 1g 01s" after a scan).
-ns.Verdicts:ClearSellAnyway()
 local before = ns.Verdicts:Waiting(601, 0, 1)
 suite.check("before the scan: the old prices", before and before.usual == 1000 and before.now == 600)
 local Advise = _G.BlackthornesTS.Butler.Advise

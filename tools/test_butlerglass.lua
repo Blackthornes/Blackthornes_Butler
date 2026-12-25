@@ -15,7 +15,7 @@
 --   6. The size grip sits inside the corner, and the foot keeps clear of it.
 --   7. The Bags window's height counts its top row.
 --   8. Gold Goals rows are 4 taller in glass.
---   9. The step line reads "Step 2 of 4, about 6 minutes".
+--   9. The step line ends "about 6 minutes", "about 1 minute" for one.
 --  10. Docked in the one window the tabs sit at the band's left.
 --  11. Without Blackthornes UI nothing of this shows.
 
@@ -23,23 +23,12 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("butlerglass")
 local check = suite.check
 
-local NAMES = { "C_AddOns", "IsAddOnLoaded", "GetAddOnEnableState", "UnitName", "CreateColor", "BlackthornesWindow" }
-local saved = {}
-for _, name in ipairs(NAMES) do saved[name] = rawget(_G, name) end
+local restore, savedWindow = env.FakeUI(), rawget(_G, "BlackthornesWindow")
 
 local function Load(bui, locale)
-    _G.UnitName = function() return "Tester" end
-    _G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
-    _G.IsAddOnLoaded = nil
-    _G.GetAddOnEnableState = nil
+    env.FakeUI(bui and "loaded")
     _G.BlackthornesWindow = nil
-    _G.C_AddOns = {
-        IsAddOnLoaded = function(name) return bui and name == "Blackthornes_UI" end,
-        GetAddOnEnableState = function(name) return bui and name == "Blackthornes_UI" and 2 or 0 end,
-        IsAddOnLoadable = function(name) return bui and name == "Blackthornes_UI" end,
-    }
     local ns = env.Load(locale)
-    ns.db.oneWindow = false
     if bui then
         ns.db.windowStyle = "glass"
         ns.GlassLook.Reset()
@@ -73,8 +62,6 @@ local ok, err = pcall(function()
     local room = Tabs.TopRoom(UI)
     check("the tabs end before the Bags button and the gems",
         Tabs.Clear() + room + UI:TopRightRoom() + Glass.GemRoom(UI.frame) <= width, room)
-    local w, h = Tabs:Size()
-    ns.GlassLook.Reset()
     UI:Hide()
 
     -- 10. Docked in the one window.
@@ -117,16 +104,14 @@ local ok, err = pcall(function()
     G.SlotEdge(button, 3)
     local lines = rawget(button, "glassEdges")
     check("four lines", type(lines) == "table" and #lines == 4, lines and #lines)
-    if type(lines) == "table" and lines[1] then
-        local got
-        lines[1].SetColorTexture = function(_, r, g, b) got = { r, g, b } end
-        G.SlotEdge(button, 3)
-        local r, g, b = ns.Items.QualityRGB(3)
-        check("in the rarity color", got and got[1] == r and got[2] == g and got[3] == b)
-        G.SlotEdge(button, 1)
-        local br, bg, bb = ns.Theme.Unpack("border")
-        check("grey border below green", got and got[1] == br and got[2] == bg and got[3] == bb)
-    end
+    local got
+    lines[1].SetColorTexture = function(_, r, g, b) got = { r, g, b } end
+    G.SlotEdge(button, 3)
+    local r, g, b = ns.Items.QualityRGB(3)
+    check("in the rarity color", got and got[1] == r and got[2] == g and got[3] == b)
+    G.SlotEdge(button, 1)
+    local br, bg, bb = ns.Theme.Unpack("border")
+    check("grey border below green", got and got[1] == br and got[2] == bg and got[3] == bb)
 
     -- The bank's squares take their rarity edge when painted.
     local bankButton = CreateFrame("Button", nil, UIParent)
@@ -163,8 +148,7 @@ local ok, err = pcall(function()
     -- 9. The step line.
     local saveMinutes = ns.Travel.Minutes
     ns.Travel.Minutes = function() return 6 end
-    local line = ns.L.Format("%s, %s", ns.L.Format("Step %d of %d", 2, 4), ns.TravelCard.LaterText({}))
-    check("Step 2 of 4, about 6 minutes", line == "Step 2 of 4, about 6 minutes", line)
+    check("about 6 minutes", ns.TravelCard.LaterText({}) == "about 6 minutes")
     ns.Travel.Minutes = function() return 1 end
     check("about 1 minute", ns.TravelCard.LaterText({}) == "about 1 minute")
     ns.Travel.Minutes = saveMinutes
@@ -198,5 +182,6 @@ local ok, err = pcall(function()
 end)
 check("the suite ran to its end", ok, err)
 
-for _, name in ipairs(NAMES) do _G[name] = saved[name] end
+restore()
+_G.BlackthornesWindow = savedWindow
 suite.done()

@@ -1,14 +1,9 @@
 -- Butler keeps its size when a list in Settings grows long (the owner,
 -- 2026-11-18).
 --
--- Every Butler tab shares one size (UI/ButlerTabs.lua). Settings used to
--- ask for the height of its fullest page, capped only at the screen less
--- 160, so a long Keep Across list (or a long rule list) made every tab
--- nearly as tall as the screen. In the one window that height went on top
--- of the window's own plate and buttons, and Butler's tabs hung off the
--- bottom of the screen. Now Settings keeps the Butler window's height and
--- its pages scroll. Since the one Settings window (2026-12-04) Settings
--- is no tab at all, and these checks keep it from coming back.
+-- Every Butler tab shares one size (UI/ButlerTabs.lua): Butler's own, never
+-- grown by a long list, so nothing hangs off the bottom of the screen.
+-- Settings has a window of its own and is no tab (2026-12-04).
 --
 -- What must hold:
 --   1. On its own: a long list in Settings leaves every tab's height alone.

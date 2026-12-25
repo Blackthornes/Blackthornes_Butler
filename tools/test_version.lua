@@ -42,9 +42,7 @@ suite.check("which looks like one",
 ns = LoadWith(nil)
 suite.check("no version at all is the released one", ns.VERSION == ns.RELEASED_VERSION, ns.VERSION)
 
--- Shown in the Butler window's corner, and at the top of Settings, as the
--- other addons do (2026-10-09: a player asked to see at a glance which
--- version they run).
+-- Shown in the Butler window's corner, and at the top of Settings.
 ns = LoadWith("v0.7.0")
 ns.UI:Show()
 suite.check("the Butler window shows the version",

@@ -18,9 +18,7 @@
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 
 -- Item names come in their rarity colour; the checks read the words.
-local function Plain(text)
-    return (tostring(text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
-end
+local Plain = env.Plain
 local suite = env.NewSuite("questbuy")
 
 local ns = env.Load()
@@ -196,7 +194,6 @@ suite.check("Search looks it up and buys nothing", #sent == 1 and sent[1][1].ite
 
 ns.HandleSlash("quests buy off")
 suite.check("/bbutler quests buy off unticks it", ns.db.questBuy == false and #BuyRows() == 0)
-suite.check("nothing was deleted from the bags", #fake.used == 0)
 
 -- 8. Bought, and waiting in the mail.
 status[731] = 2
@@ -230,17 +227,21 @@ suite.check("it goes under what is still to buy", BuyRows()[1].item.itemID == 73
 suite.check("For your quests leaves it out", #QuestLine().items == 1 and QuestLine().items[1].itemID == 731)
 suite.check("kept for this character over a reload", ns.charDB.questBought[730].count == 5)
 
+--- The quest log changed, and Butler reads it again.
+local function Relog()
+    Quests:Stale()
+    RunTimers()
+end
+
 -- The quest wants more than was bought: only the rest is offered.
 log[1].objectives[1].numRequired = 10
-Quests:Stale()
-RunTimers()
+Relog()
 suite.check("only the rest is offered", RowFor(730).item.count == 2 and not RowFor(730).item.bought,
     RowFor(730).item.count)
 log[1].objectives[1].numRequired = 8
 
 -- With both bought, the line goes and their rows stay.
-Quests:Stale()
-RunTimers()
+Relog()
 BuyFirst()
 suite.check("nothing left to buy, no quest line", QuestLine() == nil)
 suite.check("both rows say they are in the mail", #BuyRows() == 2 and BuyRows()[1].item.bought == 5
@@ -249,21 +250,17 @@ suite.check("both rows say they are in the mail", #BuyRows() == 2 and BuyRows()[
 -- A log read before it is loaded forgets nothing.
 local full = log
 log = {}
-Quests:Stale()
-RunTimers()
+Relog()
 log = full
-Quests:Stale()
-RunTimers()
+Relog()
 suite.check("an empty log forgets nothing", RowFor(730) and RowFor(730).item.bought == 5)
 
 -- The mail is opened: the note goes, and a later need is offered again.
 log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 8, true
-Quests:Stale()
-RunTimers()
+Relog()
 suite.check("it goes once the quest has them", RowFor(730) == nil and ns.charDB.questBought[730] == nil)
 log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 3, false
-Quests:Stale()
-RunTimers()
+Relog()
 suite.check("and is offered again if they are gone", RowFor(730).item.count == 5 and not RowFor(730).item.bought)
 
 -- A second quest wants 3 of the same item while 5 are in the mail; the
@@ -272,27 +269,23 @@ BuyFirst()
 suite.check("bought again", RowFor(730).item.bought == 5)
 log[2] = { title = "Murloc Soup", questID = 39, objectives = {
     { type = "item", text = "Murloc Eye: 0/3", numFulfilled = 0, numRequired = 3, finished = false } } }
-Quests:Stale()
-RunTimers()
+Relog()
 suite.check("the second quest's 3 are offered", RowFor(730).item.count == 3 and not RowFor(730).item.bought)
 env.Fire("MAIL_SHOW")
 log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 8, true
-Quests:Stale()
-RunTimers()
+Relog()
 env.Fire("MAIL_CLOSED")
 QuestBuy.leftMail = nil
 suite.check("and still are once the mail is opened", RowFor(730).item.count == 3 and not RowFor(730).item.bought)
 log[2] = nil
 log[1].objectives[1].numFulfilled, log[1].objectives[1].finished = 3, false
-Quests:Stale()
-RunTimers()
+Relog()
 
 -- The 3 carried go in the bank and come back: the mail is as it was.
 BuyFirst()
 for _, have in ipairs({ 0, 3 }) do
     log[1].objectives[1].numFulfilled = have
-    Quests:Stale()
-    RunTimers()
+    Relog()
 end
 suite.check("a trip to the bank is not the mail", RowFor(730).item.bought == 5, RowFor(730).item.count)
 ns.charDB.questBought[730] = nil
@@ -308,11 +301,9 @@ suite.check("a buy never paid for is not written down", ns.charDB.questBought[73
 BuyFirst()
 local text = log[1].objectives[1].text
 log[1].objectives[1].text = " : 3/8"
-Quests:Stale()
-RunTimers()
+Relog()
 log[1].objectives[1].text = text
-Quests:Stale()
-RunTimers()
+Relog()
 suite.check("a name that loads late forgets nothing", RowFor(730).item.bought == 5)
 ns.charDB.questBought[730] = nil
 

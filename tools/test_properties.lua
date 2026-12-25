@@ -48,7 +48,6 @@ local function Bend(name)
     return out
 end
 
-local version = 0
 for i = 1, TRIES do
     for k in pairs(holdings) do holdings[k] = nil end
     local me = Name()
@@ -63,8 +62,7 @@ for i = 1, TRIES do
                 realm = "R", faction = "Horde", gold = 1, goldAt = 1 }
         end
     end
-    version = version + 1
-    ns.Verdicts.version = version
+    ns.Verdicts.version = i
 
     local bent = Bend(me)
     suite.check(("try %d: %q is the one playing (%s)"):format(i, bent, me), Errands:IsMe(bent))

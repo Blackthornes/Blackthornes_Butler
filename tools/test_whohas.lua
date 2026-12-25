@@ -13,15 +13,7 @@ local clock = 100
 _G.GetTime = function() return clock end
 
 -- The post call, as Forever has it.
-local postCalls = {}
-_G.Enum = { TooltipDataType = { Item = 0 } }
-_G.TooltipDataProcessor = {
-    AddTooltipPostCall = function(kind, fn) postCalls[#postCalls + 1] = { kind = kind, fn = fn } end,
-}
-
-local function Double(self, left, right) self._lines[#self._lines + 1] = left .. " | " .. right end
-_G.GameTooltip.AddDoubleLine = Double
-_G.ItemRefTooltip.AddDoubleLine = Double
+local postCalls = env.TooltipCalls()
 local compare = env.Stub({ _lines = {} })
 
 -- Tradeskills: Ana Stone (playing, and an old record of her), Bob Wither,
@@ -129,7 +121,6 @@ end
 local ns2 = env.Load()
 Hookable(_G.GameTooltip, "GameTooltip")
 Hookable(_G.ItemRefTooltip, "ItemRefTooltip")
-_G.GameTooltip.AddDoubleLine = Double
 _G.GameTooltip.GetItem = function() return "Linen Cloth", "|cffffffff|Hitem:501::::|h[Linen Cloth]|h|r" end
 env.Enable(ns2)
 suite.check("an older client gets the script hook", ns2.WhoHas.installed == "tooltip block" and ns2.TooltipBlock.shared.installed == "scripts"

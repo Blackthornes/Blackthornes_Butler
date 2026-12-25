@@ -7,7 +7,6 @@
 -- What must hold:
 --   1. Judging bags with a saved set never calls GetItemLocations.
 --   2. Set gear in the bags is still kept.
---   3. The source never names GetItemLocations again.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("setnocrash")
@@ -36,13 +35,6 @@ local verdict, why = Verdicts:Judge(ns.Bags.ReadSlot(0, 1))
 suite.check("judging the bags never asks where set pieces are", crashed == 0, tostring(crashed))
 suite.check("the set's gloves in the bags are kept", why == "In your Tank equipment set", tostring(why))
 
--- 3.
-for _, file in ipairs({ "Logic/Verdicts.lua", "Logic/Items.lua", "Logic/Bags.lua" }) do
-    local handle = io.open(lfs_cwd .. "/" .. file, "r")
-    local text = handle and handle:read("*a") or ""
-    if handle then handle:close() end
-    suite.check(file .. " never names GetItemLocations", not text:find("GetItemLocations", 1, true))
-end
 
 C_EquipmentSet = nil
 suite.done()

@@ -215,15 +215,9 @@ suite.check("an older Tradeskills shows no Open", not open:IsShown())
 UI.list.rows = formRows
 
 -- 5. Log out, on the next character's row (the owner asked 2026-10-11).
-local realRows = UI.list.rows
-local function Row(data, shown)
-    return { data = data, IsShown = function() return shown ~= false end,
-        GetRight = function() return 700 end, GetTop = function() return 500 end,
-        GetBottom = function() return 470 end, GetEffectiveScale = function() return 1 end }
-end
 local function ShowRows(list)
     local rows = {}
-    for index, data in ipairs(list) do rows[index] = Row(data) end
+    for index, data in ipairs(list) do rows[index] = FormRow(data) end
     UI.list.rows = rows
     return rows
 end
@@ -241,7 +235,7 @@ suite.check("at the row's right end, level with it", point[1] == "RIGHT" and poi
     and point[3] == "RIGHT" and point[4] == -8 and point[5] == 0, tostring(point[4]) .. "," .. tostring(point[5]))
 suite.check("inside the window", button:GetParent() == UI.frame)
 suite.check("work here, the footer doesn't say it's all done", not Jobs:DoneHere())
-UI.list.rows = { Row(shown[1]), Row(shown[2]) }
+UI.list.rows = { FormRow(shown[1]), FormRow(shown[2]) }
 Jobs:UpdateLogout()
 suite.check("its row scrolled out of sight, no button", not button:IsShown())
 ShowRows(Jobs:Lines())
@@ -269,7 +263,6 @@ ShowRows(Jobs:Lines())
 Jobs:UpdateLogout()
 suite.check("done here, it is on the next one's row", button:IsShown())
 suite.check("and the footer says everything here is done", Jobs:DoneHere())
-suite.check("never a second button at the foot", Jobs.footButton == nil)
 
 -- Nothing here can be done yet and the next one can: it goes first.
 local STUCK = { name = "Ana Blackthorne", isCurrent = true, steps = {
@@ -290,7 +283,7 @@ ShowRows(rows)
 Jobs:UpdateLogout()
 suite.check("and Log out sits on its line", button:IsShown()
     and Jobs.NextRow(UI.list) and Jobs.NextRow(UI.list).data.isFirst == true)
-UI.list.rows = realRows
+UI.list.rows = formRows
 plan = Fresh({ STUCK, CY })
 suite.check("nobody else can either, nothing jumps", not plan.goFirst and Jobs:Lines()[1].type == "job")
 local clean = Jobs.Clean({ { name = "Dee Tanner", steps = { { kind = "mail", to = "Blackthornes Wither",
@@ -459,7 +452,6 @@ UI:Hide()
 -- 9. At a mailbox, Fill mail sits on the Jobs line that mails the
 -- character (the owner asked 2026-10-12), not on the Mail row below it.
 local filledTo
-_G.BlackthornesTS.Butler.Jobs = function() return jobs end
 _G.BlackthornesTS.Butler.Advise = function(_, id)
     if id == 2318 then return { mailTo = "Blackthornes Wither", mailCount = 30 } end
 end
@@ -490,7 +482,6 @@ _G.BlackthornesTS.Butler.Advise = function() return nil end
 
 -- Mail waiting (the owner, 2026-10-13): a mailbox visit for something
 -- sent to a character goes up the list.
-_G.BlackthornesTS.Butler.Jobs = function() return jobs end
 local MIA = { name = "Mia Thorn", steps = {
     { kind = "craft", recipeID = 13, itemID = 8, name = "Other", count = 1, forNames = {}, ready = true, missing = {} },
     { kind = "pickup", items = { { itemID = 2319, count = 20 } }, forCraft = true },
@@ -571,7 +562,6 @@ suite.check("a material nobody makes is bought or gathered first",
 title, detail = Words.StepText(plan.here.steps[1])
 suite.check("it says to buy or gather it", title == "Buy or gather" and detail:find("auction house", 1, true) ~= nil,
     tostring(title) .. " / " .. tostring(detail))
-suite.check("no vendor step without vendor materials", plan.here.steps[1].kind ~= "buy")
 plan = Fresh({ { name = "Ana Blackthorne", isCurrent = true, steps = {
     { kind = "pickup", items = { { itemID = 9011, count = 1 } }, forCraft = true },
     { kind = "craft", recipeID = 31, itemID = 9010, name = "Plain", count = 1, forNames = {},

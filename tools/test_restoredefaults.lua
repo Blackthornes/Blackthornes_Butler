@@ -11,9 +11,7 @@ local ns = env.Load()
 
 local SettingsUI = ns.SettingsUI
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 -- Every control on Butler's pages of the one Settings window, the ones
 -- inside a row's holder too, and the lists drawn there from a copy.

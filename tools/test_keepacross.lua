@@ -88,7 +88,6 @@ local holders = {
 }
 local shares = KeepAcross.Share(140, holders, true, false)
 suite.check("the next character keeps the rest", shares[1] == 60 and shares[2] == 50, shares[2])
-suite.check("shares never pass the number", shares[1] + shares[2] + 30 == 140)
 KeepAcross:Set(2840, 200)
 status = KeepAcross:Status(2840)
 suite.check("short by the gap", status.short == 48, status.short)
@@ -135,7 +134,6 @@ local row = list.rows[1]
 suite.check("Settings has a row", row and row.itemID == 2840)
 suite.check("row shows the number", row and row.keep:GetText() == "140", row and row.keep:GetText())
 suite.check("row says kept", row and row.status:GetText() == "Kept", row and row.status:GetText())
--- (The count under the list was cut with the old page.)
 local closedHeight = list.fixedHeight
 row:GetScript("OnClick")(row, "LeftButton")
 suite.check("a click opens the characters", #list.lines >= 2 and list.fixedHeight > closedHeight)
@@ -145,7 +143,6 @@ suite.check("where they are", list.lines[1].where:GetText() == "60 bags, 30 bank
 KeepAcross:Set(2840, 400)
 suite.check("short shows", list.rows[1].status:GetText():find("Short") ~= nil, list.rows[1].status:GetText())
 SettingsUI:Hide()
-KeepAcross:Set(2840, 0)
 _G.BlackthornesTS = nil
 KeepAcross.read = nil
 

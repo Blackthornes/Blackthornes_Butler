@@ -44,7 +44,6 @@ end
 -- A quiver of 4 slots in bag 1, one holding 150 Sharp Arrows.
 local family = 1
 fake.bags[1][2] = { bag = 1, slot = 2, id = 2515, name = "Sharp Arrow", quality = 1, price = 1, count = 150 }
-fake.info[2515] = fake.bags[1][2]
 local numSlots = C_Container.GetContainerNumSlots
 C_Container.GetContainerNumSlots = function(bag)
     if bag == 1 then return 4 end
@@ -54,7 +53,6 @@ C_Container.GetContainerNumFreeSlots = function(bag)
     if bag == 1 then return 3, family end
     return 0, 0
 end
-C_Container.GetBagName = function(bag) return bag == 1 and "Light Quiver" or nil end
 
 -- The hunter, level 20, with a bow.
 local class, ranged = "HUNTER", 2504
@@ -136,7 +134,6 @@ suite.check("and says so", env.Plain(env.ChatText()):find("bought 600 Sharp Arro
 
 -- 5. The gold fund is only for mailing gold, never for spending (the
 -- owner, 2026-10-11): a purse below it still buys.
-fake.money = 50000
 bought = {}
 ns.Funds:SetMinimum(100000)
 offer = Fresh()

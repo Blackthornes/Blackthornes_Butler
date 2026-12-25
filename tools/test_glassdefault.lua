@@ -21,24 +21,10 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("glassdefault")
 local check = suite.check
 
-local function Addons(state)
-    _G.UnitName = function() return "Tester" end
-    _G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
-    _G.IsAddOnLoaded = nil
-    _G.GetAddOnEnableState = nil
-    _G.C_AddOns = {
-        IsAddOnLoaded = function(name) return name == "Blackthornes_UI" and state == "loaded" end,
-        GetAddOnEnableState = function(name)
-            return (name == "Blackthornes_UI" and state == "loaded") and 2 or 0
-        end,
-        IsAddOnLoadable = function(name) return name == "Blackthornes_UI" and state == "loaded" end,
-    }
-end
-
 --- Load with a save as given (nil: a brand new save). The suite env sets
 --- Gold Frame for every suite; this one puts back what the save held.
 local function Load(save, state)
-    Addons(state or "missing")
+    env.FakeUI(state)
     _G.BlackthornesSharedChoices = nil
     local ns = env.Load()
     _G.BlackthornesButlerDB = save

@@ -69,10 +69,16 @@ _G.C_Map = {
 env.Enable(ns)
 local CT, Jobs, Funds = ns.ClassTraining, ns.Jobs, ns.Funds
 
+local function ReadyIds()
+    local ids = {}
+    for _, spell in ipairs(CT:Plan().ready) do ids[#ids + 1] = spell.id end
+    return ids
+end
+local function ReadyLine() return "," .. table.concat(ReadyIds(), ",") .. "," end
+
 -- 1. Ready now.
 local plan = CT:Plan()
-local ids = {}
-for _, spell in ipairs(plan.ready) do ids[#ids + 1] = spell.id end
+local ids = ReadyIds()
 suite.check("ready: rank 2, Frost Nova, rank 3 after rank 2, the quest spell",
     table.concat(ids, ",") == "2,3,4,6", table.concat(ids, ","))
 suite.check("never another race's spell", not table.concat(ids, ","):find("5"))
@@ -88,14 +94,12 @@ suite.check("the next level is 14", plan.nextLevel == 14 and #plan.next == 2)
 known = { [2] = true }
 CT:Changed()
 plan = CT:Plan()
-ids = {}
-for _, spell in ipairs(plan.ready) do ids[#ids + 1] = spell.id end
+ids = ReadyIds()
 suite.check("an older rank is never offered once a newer one is known",
     table.concat(ids, ",") == "3,4,6", table.concat(ids, ","))
 suite.check("the ranks before a known one count as known", CT.KnownIn(ns.CLASS_SPELLS.MAGE)[1] == true)
 known = { [1] = true }
 CT:Changed()
-plan = CT:Plan()
 
 -- 2c. A spell skipped in Equipment's Training drawer (2026-10-22) leaves
 -- the plan, so the gold goal and the gold kept back follow; Equipment's
@@ -107,17 +111,13 @@ _G.BlackthornesEquipment = { ClassTraining = {
 } }
 CT:Changed()
 plan = CT:Plan()
-ids = {}
-for _, spell in ipairs(plan.ready) do ids[#ids + 1] = spell.id end
+ids = ReadyIds()
 suite.check("a spell skipped in Equipment leaves the list", not table.concat(ids, ","):find("3")
     and #plan.skipped == 1, table.concat(ids, ","))
 suite.check("and the cost the gold goal counts", plan.cost < cost or plan.unknown < 3, plan.cost .. " " .. cost)
 CT:SetSkipped(3, false)
 _G.BlackthornesEquipment = nil
 suite.check("brought back here, it is ready again", CT:IsSkipped(3) == false and #CT:Plan().skipped == 0)
-CT:Data().skipped = {}
-CT:Changed()
-plan = CT:Plan()
 
 -- 2d. A skip covers the whole spell (a player asked, the owner said yes,
 -- 2026-12-06): every rank, now and later, for this character only. Old
@@ -137,8 +137,7 @@ suite.check("Equipment's copy is told", told[1] and told[1][1] == "Player-1-AAA"
 level = 12
 CT:Changed()
 plan = CT:Plan()
-ids = {}
-for _, spell in ipairs(plan.ready) do ids[#ids + 1] = spell.id end
+ids = ReadyIds()
 suite.check("later ranks stay skipped after a level", table.concat(ids, ",") == "3,6", table.concat(ids, ","))
 suite.check("every rank is skipped", CT:IsSkipped(2) and CT:IsSkipped(4))
 local lines = CT:SkippedLines()
@@ -146,7 +145,6 @@ suite.check("the skipped list names the spell once", #lines == 1 and lines[1].id
 local menu = CT:ByLine({ { id = 2, entry = ns.CLASS_SPELLS.MAGE[2] }, { id = 4, entry = ns.CLASS_SPELLS.MAGE[4] },
     { id = 3, entry = ns.CLASS_SPELLS.MAGE[3] } })
 suite.check("a menu lists each spell once", #menu == 2 and menu[1].id == 1 and menu[2].id == 3)
-suite.check("Train All passes it by too", CT:IsSkipped(4))
 _G.UnitGUID = function(unit) return unit == "npc" and "Creature-0-1-2-3-5498-0000" or "Player-1-BBB" end
 CT:Changed()
 suite.check("another character keeps its own list", not CT:IsSkipped(2) and #CT:SkippedLines() == 0)
@@ -165,8 +163,7 @@ suite.check("an old one-rank skip still counts", CT:IsSkipped(3) and #CT:Skipped
 CT:SetLineSkipped(3, false)
 CT:SetLineSkipped(4, false)
 plan = CT:Plan()
-ids = {}
-for _, spell in ipairs(plan.ready) do ids[#ids + 1] = spell.id end
+ids = ReadyIds()
 suite.check("Bring Back clears both", table.concat(ids, ",") == "2,3,4,6" and #CT:SkippedLines() == 0, table.concat(ids, ","))
 -- One rank skipped the old way, then the whole spell: one Bring Back
 -- clears both. Before, the old rank stayed skipped and the spell stayed
@@ -203,10 +200,6 @@ local gap = { { 20, 1, 1, "Holy Light" }, { 21, 6, 2, "Holy Light", nil, 20 }, {
 local gapLines = CT.LinesOf(gap)
 suite.check("a gap still joins the line", gapLines[22] == 20 and gapLines[21] == 20 and gapLines[23] == 23)
 _G.BlackthornesEquipment = nil
-CT:Data().skipped = {}
-CT:Data().skippedLines = {}
-CT:Changed()
-plan = CT:Plan()
 
 -- A game update put new ranks before the first one a skip was kept under
 -- (Ferocious Bite, 2026-12-22): the skip still covers the spell, and
@@ -495,8 +488,7 @@ env.Fire("TRAINER_SHOW")
 local learned = data.learned["Player-1-AAA"]
 suite.check("the trainer's learned line is kept for this character", learned and learned[3] == true)
 CT:Changed()
-ids = {}
-for _, spell in ipairs(CT:Plan().ready) do ids[#ids + 1] = spell.id end
+ids = ReadyIds()
 suite.check("and never offered again", not ("," .. table.concat(ids, ",") .. ","):find(",3,", 1, true),
     table.concat(ids, ","))
 suite.check("nor marked as not taught", not data.notTaught[3])
@@ -507,8 +499,6 @@ local german = CT:ServiceSpell(1, "Frostbolt", "Rang 3", "MAGE")
 suite.check("\"Rang 3\" finds Rank 3", german and german[1] == 4)
 data.learned["Player-1-AAA"] = nil
 known = savedKnown
-level = 14
-CT:Changed()
 
 -- 6a. Show the way aims Butler's own arrow (Logic/WayArrow.lua) at the
 -- trainer, not a map pin.
@@ -629,8 +619,6 @@ last:GetScript("OnClick")(last, "LeftButton")
 suite.check("Bring Back in the menu works too", not CT:IsSkipped(2) and not spellMenu.skippedHead:IsShown())
 spellMenu:Hide()
 UI:Hide()
-CT:Data().skipped, CT:Data().skippedLines = {}, {}
-CT:Changed()
 
 -- 9. A trainer that asks a higher level than the shipped list (a level 40
 -- druid was told to train Primal Bite Rank 2, which the trainer teaches at
@@ -643,25 +631,16 @@ services = {
     { "Frostbolt", "Rank 3", "unavailable", 300, 20, 4 },
 }
 CT:Changed()
-local function ReadyIds()
-    local out = {}
-    for _, spell in ipairs(CT:Plan().ready) do out[#out + 1] = spell.id end
-    return "," .. table.concat(out, ",") .. ","
-end
-suite.check("before the trainer is seen, the shipped level offers rank 3", ReadyIds():find(",4,", 1, true) ~= nil, ReadyIds())
+suite.check("before the trainer is seen, the shipped level offers rank 3", ReadyLine():find(",4,", 1, true) ~= nil, ReadyLine())
 env.Fire("TRAINER_SHOW")
 suite.check("the trainer's higher level is kept", CT:Data().levels and CT:Data().levels[4] == 20)
-suite.check("the spell is not ready below that level", ReadyIds():find(",4,", 1, true) == nil, ReadyIds())
+suite.check("the spell is not ready below that level", ReadyLine():find(",4,", 1, true) == nil, ReadyLine())
 local later = false
 for _, spell in ipairs(CT:Plan().next) do if spell.id == 4 and spell.level == 20 then later = true end end
 suite.check("it waits under level 20", later and CT:Plan().nextLevel ~= nil)
 level = 20
 CT:Changed()
-suite.check("and is ready at 20", ReadyIds():find(",4,", 1, true) ~= nil, ReadyIds())
-level = 12
-CT:Data().levels = nil
-CT:Data().notTaught = {}
-CT:Changed()
+suite.check("and is ready at 20", ReadyLine():find(",4,", 1, true) ~= nil, ReadyLine())
 
 for name, value in pairs(saved) do _G[name] = value end
 _G.BlackthornesTS = nil

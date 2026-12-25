@@ -71,12 +71,11 @@ end
 _G.C_Timer.After = function() end
 UI:Show("bags")
 local rows = Rows()
-local clear = nil
 
 -- 1. A craft.
 local craftRow = RowFor(rows, function(r) return r.type == "job" and r.step.kind == "craft" end)
 UI:Clicked(craftRow, "RightButton")
-clear = UI.menu.clearSource
+local clear = UI.menu.clearSource
 suite.check("a craft's menu has the clear row", clear and clear:IsShown())
 suite.check("it says Take Off Queue", clear.label:GetText() == "Take Off Queue", clear.label:GetText())
 suite.check("first on the menu, Ignore Until Next Login under it",
@@ -183,7 +182,6 @@ UI:Clicked(RowFor(rows, function(r) return r.type == "job" and r.step.kind == "c
 suite.check("an older Tradeskills shows no clear row", not clear:IsShown())
 UI:HideMenu()
 _G.BlackthornesTS = nil
-rows = Rows()
 suite.check("no Tradeskills, no clear action", Jobs.ClearFor({ type = "jobnext", job = WITHER }) == nil)
 
 UI:Hide()

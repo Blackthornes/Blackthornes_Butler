@@ -79,8 +79,6 @@ suite.check("and the step's words stop short of it", cardRow.worth:GetWidth() >=
 env.Fire("MERCHANT_CLOSED")
 
 -- 5.
-local real = ns.RightNow.Steps
-local many = {}
 ns.FreeSpace.Read = function() return { free = 1, total = 16, bags = {}, special = {} } end
 steps = ns.RightNow:Steps()
 suite.check("bags nearly full is a lit step", (function()
@@ -116,20 +114,18 @@ do
         if each:IsShown() and each.data and each.data.type == "now" and each.data.key == "sell" then row = each end
     end
     suite.check("the sell step is on the card", row ~= nil)
-    if row then
-        local shown
-        row.dot.SetTexture = function(_, texture) shown = texture end
-        UI.UpdateNowRow(row, { key = "sell", lit = true, title = "Sell" })
-        suite.check("a mark is bright here", shown == ns.Marks.TEXTURE and row.dot:GetAlpha() == 1)
-        UI.UpdateNowRow(row, { key = "sell", lit = false, title = "Sell" })
-        suite.check("and dim while it waits", row.dot:GetAlpha() == UI.NOW_DIM)
-        UI.UpdateNowRow(row, { key = "space", lit = true, title = "Bags" })
-        suite.check("a row used again for another step has its dot back", shown == UI.DOT
-            and row.dot:GetAlpha() == 1 and row.dot:GetWidth() == UI.DOT_SIZE)
-        row.dot.SetTexture = nil
-        UI:Refresh(true)
+    local shown
+    row.dot.SetTexture = function(_, texture) shown = texture end
+    UI.UpdateNowRow(row, { key = "sell", lit = true, title = "Sell" })
+    suite.check("a mark is bright here", shown == ns.Marks.TEXTURE and row.dot:GetAlpha() == 1)
+    UI.UpdateNowRow(row, { key = "sell", lit = false, title = "Sell" })
+    suite.check("and dim while it waits", row.dot:GetAlpha() == UI.NOW_DIM)
+    UI.UpdateNowRow(row, { key = "space", lit = true, title = "Bags" })
+    suite.check("a row used again for another step has its dot back", shown == UI.DOT
+        and row.dot:GetAlpha() == 1 and row.dot:GetWidth() == UI.DOT_SIZE)
+    row.dot.SetTexture = nil
+    UI:Refresh(true)
     end
-end
 
 -- Off again: nothing changes.
 ns.db.rightNow = nil

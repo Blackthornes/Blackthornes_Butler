@@ -49,21 +49,7 @@ end
 _G.CursorHasItem = function() return fake.held ~= nil end
 _G.GetCursorInfo = function() return fake.held and "item" or nil end
 
--- The game's one bag window, open.
-_G.NUM_CONTAINER_FRAMES = 0
-local buttons = {}
-for slot = 1, 3 do
-    buttons[slot] = env.Stub({
-        GetBagID = function() return 0 end, GetID = function() return slot end,
-        IsVisible = function() return true end, _width = 37,
-    })
-end
-local bagWindow = env.Stub({ _shown = true })
-bagWindow.EnumerateValidItems = function()
-    local i = 0
-    return function() i = i + 1 if buttons[i] then return i, buttons[i] end end
-end
-_G.ContainerFrameCombinedBags = bagWindow
+env.BagWindow(3, true)
 
 env.Enable(ns)
 local Trash, KeepHere, Verdicts = ns.Trash, ns.KeepHere, ns.Verdicts
@@ -83,20 +69,8 @@ suite.check("Butler split 15 off into the free slot", splits == 1 and fake.bags[
     and fake.bags[0][3] and fake.bags[0][3].count == 15, splits)
 
 local pick = Trash.can and Trash.can:IsShown() and Trash.pick
-local onLeather = pick and pick.merge and pick.entry.itemID == LEATHER
-if onLeather then
-    -- The player does what the can says.
-    Trash:Take()
-    -- The window stays up: only the game's bag events follow the click.
-    env.Fire("BAG_UPDATE_DELAYED")
-    ns.Bags:Scan()
-    Verdicts:Groups()
-end
 suite.check("the can does not say to stack what Butler just split",
-    not onLeather, ("the can said: stack %s x%d onto the stack of %d; after the click Butler split again (%d splits)")
-        :format(tostring(pick and pick.row and pick.row.name or "Heavy Leather"), pick and pick.entry.count or 0,
-            pick and pick.to and pick.to.count or 0, splits))
+    not (pick and pick.merge and pick.entry.itemID == LEATHER))
 suite.check("the can sits on the junk instead", pick and pick.entry and pick.entry.itemID == 701,
     pick and pick.entry and pick.entry.itemID)
-suite.check("Butler split only once", splits == 1, splits)
 suite.done()

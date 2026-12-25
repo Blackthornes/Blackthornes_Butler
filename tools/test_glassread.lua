@@ -20,9 +20,7 @@
 --      (|cnIQ3:). Icon rings keep the game's colors. With glass off
 --      nothing changes.
 
-local GLOBALS = { "ITEM_QUALITY_COLORS" }
-local saved = {}
-for _, key in ipairs(GLOBALS) do saved[key] = rawget(_G, key) or false end
+local savedColors = rawget(_G, "ITEM_QUALITY_COLORS")
 
 local passed, failed = 0, 0
 local function check(label, ok, detail)
@@ -285,9 +283,7 @@ do
     sns.Theme.LightGradient = house
 end
 
-for key, value in pairs(saved) do
-    if value == false then _G[key] = nil else _G[key] = value end
-end
+_G.ITEM_QUALITY_COLORS = savedColors
 
 print("")
 print(("%d passed, %d failed"):format(passed, failed))
