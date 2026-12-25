@@ -5139,3 +5139,19 @@ The bags are looked at only while a drop is being followed, once after a
 burst of changes, and as a loot window opens. Tested in `tools/test_commondrops.lua`. Not seen in the
 real game: the chat lines for quest rewards, vendor buys, mail and crafts,
 and whether chat can be read in a dungeon.
+
+## Shared speed savings (2026-12-25)
+
+Shared, the same in all five: `Logic/Travel.lua` (FILE_VERSION 12),
+`UI/GlassLook.lua` (FILE_VERSION 21) and `tools/test_sharedspeed.lua`.
+
+- **One copy of the travel tables.** Each addon ships the same
+  `TRAVEL_DATA`, `TRAVEL_ZONES` and `TRAVEL_PATHS`. As `Logic/Travel.lua`
+  loads, `OneCopy` compares its own with the first loaded addon's (kept in
+  `_G.BlackthornesTravel.data`) and takes that one when every value is the
+  same, which frees about 77 KB in each addon after the first. An addon with
+  other values keeps its own. Read these tables, never write to them.
+- **No throwaway functions in glass labels.** Every label in the glass look
+  passes through `Glass.LiftColor` and `Glass.LiftText`. The small functions
+  they run inside a pcall are now made once, when the file loads. One redraw
+  of Pets' Pet tab leaves 90 KB to clean up instead of 142 KB (fake game).
