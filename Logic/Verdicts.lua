@@ -285,9 +285,27 @@ function Verdicts:BankMoved()
     return true
 end
 
+--- What Food or Water for My Level keeps of an item moved, though its own
+--- count may not have (Restock:Shares): judge again. Looked at once a
+--- change of the bags or of what the client has loaded; a change of the
+--- list or the level judges again by itself (Restock's Changed).
+function Verdicts:FoodMoved()
+    local restock = ns.Restock
+    if not restock then return false end
+    local bags, loads = ns.Bags.version, restock.loads
+    if self.foodBags == bags and self.foodLoads == loads then return false end
+    self.foodBags, self.foodLoads = bags, loads
+    local shares = restock:Shares()
+    if shares == (self.foodShares or "") then return false end
+    self.foodShares = shares
+    self.version = self.version + 1
+    return true
+end
+
 function Verdicts:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
     self:PricesMoved()
     self:BankMoved()
+    self:FoodMoved()
     if memoVersion ~= self.version then
         memo, memoVersion = {}, self.version
     end
@@ -2524,6 +2542,7 @@ Verdicts.BAG_AT, Verdicts.UNBOUND_AT = 1000, 1000000
 function Verdicts:Groups()
     self:PricesMoved()
     self:BankMoved()
+    self:FoodMoved()
     local bagsVersion = ns.Bags.version
     local cache = self.groupCache
     if cache and cache.bags == bagsVersion and cache.verdicts == self.version then
@@ -2816,6 +2835,7 @@ function Verdicts:BagsChanged()
     if ns.Errands and ns.Errands.bankOpen and ns.BagView then pcall(ns.BagView.NoteBank, ns.BagView) end
     -- What was sent here to be broken and has left the bags since.
     if self:SettleSent() then self.version = self.version + 1 end
+    self:FoodMoved()
     self:Redraw(true)
 end
 
