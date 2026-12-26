@@ -23,6 +23,34 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.45.2
+
+Fixes and changes:
+- Buy Quest Items offers Search for an item sold one at a time.
+- When a vendor turns down part of a buy, Butler says how many you really got.
+- Selling at a vendor no longer stays at one stack a click after one slow sale.
+- With Sell Common Gear Drops on, your own copies stay out of Sell when the bank covers the number you keep.
+- The Writs rule covers only real writs.
+- Ignore Until Next Login no longer says "that's everything here" about your own jobs.
+- A stack the game won't let go of counts as left for the next mail.
+- Food and drink that load late no longer stay marked as short, and the upgrade search shows upgrades that load late.
+- Gold Goals shows first and last names.
+- Hovers show for Fill Mail, Move to Bank, Take From Bank and the row buttons.
+- With the Right Now card on, a heading folds on the first click.
+- The item menu goes back to its own width after a long name.
+- Window Locations: Set Default moves the arrow back, and closing the arrow closes its step box.
+- A number you are typing in the Keep box is saved when you click a picker.
+- Sort goes grey when a fight starts, and comes back on Butler Bags when it ends.
+- The Keep Across Characters box stays where you dragged it.
+- Headings in capitals put accented and Cyrillic letters in capitals too.
+- In the glass look, the one window reaches the bottom of the screen with Butler in it.
+- Class training no longer marks spells as not taught after a visit to a starter trainer.
+- Class training reads every spell at a trainer, even with the Available filter off.
+- Class training names the nearest level with a new spell.
+- Find a Setting leaves out Colors: when your Window Style hides it.
+- Floating panels close the gap when the step box moves off their shelf.
+- What's New uses the font you picked.
+
 ## 1.45.1
 
 **This round of updates is all about making the Blackthornes addons faster and lighter on memory.** Here is what got better, along with a few fixes.
