@@ -10,22 +10,24 @@
 --   4. When the best food goes, the next is kept again, though its own
 --      count never moved.
 --   5. A food on its own line keeps its own number.
---   6. Nothing is let go while a food's level is still loading.
+--   6. Nothing is let go while a food's level, or the character's, can't be read.
+--   7. A level-up brings in better food; when that goes, the old is kept again.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("restockfood")
 
-local BREAD, JERKY, HAUNCH, SPRING, MILK = 4540, 117, 2287, 159, 1179
+local BREAD, JERKY, HAUNCH, SPRING, MILK, CHOP = 4540, 117, 2287, 159, 1179, 3770
 local NAMES = { [BREAD] = "Tough Hunk of Bread", [JERKY] = "Tough Jerky", [HAUNCH] = "Haunch of Meat",
-    [SPRING] = "Refreshing Spring Water", [MILK] = "Ice Cold Milk" }
-local NEEDS = { [BREAD] = 1, [JERKY] = 1, [HAUNCH] = 5, [SPRING] = 1, [MILK] = 5 }
-local CASTS = { [BREAD] = 433, [JERKY] = 433, [HAUNCH] = 433, [SPRING] = 430, [MILK] = 430 }
+    [SPRING] = "Refreshing Spring Water", [MILK] = "Ice Cold Milk", [CHOP] = "Mutton Chop" }
+local NEEDS = { [BREAD] = 1, [JERKY] = 1, [HAUNCH] = 5, [SPRING] = 1, [MILK] = 5, [CHOP] = 11 }
+local CASTS = { [BREAD] = 433, [JERKY] = 433, [HAUNCH] = 433, [SPRING] = 430, [MILK] = 430, [CHOP] = 433 }
 
 local ns = env.Load()
 local fake = env.FakeBags({})
 _G.UnitGUID = function(unit) if unit == "player" then return "Player-1-0000AAAA" end end
 _G.UnitName = function() return "Ana Thornfield" end
-_G.UnitLevel = function() return 10 end
+local level = 10
+_G.UnitLevel = function() return level end
 local SPELL = { [433] = "Food", [430] = "Drink" }
 _G.C_Spell = { GetSpellName = function(id) return SPELL[id] end }
 C_Item.GetItemSpell = function(id) return SPELL[CASTS[id]], CASTS[id] end
@@ -112,5 +114,19 @@ Check("still loading: nothing let go", { [BREAD] = 10, [HAUNCH] = 10 })
 loading[HAUNCH] = nil
 env.Fire("GET_ITEM_INFO_RECEIVED", HAUNCH, true)
 Check("loaded: in all again", { [HAUNCH] = 10, [BREAD] = 0 })
+
+level = nil
+Carry({ { BREAD, 10 }, { CHOP, 10 } })
+Check("the character's level can't be read", { [BREAD] = 10, [CHOP] = 10 })
+level = 10
+
+-- 7. A level-up with food for the next level in the bags.
+Carry({ { BREAD, 10 }, { CHOP, 10 }, { SPRING, 1 } })
+Check("before the level-up", { [BREAD] = 10 })
+level = 11
+env.Fire("PLAYER_LEVEL_UP", 11)
+Check("after it", { [CHOP] = 10, [BREAD] = 0 })
+Carry({ { BREAD, 10 }, { SPRING, 1 } })
+Check("the better food gone", { [BREAD] = 10 })
 
 suite.done()

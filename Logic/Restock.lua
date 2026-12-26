@@ -154,7 +154,11 @@ end
 local function Changed()
     Restock.version = Restock.version + 1
     Restock.lowKey, Restock.offerKey = nil, nil
-    if ns.Verdicts then ns.Verdicts:Changed(true) end
+    if ns.Verdicts then
+        -- The shares it knows are from before this change (Verdicts:FoodMoved).
+        ns.Verdicts.foodBags = nil
+        ns.Verdicts:Changed(true)
+    end
     if ns.RestockList then ns.RestockList:Sync() end
 end
 
@@ -304,15 +308,17 @@ end
 
 --- The food or drink in the bags that counts toward a kind, best first:
 --- needs the most level, then the one carried most. { { itemID, needs,
---- count } }, `loading` true while the client hasn't given a level. Read
---- once a change of the bags, the level or what the client has loaded.
+--- count } }, `loading` true while a level, theirs or the character's,
+--- can't be read. Read once a change of the bags, the level or what the
+--- client has loaded.
 function Restock:Carrying(kind)
     local level = Level()
     local key = ("%d:%d:%s"):format(ns.Bags.version or 0, self.loads or 0, tostring(level))
     if self.carryingKey ~= key then self.carryingKey, self.carrying = key, {} end
     local list = self.carrying[kind]
     if list then return list end
-    list = {}
+    -- No level to go by: which is best can't be told either.
+    list = { loading = level == nil or nil }
     local seen = {}
     for _, entry in pairs(ns.Bags.slots or {}) do
         local itemID = entry.itemID
