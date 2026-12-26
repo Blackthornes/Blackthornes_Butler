@@ -3817,7 +3817,15 @@ when the GUID won't read. An empty list is off: no group, no button.
   line at a time, each planned again on bags read afresh, so it never buys
   past the need, the room or the purse. Only on the player's click.
 - Kept up to their count: `KeepHere:Effective` takes `Restock:Keep` as part
-  of its own number (a kind keeps its number of each item that counts).
+  of its own number. A kind keeps its number of all that counts together
+  (2026-12-26; each food got the whole number before, so 10 kept 10 bread
+  and 1 jerky while Have said 11): the food that needs the most level
+  first, then the one carried most, and what is past it goes down the
+  rules (`Restock:Carrying`, `Share`). A food with its own line keeps that
+  number too. While a level is still loading every food keeps the whole
+  number. One food's share moves with the others' counts, which the memo
+  key doesn't hold, so `Verdicts:FoodMoved` judges again when
+  `Restock:Shares` moves. Tested in `tools/test_restockfood.lua`.
 - Settings, Keep page, right column first: KEEP IN YOUR BAGS ("This
   character"), columns ITEM OR KIND, KEEP (a box; 0 takes it off) and HAVE
   (amber when short), dark glass rows, and a last row: drop an item on it,

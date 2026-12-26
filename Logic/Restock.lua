@@ -5,7 +5,8 @@
 -- run). Nothing is bought without that click. An empty list is off.
 --
 -- A line is an item ID or a kind: "food" or "water", the food or drink
--- for the character's level. A kind counts every food (or drink) in the
+-- for the character's level, one number for all of it together, the best
+-- first (Restock:Keep). A kind counts every food (or drink) in the
 -- bags the character can use and that needs at least its level less
 -- Restock.LEVEL_SPAN, and buys the vendor's best one that counts.
 -- Food and drink are told apart by the spell they cast, named in the
@@ -153,7 +154,11 @@ end
 local function Changed()
     Restock.version = Restock.version + 1
     Restock.lowKey, Restock.offerKey = nil, nil
-    if ns.Verdicts then ns.Verdicts:Changed(true) end
+    if ns.Verdicts then
+        -- The shares it knows are from before this change (Verdicts:FoodMoved).
+        ns.Verdicts.foodBags = nil
+        ns.Verdicts:Changed(true)
+    end
     if ns.RestockList then ns.RestockList:Sync() end
 end
 
@@ -251,6 +256,7 @@ end
 --- Items just loaded: food or drink that couldn't be told counts now.
 function Restock:ItemsArrived()
     self.lowKey, self.offerKey = nil, nil
+    self.loads = (self.loads or 0) + 1
 end
 
 --- Forget what was learned about items (a test, or new client data).
@@ -294,6 +300,71 @@ function Restock:Have(item)
     return have
 end
 
+local function BestFirst(a, b)
+    if a.needs ~= b.needs then return a.needs > b.needs end
+    if a.count ~= b.count then return a.count > b.count end
+    return a.itemID < b.itemID
+end
+
+--- The food or drink in the bags that counts toward a kind, best first:
+--- needs the most level, then the one carried most. { { itemID, needs,
+--- count } }, `loading` true while a level, theirs or the character's,
+--- can't be read. Read once a change of the bags, the level or what the
+--- client has loaded.
+function Restock:Carrying(kind)
+    local level = Level()
+    local key = ("%d:%d:%s"):format(ns.Bags.version or 0, self.loads or 0, tostring(level))
+    if self.carryingKey ~= key then self.carryingKey, self.carrying = key, {} end
+    local list = self.carrying[kind]
+    if list then return list end
+    -- No level to go by: which is best can't be told either.
+    list = { loading = level == nil or nil }
+    local seen = {}
+    for _, entry in pairs(ns.Bags.slots or {}) do
+        local itemID = entry.itemID
+        if itemID and not seen[itemID] then
+            seen[itemID] = true
+            if Restock.Fits(kind, itemID, level) then
+                local needs = NeedsLevel(itemID)
+                if not needs then list.loading = true end
+                list[#list + 1] = { itemID = itemID, needs = needs or 0, count = ns.Bags:Carried(itemID) }
+            end
+        end
+    end
+    table.sort(list, BestFirst)
+    self.carrying[kind] = list
+    return list
+end
+
+--- How many of `itemID` a kind's number still wants once the better food
+--- or drink in the bags is counted. All of it while a level is loading, so
+--- nothing is let go on a guess.
+local function Share(kind, itemID, keep)
+    local list = Restock:Carrying(kind)
+    if list.loading then return keep end
+    for _, each in ipairs(list) do
+        if each.itemID == itemID or keep <= 0 then break end
+        keep = keep - each.count
+    end
+    return math.max(0, keep)
+end
+
+--- What the kinds on the list keep of each food and drink in the bags, as
+--- one string. One item's share moves with the others' counts, so
+--- Verdicts:FoodMoved judges again when this does.
+function Restock:Shares()
+    local parts = {}
+    for _, line in ipairs(self:MyLines()) do
+        if Restock.IsKind(line.item) then
+            for _, each in ipairs(self:Carrying(line.item)) do
+                parts[#parts + 1] = each.itemID .. "=" .. Share(line.item, each.itemID, Clean(line.keep))
+            end
+        end
+    end
+    table.sort(parts)
+    return table.concat(parts, ",")
+end
+
 --- Lines that are short: { { item, keep, have, need } }, in list order.
 --- Read once a change of the bags, the list or the level.
 function Restock:Low()
@@ -313,15 +384,19 @@ function Restock:Low()
 end
 
 --- How many of `itemID` the list keeps on the character playing, or nil.
---- A kind keeps its number of each item that counts toward it.
+--- A kind keeps its number of all that counts toward it together, the best
+--- first (Share); nil for food past it.
 function Restock:Keep(itemID)
     if not itemID then return nil end
     local best
     for _, line in ipairs(SavedLines()) do
         local keep = Valid(line) and Clean(line.keep) or 0
-        local counts = keep > 0 and (line.item == itemID
-            or (Restock.IsKind(line.item) and Restock.Fits(line.item, itemID)))
-        if counts and (not best or keep > best) then best = keep end
+        if keep > 0 and Restock.IsKind(line.item) then
+            keep = Restock.Fits(line.item, itemID) and Share(line.item, itemID, keep) or 0
+        elseif line.item ~= itemID then
+            keep = 0
+        end
+        if keep > 0 and (not best or keep > best) then best = keep end
     end
     return best
 end

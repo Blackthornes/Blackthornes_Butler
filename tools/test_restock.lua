@@ -11,7 +11,8 @@
 --   5. At a vendor who sells it: "Buy N" on the row and "Restock N" on the
 --      Butler Bar; nothing is bought without a click; then just enough.
 --   6. A kind buys the vendor's best food that counts, never above the level.
---   7. Restocked items are kept up to their count (never under Sell).
+--   7. Restocked items are kept up to their count (never under Sell);
+--      a kind's number is for all its food together (test_restockfood.lua).
 --   8. Settings lists the lines with KEEP and HAVE, and adds by drop or kind.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
