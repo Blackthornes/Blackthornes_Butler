@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.45.4
+
+Fixes and changes:
+- Butler Bags opens without an error when Group By is What To Do and something is under Disenchant.
+- The Disenchant button shows on that heading.
+
 ## 1.45.3
 
 Fixes and changes:
