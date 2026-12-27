@@ -399,3 +399,12 @@ Check: The words count what came (the bags or the purse), not what was asked
   for, and an answer that comes late still counts.
 Why: Buy said "bought 60" for a buy the game refused, and one slow sale was
   saved as "blocked" for good (2026-12-25).
+
+## Placing a secure button
+Lines: Secure\w+Template|PlaceOnHeading|PlaceOnLine|BagButton|bagButton
+Check: A secure button, and any frame that holds one, is placed against a
+  frame, never a label or a texture, for SetPoint and SetAllPoints alike.
+  The fake CreateFrame in its test keeps the template, so testenv.lua can
+  refuse what the game refuses.
+Why: Butler Bags raised an error whenever something was under Disenchant,
+  while its test asked for that very place and passed (2026-12-27).

@@ -315,7 +315,13 @@ function BagWindow:SecureClose()
     if self.closeCover or InCombat() then return end
     local frame, close = self.frame, self.trim and self.trim.closeButton
     if not (frame and close and type(frame.IsProtected) == "function") then return end
-    local ok, protected = pcall(frame.IsProtected, frame)
+    -- The Disenchant button guards the window too, but only out of a fight,
+    -- so it doesn't count: the squares are asked while it is in there.
+    local asked = frame
+    local disenchant = ns.Disenchanting and ns.Disenchanting.bagButton
+    if disenchant and disenchant:GetParent() == self.content then asked = BagWindow.AnySquare() end
+    if not (asked and type(asked.IsProtected) == "function") then return end
+    local ok, protected = pcall(asked.IsProtected, asked)
     if not (ok and protected) then return end
     local made, cover = pcall(CreateFrame, "Button", nil, close, "SecureHandlerClickTemplate")
     if not (made and cover and type(cover.SetFrameRef) == "function") then return end
@@ -1465,6 +1471,10 @@ end
 --------------------------------------------------------------------------------
 
 local headings = {}
+-- How far in the words on a heading's right end, and the room between them
+-- and a button.
+local HEADING_RIGHT = 6
+local HEADING_BUTTON_GAP = 8
 
 --- A section's bar: its name on the left, a count beside it and words on
 --- the right. The Bank window's headings are made here too.
@@ -1486,9 +1496,21 @@ function BagWindow.NewHeading(parent)
     count:SetPoint("LEFT", name, "RIGHT", 6, 0)
     heading.countLabel = count
     local right = Theme.CreateLabel(heading, "small", "text", "RIGHT")
-    right:SetPoint("RIGHT", -6, 0)
+    right:SetPoint("RIGHT", -HEADING_RIGHT, 0)
     heading.rightLabel = right
     return heading
+end
+
+--- Put a button on a heading, left of its price. Placed against the heading,
+--- a frame, by how wide the price is: the game raises an error when a secure
+--- button is placed against a label.
+function BagWindow.PlaceOnHeading(button, heading)
+    local label = heading.rightLabel
+    local ok, wide = pcall(label.GetStringWidth, label)
+    if not (ok and type(wide) == "number") then wide = Theme.TextWidth("small", label:GetText()) end
+    button:ClearAllPoints()
+    button:SetPoint("RIGHT", heading, "RIGHT", -(HEADING_RIGHT + wide + HEADING_BUTTON_GAP), 0)
+    button:SetFrameLevel(heading:GetFrameLevel() + 2)
 end
 
 local function Heading(index)
@@ -1616,7 +1638,12 @@ end
 --- fight: it left the window, hidden, as the fight started.
 function BagWindow:PlaceDisenchant(heading)
     local Disenchanting = ns.Disenchanting
-    if not Disenchanting or InCombat() or Disenchanting.fighting then return end
+    if not Disenchanting then return end
+    if InCombat() or Disenchanting.fighting then
+        -- Asked for in a fight: drawn again once it ends.
+        if heading then Disenchanting.bagWaiting = true end
+        return
+    end
     local button = Disenchanting.bagButton
     if not heading then
         if button then button:Hide() end
@@ -1625,9 +1652,7 @@ function BagWindow:PlaceDisenchant(heading)
     button = button or Disenchanting:BagButton(self.content)
     if button:GetParent() ~= self.content then button:SetParent(self.content) end
     button.tooltipText = Disenchanting:NextLine()
-    button:ClearAllPoints()
-    button:SetPoint("RIGHT", heading.rightLabel, "LEFT", -8, 0)
-    button:SetFrameLevel(heading:GetFrameLevel() + 2)
+    BagWindow.PlaceOnHeading(button, heading)
     button:Show()
 end
 
@@ -1713,9 +1738,7 @@ function BagWindow:DrawBags(width, search)
                 or (section.verdict == "bank" and errands and errands.bankOpen and "bank") or nil
             if kind then
                 local button = self:HeadingButton(kind)
-                button:ClearAllPoints()
-                button:SetPoint("RIGHT", heading.rightLabel, "LEFT", -8, 0)
-                button:SetFrameLevel(heading:GetFrameLevel() + 2)
+                BagWindow.PlaceOnHeading(button, heading)
                 button:Show()
             end
             if todo and section.verdict == "disenchant" and #section.places > 0 then
@@ -1822,6 +1845,12 @@ end
 --- The square made for a bag slot, shown or not, or nil.
 function BagWindow.SquareAt(bag, slot)
     return buttons[bag .. ":" .. slot]
+end
+
+--- One of the squares, any one, or nil before they are made.
+function BagWindow.AnySquare()
+    local _, square = next(buttons)
+    return square
 end
 
 --- The section heading made at a place in the list, shown or not, or nil.
@@ -1991,7 +2020,7 @@ function BagWindow:ProbeText()
     local template = "not made yet"
     if self.templateOK == true then template = "game template" elseif self.templateOK == false then template = "own buttons" end
     parts[#parts + 1] = "buttons " .. template
-    local _, any = next(buttons)
+    local any = BagWindow.AnySquare()
     if any and type(any.IsProtected) == "function" then
         local ok, protected = pcall(any.IsProtected, any)
         parts[#parts + 1] = "protected " .. tostring(ok and protected or "?")

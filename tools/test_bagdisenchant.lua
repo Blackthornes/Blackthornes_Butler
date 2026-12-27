@@ -1,7 +1,10 @@
 -- The Disenchant button on Butler Bags (the owner picked it, 2026-12-20).
 --
 -- What must hold:
---   1. It sits on the Disenchant group's heading, left of the price, only
+--   1. It sits on the Disenchant group's heading, left of the price, placed
+--      against the heading: the game refuses a secure button placed against
+--      a label, and the error stopped the bags drawing (testenv.lua refuses
+--      it too). Only
 --      on the Bags tab, only when Group By is What To Do, and only while
 --      something is under Disenchant.
 --   2. It is the same secure button as Butler's main window: aimed at the
@@ -72,8 +75,32 @@ suite.check("inside the bag window", button and button:GetParent() == BagWindow.
 local point = button and button._point or {}
 local heading = BagWindow.disenchantHeading
 suite.check("on the Disenchant heading", heading and heading.section.verdict == "disenchant")
-suite.check("left of its price", point[1] == "RIGHT" and heading and point[2] == heading.rightLabel
-    and point[3] == "LEFT" and point[4] == -8, tostring(point[1]) .. " " .. tostring(point[3]))
+-- How far left of the heading's right end the price reaches, and then 8.
+local function LeftOfPrice(to, on)
+    local at = to._point or {}
+    return at[1] == "RIGHT" and at[2] == on and at[3] == "RIGHT"
+        and at[4] == -(6 + on.rightLabel:GetStringWidth() + 8), tostring(at[4])
+end
+suite.check("the heading has a price", heading and heading.rightLabel:GetStringWidth() > 0)
+suite.check("left of its price", LeftOfPrice(button, heading))
+do
+    -- The rest of the draw after it still runs: the foot and the scroll.
+    local foot, scroll = BagWindow.UpdateFoot, BagWindow.SizeScroll
+    local ran = 0
+    BagWindow.UpdateFoot = function(...) ran = ran + 1 return foot(...) end
+    BagWindow.SizeScroll = function(...) ran = ran + 1 return scroll(...) end
+    BagWindow:Draw()
+    BagWindow.UpdateFoot, BagWindow.SizeScroll = foot, scroll
+    suite.check("the foot and the scroll bar are drawn after it", ran == 2, ran)
+    -- A longer price pushes it further left.
+    local before = button._point[4]
+    local money = ns.Items.FormatMoney
+    ns.Items.FormatMoney = function(...) return "1234" .. money(...) end
+    BagWindow:Draw()
+    suite.check("a longer price moves it left", button._point[4] < before and LeftOfPrice(button, heading))
+    ns.Items.FormatMoney = money
+    BagWindow:Draw()
+end
 suite.check("over the heading", heading and button:GetFrameLevel() == heading:GetFrameLevel() + 2)
 suite.check("wide enough for its word", button and button:GetWidth() >= ns.Theme.TextWidth("small", "Disenchant") + 24)
 
@@ -121,6 +148,35 @@ suite.check("a draw in the fight leaves it hidden", not button:IsShown())
 _G.InCombatLockdown = function() return false end
 env.Fire("PLAYER_REGEN_ENABLED"); EndFrame()
 suite.check("back on its heading after", button:IsShown() and button:GetParent() == BagWindow.content)
+
+-- Asked for in a fight with none up before it: there once the fight ends.
+BagWindow:Hide(); EndFrame()
+button:Hide()
+env.Fire("PLAYER_REGEN_DISABLED")
+_G.InCombatLockdown = function() return true end
+BagWindow:Show()
+BagWindow:Draw()
+suite.check("the bags opened in a fight have no button", not button:IsShown())
+BagWindow.layoutWaiting = nil
+_G.InCombatLockdown = function() return false end
+env.Fire("PLAYER_REGEN_ENABLED"); EndFrame()
+suite.check("it comes once the fight ends", button:IsShown() and button:GetParent() == BagWindow.content)
+
+-- The button guards the window out of a fight. That alone never makes the
+-- secure cover over the close gem, which would guard it in one too.
+do
+    local frame = BagWindow.frame
+    local square = BagWindow.AnySquare()
+    frame.IsProtected = function() return true end
+    square.IsProtected = function() return false end
+    BagWindow.closeCover = nil
+    BagWindow:SecureClose()
+    suite.check("the button alone makes no cover", BagWindow.closeCover == nil)
+    square.IsProtected = function() return true end
+    BagWindow:SecureClose()
+    suite.check("guarded squares do", BagWindow.closeCover ~= nil)
+    BagWindow.closeCover, frame.IsProtected, square.IsProtected = nil, nil, nil
+end
 
 -- Nothing under Disenchant: no button.
 marked[501] = nil

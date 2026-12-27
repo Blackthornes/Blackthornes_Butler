@@ -16,6 +16,23 @@ local ADDON = "Blackthornes_Butler"
 -- Widgets
 --------------------------------------------------------------------------------
 
+-- Does the game guard this frame: a secure button, or one that holds one.
+local function Guarded(frame)
+    if rawget(frame, "_secure") then return true end
+    for _, child in ipairs(rawget(frame, "_children") or {}) do
+        if Guarded(child) then return true end
+    end
+    return false
+end
+
+-- The game refuses to place a guarded frame against a label or a texture,
+-- in a fight or out of one, and the error stops whatever was drawing.
+local function RefuseRegion(frame, method, to)
+    if type(to) == "table" and rawget(to, "_region") and Guarded(frame) then
+        error(method .. "(): Cannot anchor protected frames to regions", 3)
+    end
+end
+
 -- Any method a test does not care about answers as a no-op, so a window can
 -- build its panels, labels and anchors undisturbed.
 local function Stub(fields)
@@ -88,11 +105,13 @@ local function Stub(fields)
     -- Every anchor is kept by its point too, as the game holds a LEFT and
     -- a RIGHT at once.
     function frame:SetPoint(...)
+        RefuseRegion(self, "SetPoint", (select(2, ...)))
         self._point = { ... }
         local anchors = rawget(self, "_anchors") or {}
         rawset(self, "_anchors", anchors)
         anchors[(...)] = { ... }
     end
+    function frame:SetAllPoints(to) RefuseRegion(self, "SetAllPoints", to) end
     function frame:SetAlpha(value) self._alpha = value end
     function frame:GetAlpha() return rawget(self, "_alpha") or 1 end
     -- Children, in the order made or moved in, as the game's GetChildren
@@ -120,8 +139,8 @@ local function Stub(fields)
     function frame:RegisterEvent(event) self._events[event] = true end
     function frame:UnregisterEvent(event) self._events[event] = nil end
 
-    function frame:CreateTexture() return Stub() end
-    function frame:CreateFontString() return Stub() end
+    function frame:CreateTexture() return Stub({ _region = true }) end
+    function frame:CreateFontString() return Stub({ _region = true }) end
 
     function frame:SetValue(value) self._value = value end
     function frame:GetValue() return self._value or 0 end
@@ -186,8 +205,8 @@ function env.InstallClient()
     _G.Settings = nil
     _G.InterfaceOptions_AddCategory = nil
 
-    _G.CreateFrame = function(_, name, parent)
-        local frame = Stub()
+    _G.CreateFrame = function(_, name, parent, template)
+        local frame = Stub({ _secure = type(template) == "string" and template:find("Secure", 1, true) ~= nil })
         frame:SetParent(parent)
         if name then _G[name] = frame end
         return frame

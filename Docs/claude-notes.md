@@ -4900,6 +4900,18 @@ again and it comes back. Never Show, Hide or move it in a fight
 (`PlaceDisenchant` returns at once). Tested in
 `tools/test_bagdisenchant.lua`.
 
+Placed against the heading since 2026-12-27. It was placed against the
+heading's price, a label. The game refuses a secure button placed against a
+label or a texture ("Cannot anchor protected frames to regions"), so from
+1.41.0 to 1.45.3 every draw with something under Disenchant raised an
+error, the button never came up, and the foot and scroll bar were not drawn
+after it. `BagWindow.PlaceOnHeading` puts all three heading buttons left of
+the price by its width. `tools/testenv.lua` refuses such a place for a
+frame that is or holds a secure button, and `check_bug_patterns.py`
+(`secure-anchor-region`) looks for the line. The button guards the window
+out of a fight, so `BagWindow:SecureClose` asks a square instead while the
+button is in there. Asked for in a fight, the button comes when it ends.
+
 ## Gem marks (2026-12-21)
 
 One family of marks on every small round gem, the same in all five

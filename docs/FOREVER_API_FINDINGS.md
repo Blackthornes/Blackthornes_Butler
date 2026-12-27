@@ -146,3 +146,10 @@ and `Texture:SetTexelSnappingBias(0)`, as retail does for thin lines, so a
 line stays one sharp pixel at any UI scale. Not yet seen on Forever. Both
 calls run inside a pcall: a client without them draws the same line,
 perhaps a little soft at some scales, and nothing breaks.
+
+## A secure button can't be placed against a label (2026-12-27, seen in game)
+
+`SetPoint` on a frame made from `SecureActionButtonTemplate`, against a font
+string, raises "Cannot anchor protected frames to regions", out of a fight
+too. Retail gives the same error for a texture and for `SetAllPoints`.
+Place it against a frame.
