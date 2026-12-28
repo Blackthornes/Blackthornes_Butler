@@ -290,8 +290,10 @@ function VerdictTip:BlockLines(tooltip, data)
     self:ShowTop(tooltip, verdict, answer)
     if not ns.TooltipShift:Shows(self.SHIFT_KEY) then return nil, true end
     local teal = { ns.Theme.Unpack("advice") }
-    local lines = { { L["Butler Says:"], right and L.Format("%s, %s", answer, right) or answer,
-        leftColor = teal, rightColor = teal } }
+    local says = right and L.Format("%s, %s", answer, right) or answer
+    -- The glass look writes money in white, which would win over the teal.
+    says = says:gsub("|cffffffff(.-)|r", "%1")
+    local lines = { { L["Butler Says:"], says, leftColor = teal, rightColor = teal } }
     if why then lines[2] = { why, leftColor = { 0.7, 0.7, 0.7 }, wrap = true } end
     return ns.WhoHas.MarkShift(lines, self.SHIFT_KEY)
 end

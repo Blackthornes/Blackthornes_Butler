@@ -120,6 +120,16 @@ suite.check("a mail is teal with its reason in grey", got and Is(got[1].rightCol
     and Is(got[2].leftColor, 0.7, 0.7, 0.7))
 VerdictTip.Line = realLine
 do
+    -- The glass look writes its money in white with coin pictures; on this
+    -- line the numbers take the teal and the coins stay.
+    local realCoins = ns.Items.GlassCoins
+    ns.Items.GlassCoins = ns.GlassLook.Money
+    got = VerdictTip:BlockLines(GameTooltip, { id = 701 })
+    ns.Items.GlassCoins = realCoins
+    suite.check("glass: no white numbers inside the teal", got and got[1][2]:find("|T", 1, true) ~= nil
+        and not got[1][2]:find("|c", 1, true) and not got[1][2]:find("|r", 1, true), got and got[1][2])
+end
+do
     -- What reaches the tooltip itself, through the shared block.
     local real, drawn = GameTooltip.AddDoubleLine, nil
     GameTooltip.AddDoubleLine = function(tip, left, right, ...)
