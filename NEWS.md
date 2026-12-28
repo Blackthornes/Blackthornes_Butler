@@ -23,6 +23,10 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.46.0
+
+- Butler Says: This line on item tooltips is teal.
+
 ## 1.45.4
 
 Fixes and changes:
