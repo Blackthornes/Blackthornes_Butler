@@ -277,8 +277,9 @@ end
 -- The shared tooltip block (UI/TooltipBlock.lua, 2026-11-21)
 --------------------------------------------------------------------------------
 
---- "Butler Says:" and what Butler would do: "Sell, 12s each". The grey
---- reason or craft details stay under it. Lines and whether held back.
+--- "Butler Says:" and what Butler would do: "Sell, 12s each", both in teal
+--- so Butler's line stands out (2026-12-28). The reason or craft details
+--- under it stay grey. Lines and whether held back.
 function VerdictTip:BlockLines(tooltip, data)
     if not ns.WhoHas.Decorates(tooltip) or not self:Enabled() then return nil end
     local itemID = ns.WhoHas.ItemID(tooltip, data)
@@ -288,7 +289,9 @@ function VerdictTip:BlockLines(tooltip, data)
     -- Beside the name whatever Shift says: it is there to be seen at once.
     self:ShowTop(tooltip, verdict, answer)
     if not ns.TooltipShift:Shows(self.SHIFT_KEY) then return nil, true end
-    local lines = { { L["Butler Says:"], right and L.Format("%s, %s", answer, right) or answer } }
+    local teal = { ns.Theme.Unpack("advice") }
+    local lines = { { L["Butler Says:"], right and L.Format("%s, %s", answer, right) or answer,
+        leftColor = teal, rightColor = teal } }
     if why then lines[2] = { why, leftColor = { 0.7, 0.7, 0.7 }, wrap = true } end
     return ns.WhoHas.MarkShift(lines, self.SHIFT_KEY)
 end
