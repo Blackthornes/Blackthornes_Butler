@@ -104,6 +104,44 @@ got = VerdictTip:BlockLines(GameTooltip, { id = 701 })
 suite.check("Always: the verdict stays put", got and got[1] and got[1].shift == nil)
 _G.IsShiftKeyDown = savedShiftKey
 
+-- Butler's line is teal, name and answer both, so it stands out from the
+-- game's yellow and white (2026-12-28). A reason under it stays grey.
+local function Is(color, r, g, b)
+    return type(color) == "table" and math.abs(color[1] - r) < 0.003
+        and math.abs(color[2] - g) < 0.003 and math.abs(color[3] - b) < 0.003
+end
+got = VerdictTip:BlockLines(GameTooltip, { id = 701 })
+suite.check("the name is teal", got and Is(got[1].leftColor, 92 / 255, 225 / 255, 230 / 255))
+suite.check("and so is the answer", got and Is(got[1].rightColor, 92 / 255, 225 / 255, 230 / 255))
+local realLine = VerdictTip.Line
+VerdictTip.Line = function() return "Butler: Mail to Bob Stone", nil, "To disenchant", "Mail to Bob Stone", "mail" end
+got = VerdictTip:BlockLines(GameTooltip, { id = 701 })
+suite.check("a mail is teal with its reason in grey", got and Is(got[1].rightColor, 92 / 255, 225 / 255, 230 / 255)
+    and Is(got[2].leftColor, 0.7, 0.7, 0.7))
+VerdictTip.Line = realLine
+do
+    -- The glass look writes its money in white with coin pictures; on this
+    -- line the numbers take the teal and the coins stay.
+    local realCoins = ns.Items.GlassCoins
+    ns.Items.GlassCoins = ns.GlassLook.Money
+    got = VerdictTip:BlockLines(GameTooltip, { id = 701 })
+    ns.Items.GlassCoins = realCoins
+    suite.check("glass: no white numbers inside the teal", got and got[1][2]:find("|T", 1, true) ~= nil
+        and not got[1][2]:find("|c", 1, true) and not got[1][2]:find("|r", 1, true), got and got[1][2])
+end
+do
+    -- What reaches the tooltip itself, through the shared block.
+    local real, drawn = GameTooltip.AddDoubleLine, nil
+    GameTooltip.AddDoubleLine = function(tip, left, right, ...)
+        if left == "Butler Says:" then drawn = { ... } end
+        return real(tip, left, right, ...)
+    end
+    Hover(GameTooltip, 701, button)
+    GameTooltip.AddDoubleLine = real
+    suite.check("the teal reaches the tooltip", drawn and Is(drawn, 92 / 255, 225 / 255, 230 / 255)
+        and Is({ drawn[4], drawn[5], drawn[6] }, 92 / 255, 225 / 255, 230 / 255))
+end
+
 suite.check("the probe says how it is hooked", VerdictTip:ProbeText():find("tooltip block", 1, true) ~= nil)
 
 suite.done()

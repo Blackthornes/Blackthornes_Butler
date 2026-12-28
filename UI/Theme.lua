@@ -55,6 +55,7 @@ Theme.colors = {
     warn      = { 0.910, 0.757, 0.353 },
     rare      = { 0.722, 0.808, 0.957 },   -- a rare beast, the silver of the game's rare dragon
     auction   = { 0.957, 0.722, 0.380 },   -- #F4B861, Butler's Auction answer beside an item's name
+    advice    = { 0.361, 0.882, 0.902 },   -- #5CE1E6, "Butler Says:" and its answer on item tooltips
     loss      = { 0.898, 0.376, 0.310 },   -- #E5604F, a downgrade, or a close button under the mouse
 
     -- Column headings in the game's own yellow.
