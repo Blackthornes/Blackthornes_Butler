@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.46.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** With Blackthornes Tradeskills 1.89.3, the Sell Marked and Disenchant Next buttons leave alone the crafted items Butler keeps.
+
 ## 1.46.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

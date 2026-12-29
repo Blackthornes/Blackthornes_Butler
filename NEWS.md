@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.46.1
+
+Fixes and changes:
+- With Blackthornes Tradeskills 1.89.3, the Sell Marked and Disenchant Next buttons leave alone the crafted items Butler keeps.
+
 ## 1.46.0
 
 - Butler Says: This line on item tooltips is teal.
