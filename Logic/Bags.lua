@@ -223,11 +223,16 @@ function Bags:Scan(done)
     Step()
 end
 
+--- Are the slots as the bags are now, by a Scan or by ReadNow?
+function Bags:IsRead()
+    return not (self.stale or self.scanning) or self.readAt == (self.moves or 0)
+end
+
 --- Read every slot now, once a change of the bags, for a question from
 --- another addon while nobody looks at them (Verdicts:KeepsCopy). A slot that
 --- didn't change keeps its entry. The next Scan still redraws what shows.
 function Bags:ReadNow()
-    if not (self.stale or self.scanning) or self.readAt == (self.moves or 0) then return end
+    if self:IsRead() then return end
     self.readAt = self.moves or 0
     local seen, changed = {}, false
     for _, bag in ipairs(Bags.BagIDs()) do

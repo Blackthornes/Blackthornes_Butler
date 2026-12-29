@@ -18,6 +18,9 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("keepscopy")
 local check = suite.check
 
+-- What an earlier suite left behind.
+_G.BlackthornesTS, _G.BlackthornesEquipment, _G.BlackthornesFarmer, _G.BlackthornesPets = nil, nil, nil, nil
+_G.C_EquipmentSet = nil
 _G.UnitGUID = function(unit) if unit == "player" then return "Player-1-0000000A" end end
 local ns = env.Load()
 local WAND, BELT, POTION = 901, 902, 903
@@ -89,6 +92,12 @@ check("an alt's share alone is no keep", Keeps(POTION, 4) == false)
 ns.Learning:Learn(POTION, "keep")
 check("bought back, with a share for an alt: the rest is kept", Keeps(POTION, 4) == true)
 ns.Learning:Forget(POTION)
+_G.BlackthornesTS = { Butler = { Advise = function() return { need = 5 } end } }
+local For = ns.ListRules.For
+ns.ListRules.For = function(_, id) return id == POTION and { name = "Pots", mailTo = "Mira Vale" } or nil end
+Verdicts:Changed(true)
+check("a list mails the spare: what the queue needs is kept", Keeps(POTION, 4) == true)
+ns.ListRules.For = For
 _G.BlackthornesTS = nil
 
 -- 6.
@@ -96,6 +105,24 @@ fake.Put({ bag = 0, slot = 1, id = WAND, name = "Sample Wand", quality = 2, pric
 env.Fire("BAG_UPDATE_DELAYED")
 Verdicts:Changed(true)
 check("vendors won't buy it: not kept for that", Keeps(WAND, 1) == false)
+
+-- A set's copy and a spare that no vendor buys share a row.
+for slot = 2, 3 do
+    fake.Put({ bag = 0, slot = slot, id = BELT, name = "Sample Belt", quality = 2, price = 0, noValue = true })
+end
+_G.C_EquipmentSet = {
+    GetEquipmentSetIDs = function() return { 1 } end,
+    GetEquipmentSetInfo = function() return "Tank" end,
+    GetItemIDs = function() return { BELT } end,
+}
+env.Fire("BAG_UPDATE_DELAYED")
+env.Fire("EQUIPMENT_SETS_CHANGED")
+check("no vendor buys it: the set's copy is kept, the spare is not",
+    Keeps(BELT, 2) == true and Keeps(BELT, 3) == false)
+_G.C_EquipmentSet = nil
+for slot = 2, 3 do fake.Put({ bag = 0, slot = slot, id = BELT, name = "Sample Belt", quality = 2, price = 700 }) end
+env.Fire("BAG_UPDATE_DELAYED")
+env.Fire("EQUIPMENT_SETS_CHANGED")
 
 -- 7. Two belts, one kept by number; a third comes with the window shut.
 ns.KeepHere:Set(BELT, 1)

@@ -781,7 +781,7 @@ function STEPS.lists(self, c)
             return "keep", L.Format("Your %s list keeps %d here", rule.name, held), nil, true
         end
         return "mail", L.Format("On your %s list, keeping %d", rule.name, held), unit, unit ~= nil,
-            { to = mailTo, count = spare }
+            { to = mailTo, count = spare, keepsRest = true }
     end
     if shown and shown > 0 then
         return "mail", L.Format("On your %s list, keeping %d", rule.name, shown), unit, unit ~= nil,
@@ -1291,7 +1291,7 @@ local copyPlaces, copyPlacesVersion
 
 local function SetCopyPlaces(itemID)
     local Bags = ns.Bags
-    if Bags.stale or Bags.scanning or copyPlacesVersion ~= Bags.version or not copyPlaces then
+    if not Bags:IsRead() or copyPlacesVersion ~= Bags.version or not copyPlaces then
         copyPlaces = {}
         for _, bag in ipairs(Bags.BagIDs()) do
             local slots = tonumber((ns.Items.Call(ns.Items.NUM_SLOTS, bag))) or 0
@@ -1305,7 +1305,7 @@ local function SetCopyPlaces(itemID)
                 end
             end
         end
-        copyPlacesVersion = (not Bags.stale and not Bags.scanning) and Bags.version or nil
+        copyPlacesVersion = Bags:IsRead() and Bags.version or nil
     end
     return copyPlaces[itemID] or {}
 end
@@ -2587,6 +2587,9 @@ function Verdicts:Groups()
     -- How many of each item have gone to each count so far (copies worn,
     -- an alt's share), by a key of the count's own.
     local allotted, judged = {}, {}
+    -- Copies under Keep only because no vendor buys them (KeepsCopy). A row
+    -- can hold these beside copies kept for a reason.
+    local noBuyer = {}
     for _, entry in ipairs(entries) do
         local verdict, reason, unit, extra = self:Judge(entry)
         -- What this copy is past, so far: its alt's share (`noAlt`), the
@@ -2725,6 +2728,7 @@ function Verdicts:Groups()
         -- not), so a sale goes through the bags as the player reads them.
         row.slots[#row.slots + 1] = entry
         judged[entry] = row
+        if verdict == "keep" and reason == L["Vendors won't buy it"] then noBuyer[entry] = true end
         group.count = group.count + 1
     end
 
@@ -2748,7 +2752,7 @@ function Verdicts:Groups()
     end
 
     self.groupCache = { bags = bagsVersion, verdicts = self.version, groups = groups,
-        slots = bySlot, rowOf = judged }
+        slots = bySlot, rowOf = judged, noBuyer = noBuyer }
     if #splits > 0 and ns.KeepHere then ns.KeepHere:SplitSoon(splits) end
     return groups
 end
@@ -2788,7 +2792,9 @@ function Verdicts:KeepsCopy(itemID, bag, slot)
         local verdict, reason, _, extra
         local row = self:KeptRow(entry)
         if row then
-            verdict, reason, extra = row.verdict, row.reason, row
+            verdict, extra = row.verdict, row
+            local cache = self.groupCache
+            if cache.noBuyer[cache.slots[bag .. ":" .. slot]] then return false end
         else
             verdict, reason, _, extra = self:Judge(entry)
         end
