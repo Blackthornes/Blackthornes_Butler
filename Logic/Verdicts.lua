@@ -1416,6 +1416,7 @@ end
 function Verdicts:ForAltCraft(entry)
     local share = self:AltCraftShare(entry)
     if not share then return nil end
+    share.keepsRest = true
     return "mail", L.Format("Mail %d to %s for their crafts, keep the rest", share.count, share.to), share
 end
 
@@ -1487,7 +1488,7 @@ function Verdicts:KeptAltCraft(said, entry)
         local reason = (queued and queued > 0)
             and L.Format("Mail %d to %s for their crafts, keep %d for yours", share, mailTo, queued)
             or L.Format("Mail %d to %s for their crafts", share, mailTo)
-        return "mail", reason, nil, { to = mailTo, count = share }
+        return "mail", reason, nil, { to = mailTo, count = share, keepsRest = (queued and queued > 0) or nil }
     end
 end
 
@@ -1512,7 +1513,7 @@ function Verdicts:KeptQueue(said, entry)
         -- was all kept while an alt's craft waited on it, 2026-10-11).
         if mailTo and count and count > 0 then
             return "mail", L.Format("Mail %d to %s for their crafts, keep %d for yours", count, mailTo, queued),
-                nil, { to = mailTo, count = count }
+                nil, { to = mailTo, count = count, keepsRest = true }
         end
         return "keep", L.Format("Your craft queue needs %d", queued)
     end
@@ -2714,6 +2715,7 @@ function Verdicts:Groups()
                 -- A short tag for the one-line row; the full reason shows
                 -- under the row the mouse is on (UI/MainWindow.lua).
                 row.tag = extra.tag
+                row.keepsRest = extra.keepsRest
             end
             rowsByKey[key] = row
             group.rows[#group.rows + 1] = row
@@ -2765,6 +2767,36 @@ function Verdicts:VerdictOf(entry)
     local row = self:KeptRow(entry)
     if row then return row.verdict end
     return (self:Judge(entry))
+end
+
+--- For Tradeskills' Sell Marked and Disenchant Next (read in a pcall): does
+--- Butler keep the copy in this bag slot? True for one under Keep or Bank,
+--- whichever rule put it there, and for what stays when an alt's craft gets
+--- its share. False when it may go. "Vendors won't buy it" is not a wish to
+--- keep it, so that is false. nil when the slot holds something else or
+--- can't be judged. Never raises.
+function Verdicts:KeepsCopy(itemID, bag, slot)
+    local ok, keeps = pcall(function()
+        itemID = tonumber(itemID)
+        if not itemID or not bag or not slot then return nil end
+        ns.Bags:ReadNow()
+        local entry = ns.Bags.ReadSlot(bag, slot)
+        if not entry or entry.itemID ~= itemID then return nil end
+        entry.quest = ns.Bags.ReadQuest(bag, slot, itemID)
+        self:ForgetIfOld()
+        self:Groups()
+        local verdict, reason, _, extra
+        local row = self:KeptRow(entry)
+        if row then
+            verdict, reason, extra = row.verdict, row.reason, row
+        else
+            verdict, reason, _, extra = self:Judge(entry)
+        end
+        if verdict == "keep" then return reason ~= L["Vendors won't buy it"] end
+        return verdict == "bank" or (type(extra) == "table" and extra.keepsRest == true)
+    end)
+    if ok then return keeps end
+    return nil
 end
 
 --- One group by its verdict.

@@ -123,6 +123,7 @@ end
 --- The bags changed: read them once the burst is over, if anyone looks.
 function Bags:Changed()
     self.stale = true
+    self.moves = (self.moves or 0) + 1
     if self.settling or not self:Wanted() then return end
     self.settling = true
     C_Timer.After(self.SETTLE, function()
@@ -220,6 +221,40 @@ function Bags:Scan(done)
     end
 
     Step()
+end
+
+--- Read every slot now, once a change of the bags, for a question from
+--- another addon while nobody looks at them (Verdicts:KeepsCopy). A slot that
+--- didn't change keeps its entry. The next Scan still redraws what shows.
+function Bags:ReadNow()
+    if not (self.stale or self.scanning) or self.readAt == (self.moves or 0) then return end
+    self.readAt = self.moves or 0
+    local seen, changed = {}, false
+    for _, bag in ipairs(Bags.BagIDs()) do
+        for slot = 1, NumSlots(bag) do
+            local place = PlaceOf(bag, slot)[3]
+            local old = self.slots[place]
+            local entry = Bags.ReadSlot(bag, slot, old)
+            if entry then
+                seen[place] = true
+                if not old or old.key ~= entry.key then
+                    entry.quest = Bags.ReadQuest(bag, slot, entry.itemID)
+                    self.slots[place] = entry
+                    changed = true
+                end
+            end
+        end
+    end
+    for place in pairs(self.slots) do
+        if not seen[place] then
+            self.slots[place] = nil
+            changed = true
+        end
+    end
+    if changed then
+        self.version = self.version + 1
+        self.changedBefore = true
+    end
 end
 
 --- How many of an item the bags hold, by the last read. Totted up once per

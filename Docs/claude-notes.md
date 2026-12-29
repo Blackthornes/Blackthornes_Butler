@@ -239,6 +239,23 @@ each kept; soulbound copies are kept first. Tradeskills' Sell list holds
 the same number (its `SisterKeeps`). Tested in
 `tools/test_upgradecopies.lua`.
 
+## Does Butler keep this copy (2026-12-29)
+
+`Verdicts:KeepsCopy(itemID, bag, slot)` answers Tradeskills' Sell Marked and
+Disenchant Next for one bag slot: true, false, or nil when it can't say.
+Keep the name and the answers stable. It goes by the same verdicts the
+window shows (`Groups`), so a new rule that says Keep or Bank is left alone
+there with no change in Tradeskills.
+
+- An alt's share that goes in the mail while the rest stays carries
+  `keepsRest` on its `extra` and its row, and is true here. A new rule that
+  mails some and keeps the rest sets it too.
+- "Vendors won't buy it" is false: nobody asked to keep it.
+- Butler's window is often shut when it is asked, so `Bags:ReadNow` reads the
+  bags once after each change. The next `Bags:Scan` still redraws.
+
+Tested in `tools/test_keepscopy.lua`.
+
 ## Quest items that trade
 
 A player's report (2026-11-10, the owner said build it): a quest item that
