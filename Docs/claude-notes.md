@@ -791,7 +791,10 @@ Tradeskills' `UI/QueueMailPanel.lua` reads it.
   wide, never rename it; the right-click menu and `reset confirm` cover it).
 - **Take from bank** brings out what this character's own queued crafts
   want, `_G.BlackthornesTS.Butler:FromBank()`, smallest stacks first until
-  each count is covered. It also brings out bank gear Equipment's
+  each count is covered. Since 2026-12-29 that names the tools those crafts
+  use too, when none is worn or in the bags, and `Advise`'s `need` is 1 for
+  one in the bags, so it is kept while the queue uses it
+  (`tools/test_crafttool.lua`). It also brings out bank gear Equipment's
   `Advise` calls an upgrade to wear now (the owner asked 2026-10-13;
   `Errands:BankUpgrades`, the best for each slot, two for rings and
   trinkets), read only while the bank is open and kept until `Bags.version`
