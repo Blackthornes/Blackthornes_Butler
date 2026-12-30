@@ -488,7 +488,7 @@ up to the quality picked, can be disenchanted, never bind on pickup or an
 upgrade for the character playing, and crafted gear only when its craft queue
 marked it Disenchant). For crafted gear Advise also gives `disenchanterCount`,
 how many were marked (2026-12-30): `Verdicts:Groups` mails that many and
-judges the rest with `pastMark`. `Verdicts:ForDisenchanter`, rule `disenchanter`
+judges the rest with `pastMark`. Marked crafts skip `BreakIt`. `Verdicts:ForDisenchanter`, rule `disenchanter`
 after the sisters' Keep and Bought to disenchant, puts it under Mail to
 that character, whatever the auction house or a vendor pays; a soulbound
 copy and the character playing never get it. With nobody typed there,

@@ -31,14 +31,14 @@ local Verdicts = ns.Verdicts
 local function Find(name) return env.FindRow(ns, name) end
 
 local typed, upgrade, auction = "Dusty Anvil", false, 50000
-local marked
+local marked, boots = nil, 500
 _G.BlackthornesTS = { Butler = {
     Advise = function(_, id)
         if id == 601 or id == 602 then
             return { auction = auction, disenchant = 900, canDisenchant = false, disenchanter = typed }
         end
         if id == 604 then
-            return { auction = 500, disenchant = 900, canDisenchant = false,
+            return { auction = boots, disenchant = 900, canDisenchant = false,
                 disenchanter = marked and typed or nil, disenchanterCount = marked }
         end
         if id == 603 then return { auction = 40 } end
@@ -117,6 +117,10 @@ for _, recipient in ipairs(ns.Errands:Recipients()) do
     end
 end
 suite.check("Fill Mail sends the two", sending == 2, sending)
+boots = 5000
+Verdicts:Changed(true)
+suite.check("they go though the auction house pays more: the player marked them", (Boots()) == 2)
+boots = 500
 marked = 5
 Verdicts:Changed(true)
 suite.check("never more than are carried", (Boots()) == 3)

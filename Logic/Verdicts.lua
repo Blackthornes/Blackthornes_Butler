@@ -1075,7 +1075,10 @@ function STEPS.disenchanter(self, c)
     -- 2026-12-04: the bank alt rule mailed it on from the disenchanter).
     local verdict, reason, worth = self:SentHere(c.entry, Said(c))
     if verdict then return FromSister(c, verdict, reason, worth) end
-    if not BreakIt(c) then return nil end
+    -- A craft the player's queue marked Disenchant goes whatever it sells
+    -- for, as Tradeskills' own Mail page has it.
+    local marked = Sisters.Number(Said(c).ts, "disenchanterCount")
+    if not marked and not BreakIt(c) then return nil end
     return FromSister(c, self:ForDisenchanter(c.entry, Said(c), c.pastMark))
 end
 
