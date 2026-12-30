@@ -260,6 +260,8 @@ end
 --- one it wears (two rings or trinkets): the spare gets its own verdict.
 --- `pastDrop` judges a copy past those this character looted
 --- (Logic/Drops.lua): one it had already, bought or made.
+--- `pastMark` judges a crafted copy past those Tradeskills' craft queue
+--- marked Disenchant (its `disenchanterCount`).
 --- Tradeskills' prices moved since the verdicts were judged (a scan, a
 --- search, a guildmate's prices): judge again. Its `Prices.changes` counts
 --- every price it writes, read without a call. Without this, Wait kept the
@@ -302,7 +304,7 @@ function Verdicts:FoodMoved()
     return true
 end
 
-function Verdicts:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
+function Verdicts:Judge(entry, noAlt, pastKeep, pastWear, pastDrop, pastMark)
     self:PricesMoved()
     self:BankMoved()
     self:FoodMoved()
@@ -323,9 +325,9 @@ function Verdicts:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
         entry.judgeCount = carried
     end
     local key = entry.judgeKey
-    if noAlt or pastKeep or pastWear or pastDrop or entry.bound then
+    if noAlt or pastKeep or pastWear or pastDrop or pastMark or entry.bound then
         key = (noAlt and "x|" or "") .. (pastKeep and "k|" or "") .. (pastWear and "w|" or "")
-            .. (pastDrop and "d|" or "") .. (entry.bound and "b|" or "") .. key
+            .. (pastDrop and "d|" or "") .. (pastMark and "m|" or "") .. (entry.bound and "b|" or "") .. key
     end
     -- With Full Stacks Only ticked a full stack and a short one of the same
     -- item can get different answers, so each is kept apart (a short stack
@@ -346,7 +348,7 @@ function Verdicts:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
     local known = memo[key]
     if known then return known[1], known[2], known[3], known[4] end
 
-    local verdict, reason, unit, final, extra = self:Decide(entry, noAlt, pastKeep, pastWear, pastDrop)
+    local verdict, reason, unit, final, extra = self:Decide(entry, noAlt, pastKeep, pastWear, pastDrop, pastMark)
     -- An answer that waits on the client loading the item is asked again.
     if final then memo[key] = { verdict, reason, unit, extra, entry.itemID } else Sisters.AskAgain(entry) end
     return verdict, reason, unit, extra
@@ -659,7 +661,8 @@ function STEPS.keepHere(self, c)
     -- then keeps that many in the bags, as it always has, or each visit
     -- would bank the last of them.
     if whole > (count or 0) then
-        local verdict, reason, unit, final, extra = self:Decide(c.entry, c.noAlt, "banked", c.pastWear, c.pastDrop)
+        local verdict, reason, unit, final, extra = self:Decide(c.entry, c.noAlt, "banked", c.pastWear, c.pastDrop,
+            c.pastMark)
         if verdict == "bank" then
             count, listName, across = ns.KeepHere:Whole(c.itemID)
             shown = nil
@@ -1072,8 +1075,11 @@ function STEPS.disenchanter(self, c)
     -- 2026-12-04: the bank alt rule mailed it on from the disenchanter).
     local verdict, reason, worth = self:SentHere(c.entry, Said(c))
     if verdict then return FromSister(c, verdict, reason, worth) end
-    if not BreakIt(c) then return nil end
-    return FromSister(c, self:ForDisenchanter(c.entry, Said(c)))
+    -- A craft the player's queue marked Disenchant goes whatever it sells
+    -- for, as Tradeskills' own Mail page has it.
+    local marked = Sisters.Number(Said(c).ts, "disenchanterCount")
+    if not marked and not BreakIt(c) then return nil end
+    return FromSister(c, self:ForDisenchanter(c.entry, Said(c), c.pastMark))
 end
 
 -- A habit of mailing it to one of the player's characters: soulbound
@@ -1197,9 +1203,9 @@ end
 --- The rules, in the player's order. The fourth return says whether the
 --- answer will hold (false while the price is still loading); the fifth
 --- is who a Mail row goes to and how many ({ to, count }).
-function Verdicts:Decide(entry, noAlt, pastKeep, pastWear, pastDrop)
+function Verdicts:Decide(entry, noAlt, pastKeep, pastWear, pastDrop, pastMark)
     local c = { entry = entry, itemID = entry.itemID, noAlt = noAlt, pastKeep = pastKeep, pastWear = pastWear,
-        pastDrop = pastDrop }
+        pastDrop = pastDrop, pastMark = pastMark }
     if entry.itemID and self.keptForNow[entry.itemID] then
         return "keep", L["Kept until you log out."], nil, true
     end
@@ -2254,11 +2260,13 @@ end
 
 --- Tradeskills' disenchanter (the owner asked 2026-10-11: Butler
 --- follows that setting). Gear its Mail page would send there (green up
---- to the quality picked, can be disenchanted, never crafted, bind on
---- pickup or an upgrade for this character) is mailed there, whatever else it would
---- fetch. Never a soulbound copy, never the character playing. Returns
+--- to the quality picked, can be disenchanted, never bind on pickup or an
+--- upgrade for this character) is mailed there, whatever else it would
+--- fetch. Crafted gear goes only when the craft queue marked it Disenchant,
+--- and only as many as it marked (`disenchanterCount`; Groups counts them
+--- and judges the rest with `pastMark`). Never a soulbound copy, never the character playing. Returns
 --- verdict, reason, worth and { to }; or nil.
-function Verdicts:ForDisenchanter(entry, said)
+function Verdicts:ForDisenchanter(entry, said, pastMark)
     if entry.bound then return nil end
     local Number, String = Sisters.Number, Sisters.String
     local ts = said.ts
@@ -2266,11 +2274,13 @@ function Verdicts:ForDisenchanter(entry, said)
     if not to then return nil end
     if ns.Errands and ns.Errands.FullName then to = ns.Errands:FullName(to) or to end
     if self:IsMe(to) then return nil end
+    local marked = Number(ts, "disenchanterCount")
+    if marked and pastMark then return nil end
 
     local value = Number(ts, "disenchant")
     local reason = value and L.Format("For your disenchanter: mail to %s, about %s", to, Items.FormatMoney(value))
         or L.Format("For your disenchanter: mail to %s", to)
-    return "mail", reason, value, { to = to, forDisenchant = true }
+    return "mail", reason, value, { to = to, forDisenchant = true, count = marked, marked = marked ~= nil }
 end
 
 --------------------------------------------------------------------------------
@@ -2605,16 +2615,17 @@ function Verdicts:Groups()
         local verdict, reason, unit, extra = self:Judge(entry)
         -- What this copy is past, so far: its alt's share (`noAlt`), the
         -- number kept here (`pastKeep`), the copies worn (`pastWear`), the
-        -- copies looted (`pastDrop`).
-        -- Each time one is found the copy is judged again with all four,
+        -- copies looted (`pastDrop`), the crafted ones marked Disenchant
+        -- (`pastMark`).
+        -- Each time one is found the copy is judged again with all five,
         -- and the counts below look at the new verdict from the top: a
         -- copy past an alt's share can land on a rule that keeps a number
         -- (a recipe to learn here, pet food), and that number must still
         -- be counted (every spare recipe was kept, 2026-12-12). A verdict
         -- carries one count at most, so a pass either settles or judges
-        -- again, and four things to be past end it.
-        local noAlt, pastKeep, pastWear, pastDrop
-        for _ = 1, 5 do
+        -- again, and five things to be past end it.
+        local noAlt, pastKeep, pastWear, pastDrop, pastMark
+        for _ = 1, 6 do
             local again = false
             -- Kept on this character: only enough stacks for the number; the
             -- rest are judged past it. A stack holding more is split.
@@ -2691,9 +2702,18 @@ function Verdicts:Groups()
                 else
                     allotted[id] = (allotted[id] or 0) + entry.count
                 end
+            -- Crafted gear for the disenchanter: only as many copies as the
+            -- craft queue marked Disenchant.
+            elseif extra and extra.marked and not pastMark then
+                local id = "m" .. tostring(entry.itemID)
+                if (allotted[id] or 0) >= extra.count then
+                    pastMark, again = true, true
+                else
+                    allotted[id] = (allotted[id] or 0) + entry.count
+                end
             end
             if not again then break end
-            verdict, reason, unit, extra = self:Judge(entry, noAlt, pastKeep, pastWear, pastDrop)
+            verdict, reason, unit, extra = self:Judge(entry, noAlt, pastKeep, pastWear, pastDrop, pastMark)
         end
         -- Kept for a quest: its own group, first (the row is still Keep).
         local groupKey = (verdict == "keep" and extra and extra.quest) and "quest" or verdict
@@ -2706,6 +2726,9 @@ function Verdicts:Groups()
         -- (2026-12-14).
         if verdict == "mail" and extra and type(extra.to) == "string" then
             key = key .. "|to|" .. extra.to
+            -- Marked crafts for an alt who also wants one to wear: each
+            -- row has a number of its own.
+            if extra.marked then key = key .. "|marked" end
         -- A copy kept for an alt says so on a row of its own.
         elseif verdict == "keep" and extra and extra.heldFor then
             key = key .. "|for|" .. extra.heldFor
