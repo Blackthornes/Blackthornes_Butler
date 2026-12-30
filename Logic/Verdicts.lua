@@ -1237,16 +1237,27 @@ local function Client(path, ...)
     return Items.Call({ path }, ...)
 end
 
+--- Does Equipment say this set holds the item only until it saves the set
+--- again (its BT Gear Sets: a better piece took the item's place)? Read only,
+--- inside a pcall; without Equipment, or with an older one, never.
+local function LetsGo(setID, itemID)
+    local equipment = rawget(_G, "BlackthornesEquipment")
+    local gearSets = type(equipment) == "table" and equipment.GearSets
+    if type(gearSets) ~= "table" or type(gearSets.LetsGo) ~= "function" then return false end
+    local ok, lets = pcall(gearSets.LetsGo, gearSets, setID, itemID)
+    return ok and lets == true
+end
+
 --- Every item in the player's equipment sets, by ID: the retail calls
 --- (C_EquipmentSet) first, then the classic ones. A client with neither
 --- has no sets, so nothing is held back.
 function Verdicts.ReadSets()
     local items = {}
-    local function Add(ids, name)
+    local function Add(ids, name, setID)
         if type(ids) ~= "table" then return end
         for _, id in pairs(ids) do
             id = tonumber(id)
-            if id and id > 0 and not items[id] then items[id] = name end
+            if id and id > 0 and not items[id] and not (setID and LetsGo(setID, id)) then items[id] = name end
         end
     end
     local setIDs = Client("C_EquipmentSet.GetEquipmentSetIDs")
@@ -1254,7 +1265,7 @@ function Verdicts.ReadSets()
         for _, setID in ipairs(setIDs) do
             local name = Client("C_EquipmentSet.GetEquipmentSetInfo", setID)
             name = type(name) == "string" and name ~= "" and name or true
-            Add(Client("C_EquipmentSet.GetItemIDs", setID), name)
+            Add(Client("C_EquipmentSet.GetItemIDs", setID), name, setID)
         end
         return items
     end
@@ -1332,7 +1343,7 @@ function Verdicts.SetCopyHere(itemID, bag, slot)
         local ids = Client("C_EquipmentSet.GetItemIDs", setID)
         if type(ids) ~= "table" then return true end
         for _, id in pairs(ids) do
-            if tonumber(id) == itemID then needed = needed + 1 end
+            if tonumber(id) == itemID and not LetsGo(setID, itemID) then needed = needed + 1 end
         end
     end
     if needed == 0 then return true end
