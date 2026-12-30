@@ -27,6 +27,12 @@ its own (the owner's rule, 2026-12-15, after two sets with their own copy
 of one weapon lost the bag copy); the last ones in bag order past that
 can go. Never ask the game where set pieces are (a Mac crash, 2026-12-14).
 Tested in `tools/test_setcopy.lua`.
+Equipment can keep game sets of its own ("BT - Fury", 2026-12-30). For each
+piece of a set Butler asks `_G.BlackthornesEquipment.GearSets:LetsGo(setID,
+itemID)`, read only, inside a pcall: true means the set is Equipment's and a
+better piece has taken the item's place, so that set no longer keeps it.
+Equipment calls `Verdicts:SetsChanged()` when its answers change. Keep both
+names stable; a change goes in both repos.
 
 Phase 1 is built and seen in game (2026-10-10): Butler on its own.
 `Logic/Bags.lua` reads the bags only while the window is up or a vendor is

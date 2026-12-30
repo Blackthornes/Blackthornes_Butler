@@ -13,6 +13,7 @@
 --   4. Two sets that each use the item keep a copy each (bug hunt
 --      2026-12-15: wearing the Tank set, the DPS set's own copy in the
 --      bags was sold).
+--   5. A replaced piece in one of Equipment's BT Gear Sets is let go.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("setcopy")
@@ -85,6 +86,25 @@ worn = { [10] = 4253 }
 Again()
 suite.check("once the second set drops it, the bag copy is free",
     SetWhy(1):find("equipment set") == nil, SetWhy(1))
+
+-- 5. Equipment's BT Gear Sets (2026-12-30): a piece one of its sets only
+-- still holds is let go; a set of the player's own with it still keeps it.
+worn = {}
+local ours = { [1] = true }
+_G.BlackthornesEquipment = { GearSets = {
+    LetsGo = function(_, setID, itemID) return ours[setID] == true and itemID == 4253 end,
+} }
+Again()
+suite.check("a replaced piece in Equipment's own set is free", SetWhy(1):find("equipment set") == nil, SetWhy(1))
+sets[2] = { [10] = 4253 }
+Again()
+suite.check("the player's own set still keeps its copy", SetWhy(1) == "In your DPS equipment set", SetWhy(1))
+suite.check("and only its own", SetWhy(2):find("equipment set") == nil, SetWhy(2))
+_G.BlackthornesEquipment.GearSets.LetsGo = function() error("broken") end
+Again()
+suite.check("an error in Equipment keeps every set's copies",
+    SetWhy(1):find("equipment set") ~= nil and SetWhy(2):find("equipment set") ~= nil)
+_G.BlackthornesEquipment = nil
 
 C_EquipmentSet, GetInventoryItemID = nil, nil
 suite.done()
