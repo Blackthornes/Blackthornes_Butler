@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.46.3
+
+Fixes and changes:
+- With Blackthornes Tradeskills 1.90.3, Butler mails your disenchanter the gear you craft with DE picked on the Queue tab. Only as many copies as you picked DE for are sent.
+
 ## 1.46.2
 
 Fixes and changes:

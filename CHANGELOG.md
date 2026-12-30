@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.46.3
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** With Blackthornes Tradeskills 1.90.3, Butler mails your disenchanter the gear you craft with DE picked on the Queue tab. Only as many copies as you picked DE for are sent.
+
 ## 1.46.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
