@@ -14,6 +14,8 @@
 --   4. Six of one piece of gear: one kept here, one for an alt, two looted
 --      ("Sell Common Gear Drops:", 2026-12-23) and two with the best price,
 --      wherever the loot rule sits.
+--   5. A seventh and eighth, crafted and marked Disenchant for the same alt
+--      (2026-12-30), go to them too, wherever the disenchanter rule sits.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("groupshares")
@@ -198,6 +200,26 @@ do
         return Said(ns, VEST) ~= "auction=2; keep=1; mail=1 to Bob Stone; sell=2"
     end)
     suite.check("one kept, one mailed, two sold, two for auction", wrong == "", wrong)
+
+    -- 5. Two more, marked Disenchant.
+    for slot = 7, 8 do
+        bags[slot] = { bag = 0, slot = slot, id = VEST, name = "Quilted Vest", quality = 1, price = 100, class = 4,
+            equipLoc = "INVTYPE_CHEST", bind = 2 }
+    end
+    ts.Advise = function()
+        return { auction = 600, disenchant = 900, canDisenchant = false, disenchanter = "Bob Stone", disenchanterCount = 2 }
+    end
+    ns = Load(bags, ts)
+    Verdicts = ns.Verdicts
+    Verdicts:SetAltUpgrades(true)
+    Verdicts:SetCommonDrops(true)
+    ns.charDB.commonDrops = { [VEST] = { n = 2, has = 0 } }
+    ns.KeepHere:Set(VEST, 1)
+    wrong = EveryPlace(ns, "disenchanter", VEST, function()
+        return Count(ns, VEST, "mail") ~= 3 or Sent(ns, VEST)["Bob Stone"] ~= 3 or Count(ns, VEST, "keep") ~= 1
+            or Count(ns, VEST, "sell") ~= 2 or Count(ns, VEST, "auction") ~= 2
+    end)
+    suite.check("the two marked go with the upgrade", wrong == "", wrong)
     _G.BlackthornesEquipment = nil
 end
 
